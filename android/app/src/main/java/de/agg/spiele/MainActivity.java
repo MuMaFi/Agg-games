@@ -1,15 +1,27 @@
 package de.agg.spiele;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -19,12 +31,22 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import android.widget.FrameLayout;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Hülle um die Spiele. Sie liegen als Beiwerk in der Anwendung und werden
@@ -42,6 +64,8 @@ public class MainActivity extends Activity {
 
   private static final int DATEI_WAEHLEN = 1;
   private static final int DATEI_SICHERN = 2;
+  private static final int DATEI_ABLEGEN = 3;
+  private static final int MIKROFON = 4;
 
   private static final Map<String, String> TYPEN = new HashMap<>();
   static {
@@ -69,6 +93,9 @@ public class MainActivity extends Activity {
     TYPEN.put("ogg",  "audio/ogg");
     TYPEN.put("wav",  "audio/wav");
     TYPEN.put("txt",  "text/plain");
+    TYPEN.put("mp4",  "video/mp4");
+    TYPEN.put("webm", "video/webm");
+    TYPEN.put("wasm", "application/wasm");
   }
 
   private WebView netz;
@@ -76,6 +103,17 @@ public class MainActivity extends Activity {
   private ValueCallback<Uri[]> dateiRueckruf;
   /** wartet darauf, dass jemand einen Ort zum Sichern aussucht */
   private String zuSichern;
+  /** Dateien, die die Seite gerade Stück für Stück herüberreicht (Bilder, Videos) */
+  private final Map<String, FileOutputStream> offen = new ConcurrentHashMap<>();
+  private final Map<String, File> zwischen = new ConcurrentHashMap<>();
+  /** ältere Android-Fassungen: fertige Datei wartet, bis ein Ort gewählt ist */
+  private File abzulegen;
+  /** Seite möchte das Mikrofon, Android fragt gerade nach */
+  private PermissionRequest wartendeErlaubnis;
+  /** Vollbild eines Elements (z. B. Vorschau im Video-Editor) */
+  private View vollbildAnsicht;
+  private WebChromeClient.CustomViewCallback vollbildRueckruf;
+  private WebChromeClient chrom;
 
   @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
   @Override protected void onCreate(Bundle zustand) {
@@ -106,13 +144,20 @@ public class MainActivity extends Activity {
         return ausBeiwerk(a.getUrl().toString());
       }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest a) {
-        // Alles außerhalb der Anwendung bleibt draußen.
-        return !a.getUrl().toString().startsWith(HERKUNFT);
+        // Alles außerhalb der Anwendung bleibt draußen. Angetippte Links
+        // (z. B. Quellen, Hilfe) öffnen sich im Browser statt gar nicht.
+        String url = a.getUrl().toString();
+        if (url.startsWith(HERKUNFT)) return false;
+        if (a.isForMainFrame() && (url.startsWith("https://") || url.startsWith("http://"))) {
+          try { startActivity(new Intent(Intent.ACTION_VIEW, a.getUrl())); }
+          catch (ActivityNotFoundException keiner) { /* kein Browser */ }
+        }
+        return true;
       }
     });
 
     // <input type="file"> — ohne das passiert im WebView beim Antippen nichts
-    netz.setWebChromeClient(new WebChromeClient() {
+    chrom = new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> rueckruf,
                                                  FileChooserParams wahl) {
         if (dateiRueckruf != null) dateiRueckruf.onReceiveValue(null);
@@ -120,6 +165,18 @@ public class MainActivity extends Activity {
         Intent absicht = new Intent(Intent.ACTION_GET_CONTENT);
         absicht.addCategory(Intent.CATEGORY_OPENABLE);
         absicht.setType("*/*");
+        // Nur Arten wie „video/*“ eingrenzen; Endungen („.png“) kennt die Auswahl nicht
+        String[] arten = wahl == null ? null : wahl.getAcceptTypes();
+        List<String> mime = new ArrayList<>();
+        boolean nurArten = arten != null && arten.length > 0;
+        if (arten != null) for (String a : arten) for (String t : a.split(",")) {
+          t = t.trim();
+          if (t.isEmpty()) continue;
+          if (t.contains("/")) mime.add(t); else nurArten = false;
+        }
+        if (nurArten && !mime.isEmpty()) absicht.putExtra(Intent.EXTRA_MIME_TYPES, mime.toArray(new String[0]));
+        if (wahl != null && wahl.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE)
+          absicht.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         try {
           startActivityForResult(absicht, DATEI_WAEHLEN);
         } catch (ActivityNotFoundException keine) {
@@ -128,7 +185,44 @@ public class MainActivity extends Activity {
         }
         return true;
       }
-    });
+
+      // Mikrofon (Sprachaufnahme): nur wenn die App es im Manifest anmeldet
+      @Override public void onPermissionRequest(PermissionRequest anfrage) {
+        runOnUiThread(() -> {
+          if (!Arrays.asList(anfrage.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+            anfrage.deny();
+            return;
+          }
+          if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            anfrage.grant(new String[]{ PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+          } else {
+            if (wartendeErlaubnis != null) wartendeErlaubnis.deny();
+            wartendeErlaubnis = anfrage;
+            requestPermissions(new String[]{ Manifest.permission.RECORD_AUDIO }, MIKROFON);
+          }
+        });
+      }
+
+      // Vollbild für ein Element der Seite
+      @Override public void onShowCustomView(View ansicht, CustomViewCallback rueckruf) {
+        if (vollbildAnsicht != null) { rueckruf.onCustomViewHidden(); return; }
+        vollbildAnsicht = ansicht;
+        vollbildRueckruf = rueckruf;
+        ((ViewGroup) getWindow().getDecorView()).addView(ansicht, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        netz.setVisibility(View.INVISIBLE);
+        vollbild();
+      }
+      @Override public void onHideCustomView() {
+        if (vollbildAnsicht == null) return;
+        ((ViewGroup) getWindow().getDecorView()).removeView(vollbildAnsicht);
+        vollbildAnsicht = null;
+        netz.setVisibility(View.VISIBLE);
+        if (vollbildRueckruf != null) vollbildRueckruf.onCustomViewHidden();
+        vollbildRueckruf = null;
+      }
+    };
+    netz.setWebChromeClient(chrom);
 
     setContentView(netz);
     netz.loadUrl(START);
@@ -152,14 +246,169 @@ public class MainActivity extends Activity {
         }
       });
     }
+
+    /* Beliebige Dateien (Bilder, Videos) speichern. Die Seite reicht sie in
+       Stücken (Base64) herüber, weil eine Brücke keine großen Blöcke mag:
+       speichernStart → speichernTeil … → speichernEnde. Ab Android 10 landet
+       die Datei ohne Nachfrage in „Download/<App-Name>“, davor fragt die App,
+       wohin. */
+    @JavascriptInterface public String speichernStart(String name, String typ) {
+      try {
+        File ordner = new File(getCacheDir(), "speichern");
+        if (!ordner.isDirectory() && !ordner.mkdirs()) return "";
+        String id = UUID.randomUUID().toString();
+        File f = new File(ordner, id);
+        offen.put(id, new FileOutputStream(f));
+        zwischen.put(id, f);
+        namen.put(id, sauber(name));
+        typen.put(id, typ == null ? "" : typ);
+        return id;
+      } catch (IOException f) {
+        return "";
+      }
+    }
+    @JavascriptInterface public boolean speichernTeil(String id, String stueck) {
+      FileOutputStream aus = offen.get(id);
+      if (aus == null) return false;
+      try {
+        aus.write(Base64.decode(stueck, Base64.DEFAULT));
+        return true;
+      } catch (IOException | IllegalArgumentException f) {
+        speichernAbbruch(id);
+        return false;
+      }
+    }
+    @JavascriptInterface public String speichernEnde(String id) {
+      FileOutputStream aus = offen.remove(id);
+      File f = zwischen.remove(id);
+      String name = namen.remove(id), typ = typen.remove(id);
+      if (aus == null || f == null) return "";
+      try { aus.close(); } catch (IOException x) { f.delete(); return ""; }
+      if (typ == null || typ.isEmpty()) typ = typVon(name);
+      if (Build.VERSION.SDK_INT >= 29) {
+        boolean ok = inDownloads(f, name, typ);
+        f.delete();
+        String ordner = Environment.DIRECTORY_DOWNLOADS + "/" + appName();
+        runOnUiThread(() -> Toast.makeText(MainActivity.this,
+            ok ? "Gespeichert in " + ordner : "Speichern ging nicht.", Toast.LENGTH_SHORT).show());
+        return ok ? "ok" : "";
+      }
+      final String n = name, t = typ;
+      runOnUiThread(() -> {
+        if (abzulegen != null) abzulegen.delete();
+        abzulegen = f;
+        Intent absicht = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        absicht.addCategory(Intent.CATEGORY_OPENABLE);
+        absicht.setType(t);
+        absicht.putExtra(Intent.EXTRA_TITLE, n);
+        try {
+          startActivityForResult(absicht, DATEI_ABLEGEN);
+        } catch (ActivityNotFoundException keine) {
+          abzulegen = null;
+          f.delete();
+          Toast.makeText(MainActivity.this, "Hier gibt es keinen Ort zum Speichern.", Toast.LENGTH_LONG).show();
+        }
+      });
+      return "frage";
+    }
+    @JavascriptInterface public void speichernAbbruch(String id) {
+      FileOutputStream aus = offen.remove(id);
+      File f = zwischen.remove(id);
+      namen.remove(id);
+      typen.remove(id);
+      try { if (aus != null) aus.close(); } catch (IOException x) { /* egal */ }
+      if (f != null) f.delete();
+    }
+  }
+
+  private final Map<String, String> namen = new ConcurrentHashMap<>();
+  private final Map<String, String> typen = new ConcurrentHashMap<>();
+
+  private String appName() {
+    return getApplicationInfo().loadLabel(getPackageManager()).toString();
+  }
+
+  private static String sauber(String name) {
+    String n = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+    return n.isEmpty() ? "Datei" : n;
+  }
+
+  private static String typVon(String name) {
+    String t = MimeTypeMap.getSingleton().getMimeTypeFromExtension(endung(name));
+    return t == null ? "application/octet-stream" : t;
+  }
+
+  /** Ab Android 10: Datei in den Download-Ordner legen, ohne Speicherrecht. */
+  private boolean inDownloads(File f, String name, String typ) {
+    ContentResolver cr = getContentResolver();
+    ContentValues w = new ContentValues();
+    w.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+    w.put(MediaStore.MediaColumns.MIME_TYPE, typ);
+    w.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + appName());
+    w.put(MediaStore.MediaColumns.IS_PENDING, 1);
+    Uri ort;
+    try {
+      ort = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, w);
+    } catch (RuntimeException x) {
+      return false;
+    }
+    if (ort == null) return false;
+    try (InputStream ein = new FileInputStream(f); OutputStream aus = cr.openOutputStream(ort)) {
+      if (aus == null) throw new IOException("kein Strom");
+      kopieren(ein, aus);
+    } catch (IOException | RuntimeException x) {
+      try { cr.delete(ort, null, null); } catch (RuntimeException y) { /* egal */ }
+      return false;
+    }
+    w.clear();
+    w.put(MediaStore.MediaColumns.IS_PENDING, 0);
+    try { cr.update(ort, w, null, null); } catch (RuntimeException x) { /* sichtbar wird sie trotzdem */ }
+    return true;
+  }
+
+  private static void kopieren(InputStream ein, OutputStream aus) throws IOException {
+    byte[] puffer = new byte[1 << 16];
+    int n;
+    while ((n = ein.read(puffer)) > 0) aus.write(puffer, 0, n);
+  }
+
+  @Override public void onRequestPermissionsResult(int anfrage, String[] rechte, int[] ergebnisse) {
+    super.onRequestPermissionsResult(anfrage, rechte, ergebnisse);
+    if (anfrage != MIKROFON || wartendeErlaubnis == null) return;
+    boolean ja = ergebnisse.length > 0 && ergebnisse[0] == PackageManager.PERMISSION_GRANTED;
+    if (ja) wartendeErlaubnis.grant(new String[]{ PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+    else wartendeErlaubnis.deny();
+    wartendeErlaubnis = null;
   }
 
   @Override protected void onActivityResult(int anfrage, int ergebnis, Intent daten) {
     super.onActivityResult(anfrage, ergebnis, daten);
     Uri ort = (ergebnis == RESULT_OK && daten != null) ? daten.getData() : null;
     if (anfrage == DATEI_WAEHLEN) {
-      if (dateiRueckruf != null) dateiRueckruf.onReceiveValue(ort == null ? null : new Uri[]{ ort });
+      Uri[] gewaehlt = null;
+      ClipData mehrere = (ergebnis == RESULT_OK && daten != null) ? daten.getClipData() : null;
+      if (mehrere != null && mehrere.getItemCount() > 0) {
+        gewaehlt = new Uri[mehrere.getItemCount()];
+        for (int i = 0; i < gewaehlt.length; i++) gewaehlt[i] = mehrere.getItemAt(i).getUri();
+      } else if (ort != null) {
+        gewaehlt = new Uri[]{ ort };
+      }
+      if (dateiRueckruf != null) dateiRueckruf.onReceiveValue(gewaehlt);
       dateiRueckruf = null;
+    } else if (anfrage == DATEI_ABLEGEN) {
+      File f = abzulegen;
+      abzulegen = null;
+      if (f == null) return;
+      if (ort != null) {
+        try (InputStream ein = new FileInputStream(f); OutputStream aus = getContentResolver().openOutputStream(ort)) {
+          if (aus == null) throw new IOException("kein Strom");
+          kopieren(ein, aus);
+          Toast.makeText(this, "Gespeichert.", Toast.LENGTH_SHORT).show();
+        } catch (IOException x) {
+          Toast.makeText(this, "Speichern ging nicht: " + x.getMessage(), Toast.LENGTH_LONG).show();
+        }
+      }
+      f.delete();
     } else if (anfrage == DATEI_SICHERN) {
       String inhalt = zuSichern;
       zuSichern = null;
@@ -226,6 +475,10 @@ public class MainActivity extends Activity {
       dass die App zugeht), dann den Verlauf; erst danach geht die App in
       den Hintergrund. */
   @Override public boolean onKeyDown(int taste, KeyEvent e) {
+    if (taste == KeyEvent.KEYCODE_BACK && vollbildAnsicht != null && chrom != null) {
+      chrom.onHideCustomView();
+      return true;
+    }
     if (taste == KeyEvent.KEYCODE_BACK && netz != null) {
       netz.evaluateJavascript(
           "(function(){try{return !!(window.androidZurueck&&window.androidZurueck());}catch(f){return false;}})()",

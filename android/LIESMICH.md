@@ -5,12 +5,13 @@ eigenen Herkunft (`https://spiele.agg.local/`) ausliefert. Über `file://`
 ginge es nicht — der WebView verweigert dort ES-Module und Importkarten,
 und genau die brauchen die 3D-Spiele.
 
-## Zwei Apps aus einer Hülle
+## Mehrere Apps aus einer Hülle
 
 | Variante      | Name        | Kennung              | startet in                     |
 |---------------|-------------|----------------------|--------------------------------|
 | `pocketcraft` | Pocketcraft | `de.agg.pocketcraft` | `games/pocketcraft/index.html` |
 | `alle`        | AGG Games   | `de.agg.spiele`      | `index.html` (Übersicht)       |
+| `rendernail`  | Rendernail  | `de.agg.rendernail`  | `games/rendernail/index.html`  |
 
 Beide lassen sich nebeneinander installieren. In der Pocketcraft-App fehlt
 der Knopf zur Übersicht (die Seite erkennt die App an `AGGApp/einzeln` im
@@ -18,6 +19,13 @@ User-Agent). Die Zurück-Taste fragt erst das Spiel: Im Spiel öffnet sie die
 Pause, im Menü geht sie einen Schritt zurück, erst auf dem Titelbild geht
 die App in den Hintergrund. Geht die App aus dem Blick, hält das Spiel an
 und sichert.
+
+Rendernail baut der Workflow *Rendernail-Apps bauen* bei jeder Änderung
+selbst und legt das APK im Release `rendernail-app` ab (dazu die Mac- und
+Windows-App aus `desktop/`). Die Hülle kann für Rendernail zusätzlich
+Bilder und Videos in „Download/Rendernail“ speichern, mehrere Dateien auf
+einmal auswählen, das Mikrofon nutzen (Sprachaufnahme) und ein Element ins
+Vollbild holen. Links nach draußen öffnen sich im Browser.
 
 ## APK bekommen
 

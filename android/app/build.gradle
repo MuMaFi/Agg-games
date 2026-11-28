@@ -27,8 +27,8 @@ android {
 
   buildFeatures { buildConfig true }
 
-  /* Drei Apps aus einer Hülle: alle Spiele mit Übersicht, nur Pocketcraft
-     oder nur Found Tape, jede mit eigenem Namen und Symbol. Verschiedene
+  /* Vier Apps aus einer Hülle: alle Spiele mit Übersicht, nur Pocketcraft,
+     nur Found Tape oder Rendernail, jede mit eigenem Namen und Symbol. Verschiedene
      Kennungen, also können alle nebeneinander installiert sein. Die Spiele
      legt der Workflow je Variante unter src/<variante>/assets ab. */
   flavorDimensions 'app'
@@ -50,6 +50,16 @@ android {
       dimension 'app'
       applicationId 'de.agg.foundtape'
       buildConfigField 'String', 'START', '"games/foundtape.html"'
+      buildConfigField 'boolean', 'EINZELN', 'true'
+    }
+    /* Rendernail (Thumbnails, Animationen, Video-Editor, Skins). Baut der
+       Workflow „Rendernail-Apps bauen“ bei jeder Änderung und legt das APK
+       im Release „rendernail-app“ ab. */
+    rendernail {
+      dimension 'app'
+      applicationId 'de.agg.rendernail'
+      versionName "2.${fassung}"
+      buildConfigField 'String', 'START', '"games/rendernail/index.html"'
       buildConfigField 'boolean', 'EINZELN', 'true'
     }
   }
