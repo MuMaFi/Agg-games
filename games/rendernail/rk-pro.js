@@ -35,8 +35,10 @@ function veSilenceParts(env,c,minSil,pad){const{R,rms,thr}=env,a=Math.floor(c.in
   if(!cuts.length)return null;const keep=[];let st=0;for(const[cs,ce]of cuts){if(cs>st)keep.push([st,cs]);st=ce}if(st<N)keep.push([st,N]);
   return keep.filter(([s,e])=>e-s>=Math.round(.12*R)).map(([s,e])=>[c.in+s/R,c.in+e/R])}
 function veCutClip(c,parts){const list=veListOf(c),i=list.indexOf(c),sp=c.speed||1;if(i<0)return 0;const before=veL(c);
-  const pieces=parts.map(([s,e],k)=>{const d={...JSON.parse(JSON.stringify(c)),id:k?'c'+uid():c.id,in:s,out:e};const off=(s-c.in)/sp,L=(e-s)/sp;d.keys=(c.keys||[]).map(q=>({...q,t:q.t-off})).filter(q=>q.t>=-.001&&q.t<=L+.001);if(k)d.fin=0;if(k<parts.length-1)d.fout=0;return d});
-  if(list!==VE.p.main){let t=c.start;for(const d of pieces){d.start=t;t+=veL(d)}}list.splice(i,1,...pieces);return before-pieces.reduce((a,d)=>a+veL(d),0)}
+  const pieces=parts.map(([s,e],k)=>{const d={...JSON.parse(JSON.stringify(c)),id:k?'c'+uid():c.id,in:s,out:e};const off=(s-c.in)/sp,L=(e-s)/sp;d.keys=(c.keys||[]).map(q=>({...q,t:q.t-off})).filter(q=>q.t>=-.001&&q.t<=L+.001);if(k){d.fin=0;delete d.tr}if(k<parts.length-1)d.fout=0;return d});
+  /* Stücke lückenlos hintereinander; auf der freien Hauptspur rücken spätere Clips um die entfernte Zeit nach vorne */
+  const main=list===VE.p.main,s0=main?c._s:c.start,after=main&&!VE.p.mag?VE.p.main.filter(x=>x!==c&&x._s>=s0+before-1e-3):[];let t=s0;for(const d of pieces){d.start=t;t+=veL(d)}
+  list.splice(i,1,...pieces);const cut=before-pieces.reduce((a,d)=>a+veL(d),0);for(const x of after)x.start=Math.max(0,x._s-cut);return cut}
 async function veProSilence(minSil){if(!VE.p)return;const sel=veFind(VE.sel);let targets=sel&&(sel.type==='video'||sel.type==='audio')?[sel]:VE.p.main.filter(c=>c.type==='video');
   targets=targets.filter(c=>!c.mute&&(c.vol??1)>0);if(!targets.length){toast(sel?'Dieser Clip hat keinen Ton.':'Füge zuerst ein Video mit Ton hinzu.');return}
   const job=veJob('Pausen entfernen');let cut=0,n=0;

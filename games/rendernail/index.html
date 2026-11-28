@@ -796,6 +796,14 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .ve-sublist{display:flex;flex-direction:column;gap:4px}.ve-subrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;align-items:center}.ve-subrow.sel .ve-in{border-color:#bbb}
 .ve-subt{font:11px var(--font-mono);color:var(--muted);background:none;border:0;cursor:pointer;padding:0 2px;min-width:40px;text-align:left}
 .ve-clip.t-text.sub{background:#8a6d1f}
+/* Übergänge und freie Hauptspur */
+.ve-trj{position:absolute;height:20px;z-index:3;display:grid;place-items:center;padding:0;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,20,.75);color:#ddd;cursor:pointer;opacity:.55;transition:opacity .15s}
+.ve-trj:hover,.ve-trj:focus-visible{opacity:1}.ve-trj.on{opacity:1;background:linear-gradient(90deg,rgba(126,226,154,.85),rgba(80,170,255,.85));border-color:#fff;color:#0d1a12}
+.ve-trj svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.ve-trj.on svg{fill:currentColor;stroke-width:1}
+.ve-trgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ve-trt{display:flex;flex-direction:column;gap:3px;padding:3px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);color:var(--fg);cursor:pointer;min-width:0}
+.ve-trt canvas{width:100%;aspect-ratio:8/5;border-radius:5px;display:block}.ve-trt span{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ve-trt[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}.ve-trt:hover{border-color:#888}
+.ve-lane.ve-droprow{background:rgba(126,226,154,.16);outline:2px dashed rgba(126,226,154,.7);outline-offset:-2px}
+#ve-mag[aria-pressed=true]{background:var(--sel,#555);color:#fff}
 /* ===== Skin-Editor ===== */
 .sk{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg)}
 .sk-main{display:grid;grid-template-columns:250px minmax(0,1fr) 270px;min-height:0}
@@ -1127,31 +1135,32 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <input type="file" id="f-pack" accept=".zip,.jar,application/zip,application/java-archive,application/x-zip-compressed" hidden>
 
 <script>window.RK_STANDALONE=true;if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
-<script src="lib/three.min.js?v=202611282032"></script>
-<script src="lib/OrbitControls.js?v=202611282032"></script>
-<script src="lib/TransformControls.js?v=202611282032"></script>
-<script src="lib/mp4-muxer.js?v=202611282032"></script>
-<script src="lib/pptxgen.bundle.js?v=202611282032"></script>
-<script src="rk-i18n.js?v=202611282032"></script>
-<script src="rk-core.js?v=202611282032"></script>
-<script src="rk-local.js?v=202611282032"></script>
-<script src="rk-assets.js?v=202611282032"></script>
-<script src="rk-fonts.js?v=202611282032"></script>
-<script src="rk-pack.js?v=202611282032"></script>
-<script src="rk-editor.js?v=202611282032"></script>
-<script src="rk-studio.js?v=202611282032"></script>
-<script src="rk-figure.js?v=202611282032"></script>
-<script src="rk-slides.js?v=202611282032"></script>
-<script src="rk-anim.js?v=202611282032"></script>
-<script src="rk-animfx.js?v=202611282032"></script>
-<script src="rk-anim2d.js?v=202611282032"></script>
-<script src="rk-gif.js?v=202611282032"></script>
-<script src="rk-sub.js?v=202611282032"></script>
-<script src="rk-video.js?v=202611282032"></script>
-<script src="rk-pro.js?v=202611282032"></script>
-<script src="rk-skin.js?v=202611282032"></script>
-<script src="rk-app.js?v=202611282032"></script>
-<script src="rk-shell.js?v=202611282032"></script>
+<script src="lib/three.min.js?v=202611282117"></script>
+<script src="lib/OrbitControls.js?v=202611282117"></script>
+<script src="lib/TransformControls.js?v=202611282117"></script>
+<script src="lib/mp4-muxer.js?v=202611282117"></script>
+<script src="lib/pptxgen.bundle.js?v=202611282117"></script>
+<script src="rk-i18n.js?v=202611282117"></script>
+<script src="rk-core.js?v=202611282117"></script>
+<script src="rk-local.js?v=202611282117"></script>
+<script src="rk-assets.js?v=202611282117"></script>
+<script src="rk-fonts.js?v=202611282117"></script>
+<script src="rk-pack.js?v=202611282117"></script>
+<script src="rk-editor.js?v=202611282117"></script>
+<script src="rk-studio.js?v=202611282117"></script>
+<script src="rk-figure.js?v=202611282117"></script>
+<script src="rk-slides.js?v=202611282117"></script>
+<script src="rk-anim.js?v=202611282117"></script>
+<script src="rk-animfx.js?v=202611282117"></script>
+<script src="rk-anim2d.js?v=202611282117"></script>
+<script src="rk-gif.js?v=202611282117"></script>
+<script src="rk-sub.js?v=202611282117"></script>
+<script src="rk-video.js?v=202611282117"></script>
+<script src="rk-trans.js?v=202611282117"></script>
+<script src="rk-pro.js?v=202611282117"></script>
+<script src="rk-skin.js?v=202611282117"></script>
+<script src="rk-app.js?v=202611282117"></script>
+<script src="rk-shell.js?v=202611282117"></script>
 
 </body>
 </html>
