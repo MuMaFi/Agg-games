@@ -1,0 +1,106 @@
+# Baut Rendernail als App für macOS (Apple-Chip), Windows und Android und legt
+# die Dateien im Release "rendernail-app" ab. Die Download-Links auf der
+# Rendernail-Seite (Knopf mit dem Pfeil oben rechts) zeigen immer dorthin:
+#   https://github.com/MuMaFi/Agg-games/releases/download/rendernail-app/<Datei>
+#
+# Läuft von selbst, sobald sich Rendernail, die Desktop-Hülle oder die
+# Android-Hülle ändert; von Hand: Actions -> "Rendernail-Apps bauen" -> Run workflow.
+name: Rendernail-Apps bauen
+
+on:
+  push:
+    branches: [claude/igg-games-website-new-games-virj29]
+    paths:
+      - 'games/rendernail/**'
+      - 'desktop/**'
+      - 'android/app/build.gradle'
+      - 'android/app/src/main/**'
+      - 'android/app/src/rendernail/**'
+      - '.github/workflows/rendernail-apps.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rendernail-apps
+  cancel-in-progress: true
+
+env:
+  RELEASE: rendernail-app
+
+jobs:
+  desktop:
+    name: Mac und Windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Die Untertitel-KI (rund 100 MB) nur einmal laden
+      - name: KI zwischenspeichern
+        uses: actions/cache@v4
+        with:
+          path: desktop/ki-cache
+          key: rendernail-ki-whisper-base-tf3.8.1
+
+      - name: Bauen
+        run: bash desktop/bauen.sh
+
+      - name: Ins Release legen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          # Release beim ersten Lauf anlegen (laufen beide Teile gleichzeitig, gewinnt einer, der andere macht weiter)
+          gh release view "$RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$RELEASE" --repo "$GITHUB_REPOSITORY" --title "Rendernail-Apps" --notes-file .github/rendernail-release.md || sleep 5
+          gh release upload "$RELEASE" desktop/dist/Rendernail-Mac-AppleChip.zip desktop/dist/Rendernail-Windows.zip \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Rendernail als Beiwerk einlegen
+        run: |
+          set -eu
+          ziel=android/app/src/rendernail/assets/games/rendernail
+          rm -rf android/app/src/rendernail/assets && mkdir -p "$ziel"
+          rsync -a --delete --exclude '*.md' games/rendernail/ "$ziel/"
+          du -sh "$ziel"
+
+      - name: Bauen
+        working-directory: android
+        run: gradle --no-daemon -Pfassung=${{ github.run_number }} assembleRendernailRelease
+
+      - name: Prüfen und ins Release legen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cp android/app/build/outputs/apk/rendernail/release/app-rendernail-release.apk Rendernail-Android.apk
+          werkzeug="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$werkzeug/apksigner" verify --print-certs Rendernail-Android.apk | head -3
+          "$werkzeug/aapt2" dump badging Rendernail-Android.apk | grep -E "^package|application-label:|sdkVersion|uses-permission" || true
+          ls -lh Rendernail-Android.apk
+          # Release beim ersten Lauf anlegen (laufen beide Teile gleichzeitig, gewinnt einer, der andere macht weiter)
+          gh release view "$RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$RELEASE" --repo "$GITHUB_REPOSITORY" --title "Rendernail-Apps" --notes-file .github/rendernail-release.md || sleep 5
+          gh release upload "$RELEASE" Rendernail-Android.apk --repo "$GITHUB_REPOSITORY" --clobber

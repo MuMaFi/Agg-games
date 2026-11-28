@@ -348,6 +348,26 @@ dl.spec dd{margin:0;font-family:var(--font-mono);font-size:11.5px;text-align:rig
 .set-sec{padding:14px;border-bottom:1px solid #353535;display:flex;flex-direction:column;gap:10px}
 .set-sec:last-child{border-bottom:0}
 .set-sec h3{margin:0;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* Downloads (Rendernail als App) */
+.dldlg{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+.dl-body{padding:14px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.dl-body>.sub{margin:0}
+.dl-tabs{display:grid;grid-template-columns:repeat(3,1fr)}.dl-tabs button{display:flex;align-items:center;justify-content:center;gap:7px}.dl-tabs svg{width:16px;height:16px;flex:none}
+.dl-card{display:flex;flex-direction:column;gap:12px}
+.dl-top{display:flex;gap:12px;align-items:center}.dl-top>svg{width:34px;height:34px;flex:none;color:var(--fg)}.dl-tt{display:flex;flex-direction:column;gap:2px;min-width:0}.dl-tt b{font-size:15px}.dl-tt .sub{margin:0}
+.dl-get{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.dl-get .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;font-size:14px;text-decoration:none}.dl-get .btn svg{width:18px;height:18px}
+.dl-get .btn.off{opacity:.45;pointer-events:none}
+.dl-qr canvas{width:112px;height:112px;border-radius:6px;display:block;image-rendering:pixelated}
+.dl-h{margin:4px 0 0;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dl-steps{margin:0;padding:0;list-style:none;counter-reset:dl;display:flex;flex-direction:column;gap:10px}
+.dl-steps li{counter-increment:dl;position:relative;padding-left:34px;line-height:1.45;font-size:13.5px}
+.dl-steps li::before{content:counter(dl);position:absolute;left:0;top:-1px;width:23px;height:23px;border-radius:50%;background:var(--panel3);color:var(--fg);display:grid;place-items:center;font-size:12px;font-weight:700}
+.dl-code{display:flex;align-items:center;gap:8px;margin-top:7px;padding:6px 6px 6px 10px;background:#111;border:1px solid var(--line2);border-radius:7px}
+.dl-code code{flex:1;min-width:0;font:600 13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fe8b0;overflow-wrap:anywhere;user-select:all}
+.dl-code .btn{display:inline-flex;align-items:center;gap:5px;flex:none}.dl-code svg{width:14px;height:14px}
+.dl-note{margin:0;padding:9px 11px;border-radius:7px;background:var(--accent-soft);font-size:13px;line-height:1.45}
+.dl-more{border-top:1px solid var(--line2);padding-top:8px}.dl-more summary{cursor:pointer;font-size:13px;font-weight:600}.dl-more p{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
+.dl-foot{margin:0;color:var(--dim)}
 @media (max-width:560px){.modes{grid-template-columns:1fr}}
 /* Simpel-Modus: frühere Anordnung, große Knöpfe, gleiche Farben */
 body.simple{--r:7px;font-size:14px}
@@ -618,7 +638,7 @@ body.simple .an-step .no{width:26px;height:26px;font-size:12.5px}
 .an-posedone{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 5px 5px 14px;background:rgba(32,32,32,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid #444;border-radius:999px;font-size:12.5px;font-weight:600;z-index:3;animation:anPop .25s ease}
 .an-posedone[hidden]{display:none}
 .an-posedone .btn{border-radius:999px}
-.embedded .agg-link{display:none}
+.embedded .agg-link,.in-app .agg-link{display:none}
 html,body{margin:0;padding:0}
 .btn{max-width:100%}
 .tile{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
@@ -910,6 +930,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
         <a href="../../" target="_top" class="agg-link">AGG Games</a>
       </nav>
       <span class="hstat" id="savestate" role="status"></span>
+      <button class="btn ghost sm icon" id="dl-open" type="button" aria-label="Downloads" title="Rendernail als App herunterladen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
       <button class="btn ghost sm icon" id="set-open" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
     </div>
   </header>
@@ -1140,32 +1161,33 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <input type="file" id="f-pack" accept=".zip,.jar,application/zip,application/java-archive,application/x-zip-compressed" hidden>
 
 <script>window.RK_STANDALONE=true;if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
-<script src="lib/three.min.js?v=202611282144"></script>
-<script src="lib/OrbitControls.js?v=202611282144"></script>
-<script src="lib/TransformControls.js?v=202611282144"></script>
-<script src="lib/mp4-muxer.js?v=202611282144"></script>
-<script src="lib/pptxgen.bundle.js?v=202611282144"></script>
-<script src="rk-i18n.js?v=202611282144"></script>
-<script src="rk-core.js?v=202611282144"></script>
-<script src="rk-local.js?v=202611282144"></script>
-<script src="rk-assets.js?v=202611282144"></script>
-<script src="rk-fonts.js?v=202611282144"></script>
-<script src="rk-pack.js?v=202611282144"></script>
-<script src="rk-editor.js?v=202611282144"></script>
-<script src="rk-studio.js?v=202611282144"></script>
-<script src="rk-figure.js?v=202611282144"></script>
-<script src="rk-slides.js?v=202611282144"></script>
-<script src="rk-anim.js?v=202611282144"></script>
-<script src="rk-animfx.js?v=202611282144"></script>
-<script src="rk-anim2d.js?v=202611282144"></script>
-<script src="rk-gif.js?v=202611282144"></script>
-<script src="rk-sub.js?v=202611282144"></script>
-<script src="rk-video.js?v=202611282144"></script>
-<script src="rk-trans.js?v=202611282144"></script>
-<script src="rk-pro.js?v=202611282144"></script>
-<script src="rk-skin.js?v=202611282144"></script>
-<script src="rk-app.js?v=202611282144"></script>
-<script src="rk-shell.js?v=202611282144"></script>
+<script src="lib/three.min.js?v=202611282333"></script>
+<script src="lib/OrbitControls.js?v=202611282333"></script>
+<script src="lib/TransformControls.js?v=202611282333"></script>
+<script src="lib/mp4-muxer.js?v=202611282333"></script>
+<script src="lib/pptxgen.bundle.js?v=202611282333"></script>
+<script src="rk-i18n.js?v=202611282333"></script>
+<script src="rk-core.js?v=202611282333"></script>
+<script src="rk-local.js?v=202611282333"></script>
+<script src="rk-assets.js?v=202611282333"></script>
+<script src="rk-fonts.js?v=202611282333"></script>
+<script src="rk-pack.js?v=202611282333"></script>
+<script src="rk-editor.js?v=202611282333"></script>
+<script src="rk-studio.js?v=202611282333"></script>
+<script src="rk-figure.js?v=202611282333"></script>
+<script src="rk-slides.js?v=202611282333"></script>
+<script src="rk-anim.js?v=202611282333"></script>
+<script src="rk-animfx.js?v=202611282333"></script>
+<script src="rk-anim2d.js?v=202611282333"></script>
+<script src="rk-gif.js?v=202611282333"></script>
+<script src="rk-sub.js?v=202611282333"></script>
+<script src="rk-video.js?v=202611282333"></script>
+<script src="rk-trans.js?v=202611282333"></script>
+<script src="rk-pro.js?v=202611282333"></script>
+<script src="rk-skin.js?v=202611282333"></script>
+<script src="rk-app.js?v=202611282333"></script>
+<script src="rk-shell.js?v=202611282333"></script>
+<script src="rk-dl.js?v=202611282333"></script>
 
 </body>
 </html>
