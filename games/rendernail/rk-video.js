@@ -15,11 +15,11 @@ function veBase(){return VE_FMT[VE.p.fmt].s}
 /* ---------- Speicher ---------- */
 const VE_IDX='ve-index';
 function veIndex(){const i=store.get(VE_IDX,null);return Array.isArray(i)?i.filter(x=>x&&x.id):[]}
-function veDefault(fmt,name){return{v:2,mag:false,name:name||'Video',fmt:VE_FMT[fmt]?fmt:'9:16',bg:'blur',bgColor:'#000000',fps:30,q:1,media:[],main:[],over:[],audio:[],fx:[]}}
+function veDefault(fmt,name){return{v:2,mag:false,name:name||'Video',fmt:VE_FMT[fmt]?fmt:'9:16',bg:'blur',bgBlur:2,bgGrad:0,bgColor:'#000000',fps:30,q:1,media:[],main:[],over:[],audio:[],fx:[]}}
 function veClean(d){const D=veDefault(d&&d.fmt,d&&d.name);if(!d||typeof d!=='object')return D;const num=(v,a,b,dflt)=>{v=+v;return isFinite(v)?clamp(v,a,b):dflt};
   const clip=c=>{if(!c||!['video','image','audio','text','sticker','char','fx'].includes(c.type))return null;return{...c,keys:(Array.isArray(c.keys)?c.keys:[]).filter(k=>k&&isFinite(+k.t)).map(k=>({t:num(k.t,0,1e5,0),x:num(k.x,-2,3,.5),y:num(k.y,-2,3,.5),s:num(k.s,.01,20,1),r:num(k.r,-3600,3600,0),o:num(k.o,0,1,1)})).sort((a,b)=>a.t-b.t),id:String(c.id||'c'+uid()),in:num(c.in,0,1e5,0),out:num(c.out,.05,1e5,3),speed:num(c.speed,.1,8,1),vol:num(c.vol,0,2,1),fin:num(c.fin,0,10,0),fout:num(c.fout,0,10,0),
     start:num(c.start,0,1e5,0),tr:c.tr&&typeof c.tr.k==='string'&&c.tr.k?{k:String(c.tr.k).slice(0,12),d:num(c.tr.d,.15,2,.6)}:undefined,lane:Math.round(num(c.lane,0,20,0)),x:num(c.x,-2,3,.5),y:num(c.y,-2,3,.5),s:num(c.s,.01,20,1),r:num(c.r,-3600,3600,0),o:num(c.o,0,1,1),adj:{b:num((c.adj||{}).b,-1,1,0),c:num((c.adj||{}).c,-1,1,0),s:num((c.adj||{}).s,-1,1,0),w:num((c.adj||{}).w,-1,1,0)}}};
-  return{...D,...d,v:2,mag:d.mag===true,fmt:VE_FMT[d.fmt]?d.fmt:'9:16',bg:['blur','black','color'].includes(d.bg)?d.bg:'blur',fps:[24,30,60].includes(+d.fps)?+d.fps:30,q:[0,1,2].includes(+d.q)?+d.q:1,
+  return{...D,...d,v:2,mag:d.mag===true,fmt:VE_FMT[d.fmt]?d.fmt:'9:16',bg:['blur','black','color','grad'].includes(d.bg)?d.bg:'blur',bgBlur:clamp(Math.round(+d.bgBlur||2),1,4),bgGrad:clamp(Math.round(+d.bgGrad||0),0,31),bgColor:/^#[0-9a-f]{6}$/i.test(d.bgColor||'')?d.bgColor:'#000000',fps:[24,30,60].includes(+d.fps)?+d.fps:30,q:[0,1,2].includes(+d.q)?+d.q:1,
     media:(Array.isArray(d.media)?d.media:[]).filter(m=>m&&typeof m.asset==='string'),main:veMainStarts((d.main||[]).map(clip).filter(Boolean),(+d.v||1)<2),over:(d.over||[]).map(clip).filter(Boolean),audio:(d.audio||[]).map(clip).filter(Boolean),fx:(d.fx||[]).map(clip).filter(c=>c&&c.type==='fx')}}
 let veSaveT=0;
 function veSaveNow(){clearTimeout(veSaveT);if(!VE.pid||!VE.p)return;const ok=store.set('ve:'+VE.pid,VE.p),i=veIndex(),e=i.find(x=>x.id===VE.pid);
@@ -185,14 +185,14 @@ function veApplyFx(x,TW,TH,t,fxs){x.save();x.setTransform(1,0,0,1,0,0);x.globalA
   x.restore()}
 const veBlurC={};
 /* Hauptbild (Hintergrund + Clip der Hauptspur) */
-function veDrawMain(x,TW,TH,t,ex,c){const P=VE.p,[BW,BH]=veBase(),k=TW/BW,q=Math.max(1,k);x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';
-  x.fillStyle=P.bg==='color'?P.bgColor:'#000';x.fillRect(0,0,TW,TH);x.scale(k,TH/BH);
+function veDrawMain(x,TW,TH,t,ex,c,bgc){const P=VE.p,[BW,BH]=veBase(),k=TW/BW,q=Math.max(1,k);x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.scale(k,TH/BH);
+  {const bc=c||bgc,g=bc&&P.bg==='blur'?veGeo(bc,t,ex,q):null;veBgPaint(x,BW,BH,P,g&&g.src)}
   if(c&&P.bg==='blur'){const g=veGeo(c,t,ex,q);if(g){const bw=Math.max(8,Math.round(BW/24)),bh=Math.max(8,Math.round(BH/24)),b=veBlurC.c&&veBlurC.c.width===bw&&veBlurC.c.height===bh?veBlurC.c:(veBlurC.c=mk(bw,bh)),bx=b.getContext('2d');
       const nw=g.src.videoWidth||g.src.naturalWidth||g.src.width,nh=g.src.videoHeight||g.src.naturalHeight||g.src.height,f=Math.max(bw/nw,bh/nh),sw=nw*f,sh=nh*f;bx.clearRect(0,0,bw,bh);try{bx.drawImage(g.src,(bw-sw)/2,(bh-sh)/2,sw,sh)}catch{}
       x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(b,-BW*.04,-BH*.04,BW*1.08,BH*1.08);x.fillStyle='rgba(0,0,0,.22)';x.fillRect(0,0,BW,BH);x.restore()}}
   if(c)veDrawClip(x,c,t,ex,q);x.restore()}
 function veDraw(x,TW,TH,t,ex){const P=VE.p,[BW,BH]=veBase(),k=TW/BW,q=Math.max(1,k);veLayout();const tr=veTrAt(t);
-  if(tr){const A=veTrCan('a',TW,TH),B=veTrCan('b',TW,TH);veDrawMain(A.getContext('2d'),TW,TH,t,ex,tr.A);veDrawMain(B.getContext('2d'),TW,TH,t,ex,tr.B);x.save();x.setTransform(1,0,0,1,0,0);veTrComp(x,A,B,tr.k,tr.p,TW,TH);x.restore()}
+  if(tr){const A=veTrCan('a',TW,TH),B=veTrCan('b',TW,TH);veDrawMain(A.getContext('2d'),TW,TH,t,ex,tr.A,tr.A?null:tr.B);veDrawMain(B.getContext('2d'),TW,TH,t,ex,tr.B);x.save();x.setTransform(1,0,0,1,0,0);veTrComp(x,A,B,tr.k,tr.p,TW,TH);x.restore()}
   else veDrawMain(x,TW,TH,t,ex,P.main.find(c=>veActive(c,t)));
   x.save();x.setTransform(1,0,0,1,0,0);x.scale(k,TH/BH);
   for(const c of P.over.slice().sort((a,b)=>a.lane-b.lane))if(veActive(c,t))veDrawClip(x,c,t,ex,q);
@@ -200,19 +200,25 @@ function veDraw(x,TW,TH,t,ex){const P=VE.p,[BW,BH]=veBase(),k=TW/BW,q=Math.max(1
 /* ---------- Vorschau ---------- */
 function veEl(c){let e=VE.els.get(c.id);if(e&&e._asset===c.asset)return e;if(e){e.pause();e.remove()}
   e=document.createElement(c.type==='audio'?'audio':'video');e.playsInline=true;e.setAttribute('playsinline','');e.preload='auto';e.preservesPitch=false;e.webkitPreservesPitch=false;e.mozPreservesPitch=false;e._asset=c.asset;veHid().append(e);
-  e._has=false;for(const ev of['loadeddata','seeked','canplay'])e.addEventListener(ev,()=>liveWake(400));VE.els.set(c.id,e);return e}
+  e._has=false;for(const ev of['loadeddata','seeked','canplay'])e.addEventListener(ev,()=>liveWake(400));
+  /* wie lange Spulen bei dieser Datei dauert (gleitender Mittelwert), damit beim Abspielen passend vorausgespult wird */
+  e.addEventListener('seeking',()=>{e._sk=performance.now()});e.addEventListener('seeked',()=>{if(!e._sk)return;const d=Math.min(3,(performance.now()-e._sk)/1000);e._sk=0;e._lag=e._lag==null?d:e._lag*.6+d*.4});VE.els.set(c.id,e);return e}
 function veFadeK(c,t){const lt=t-c._s,L=veL(c);let k=1;if(c.fin>0)k=Math.min(k,clamp(lt/c.fin,0,1));if(c.fout>0)k=Math.min(k,clamp((L-lt)/c.fout,0,1));return k}
 /* Nur Clips in der Nähe des Zeitreglers bekommen ein Video-/Ton-Element (spart Arbeitsspeicher bei vielen Clips) */
-function veNear(c,t){const L=veL(c);return t>=c._s-(VE.playing?(VE.lowMem?1:3):.6)&&t<c._s+L+(VE.lowMem?.2:.5)}
+function veNear(c,t){const L=veL(c),pd=typeof veTrPad==='function'?veTrPad(c):[0,0];return t>=c._s-pd[0]-(VE.playing?(VE.lowMem?1:3):.6)&&t<c._s+L+pd[1]+(VE.lowMem?.2:.5)}
 function veSync(){const P=VE.p,live=new Set();veLayout();
   for(const c of[...P.main,...P.over,...P.audio]){if(c.type!=='video'&&c.type!=='audio')continue;live.add(c.id);const e=veEl(c);
     /* Element bleibt (auf iPad schon freigeschaltet), aber nur nahe Clips haben eine Quelle geladen */
     if(!veNear(c,VE.t)){if(e._has){e.pause();e._has=false;e.removeAttribute('src');try{e.load()}catch{}}continue}
     if(!e._has){e._has=true;veUrl(c.asset).then(u=>{if(e._has)e.src=u}).catch(()=>{})}
     const on=veActive(c,VE.t),win=!on&&typeof veTrWin==='function'?veTrWin(c,VE.t):null,st=win?veSrcTx(c,VE.t):veSrcT(c,VE.t);
+    /* Am Rand der Datei (Übergang braucht Material davor/danach): Standbild statt immer wieder neu starten */
+    const raw=c.in+(VE.t-c._s)*(c.speed||1),still=!!win&&(raw<=0||raw>=veSrcTx(c,1e9)-.02);
+    /* Kommender Clip: schon vorher an die Startstelle spulen, damit beim Schnitt/Übergang kein schwarzes Bild kommt */
+    const pre=!on&&!win&&c.type==='video'&&VE.t<c._s?veSrcTx(c,Math.max(VE.t,c._s-(typeof veTrPad==='function'?veTrPad(c)[0]:0))):null;
     e.muted=!!c.mute||(c.vol??1)<=0||!!VE.recMute||!!win;try{e.volume=clamp((c.vol??1)*veFadeK(c,VE.t)*(VE.p.duck&&veIsMusic(c)?veDuckAt(VE.t):1),0,1)}catch{}
-    if(VE.playing&&(on||win)){if(Math.abs(e.playbackRate-c.speed)>.001)e.playbackRate=c.speed;if(e.paused){if(Math.abs(e.currentTime-st)>.05)e.currentTime=st;e.play().catch(()=>{})}else if(Math.abs(e.currentTime-st)>.3)e.currentTime=st}
-    else{if(!e.paused)e.pause();if((on||win)&&c.type==='video'&&!e.seeking&&Math.abs(e.currentTime-st)>.02)try{e.currentTime=st}catch{}}}
+    if(VE.playing&&(on||win)&&!still){if(Math.abs(e.playbackRate-c.speed)>.001)e.playbackRate=c.speed;const ld=st+Math.min(1.5,e._lag||0)*(c.speed||1);if(e.paused){if(!e.seeking&&Math.abs(e.currentTime-st)>.05)e.currentTime=ld;e.play().catch(()=>{})}else if(!e.seeking&&Math.abs(e.currentTime-st)>.3)e.currentTime=ld}
+    else{if(!e.paused)e.pause();const tg=on||win?st:pre;if(tg!=null&&c.type==='video'&&!e.seeking&&Math.abs(e.currentTime-tg)>.02)try{e.currentTime=tg}catch{}}}
   for(const[id,e]of VE.els)if(!live.has(id)){e.pause();e.removeAttribute('src');try{e.load()}catch{}e.remove();VE.els.delete(id)}}
 function vePlay(){if(VE.playing){vePause();return}const D=veDur();if(D<.05)return;if(VE.t>=D-.02)VE.t=0;VE.playing=true;VE.t0=VE.t;VE.tw=performance.now();
   /* iPad/Safari: Medien müssen einmal direkt aus dem Tippen heraus starten dürfen */
@@ -223,11 +229,15 @@ function vePlayUI(){const b=$('#ve-play');if(b)b.innerHTML=VE.playing?'<svg view
 function veGoto(t){liveWake(600);VE.t=clamp(t,0,Math.max(0,veDur()));if(VE.playing){VE.t0=VE.t;VE.tw=performance.now()}vePH()}
 function veFmt(t){t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1).replace('.',',')}
 function veResize(){const st=$('#ve-stage'),cv=$('#ve-cv');if(!st||!cv||!VE.p)return;const[BW,BH]=veBase(),r=st.getBoundingClientRect(),pad=14,aw=Math.max(40,r.width-pad*2),ah=Math.max(40,r.height-pad*2),s=Math.min(aw/BW,ah/BH),w=Math.round(BW*s),h=Math.round(BH*s);
-  cv.style.width=w+'px';cv.style.height=h+'px';const dpr=Math.min(2,window.devicePixelRatio||1),bw=Math.round(Math.min(BW,w*dpr,BW*Math.sqrt(1.7e6/(BW*BH)))),bh=Math.round(bw*BH/BW);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}}
+  cv.style.width=w+'px';cv.style.height=h+'px';const dpr=Math.min(2,window.devicePixelRatio||1),bw=Math.round(Math.min(BW,w*dpr,BW*Math.sqrt(1.7e6/(BW*BH)))),bh=Math.round(bw*BH/BW);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;VE.drawn=false}}
+function veReadyAt(t){const tr=typeof veTrAt==='function'?veTrAt(t):null;for(const c of tr?[tr.A,tr.B]:[VE.p.main.find(x=>veActive(x,t))]){if(!c||c.type!=='video')continue;const e=VE.els.get(c.id);if(!e||e.readyState<2||!e.videoWidth)return false}return true}
 function veLoop(now){if(view!=='video'){VE.running=false;return}requestAnimationFrame(veLoop);if(!VE.p||VE.busy)return;
   if(VE.playing){const D=veDur();VE.t=VE.t0+(now-VE.tw)/1000;if(VE.t>=D){VE.t=D;vePause()}vePH();veFollow()}
   if(!liveFrame('ve',now,VE.playing,VE.playing?Math.min(60,Math.max(24,VE.p.fps||30)):60))return;
-  veSync();const cv=$('#ve-cv');if(!cv)return;const x=cv.getContext('2d');veDraw(x,cv.width,cv.height,VE.t,null);if(!VE.playing)veSelBox(x,cv);if(VE.safe)veSafe(x,cv)}
+  veSync();const cv=$('#ve-cv');if(!cv)return;
+  /* Video an dieser Stelle noch nicht geladen: kurz das letzte Bild stehen lassen statt Schwarz */
+  if(!veReadyAt(VE.t)){const n=performance.now();if(!VE.hold0)VE.hold0=n;if(VE.drawn&&n-VE.hold0<4000)return}else VE.hold0=0;
+  const x=cv.getContext('2d');veDraw(x,cv.width,cv.height,VE.t,null);VE.drawn=true;if(!VE.playing)veSelBox(x,cv);if(VE.safe)veSafe(x,cv)}
 /* Auswahlrahmen im Vorschaubild */
 function veSelGeo(c,cv){const[BW]=veBase(),k=cv.width/BW,g=veGeo(c,VE.t,null,Math.max(1,k),true);if(!g)return null;const r=g.r,co=Math.cos(r),si=Math.sin(r),P=(i,j)=>[(g.x+i*g.w/2*co-j*g.h/2*si)*k,(g.y+i*g.w/2*si+j*g.h/2*co)*cv.height/veBase()[1]];
   const top=P(0,-1),off=(COARSE?40:28)*(cv.width/cv.clientWidth);return{cx:g.x*k,cy:g.y*cv.height/veBase()[1],pts:[P(-1,-1),P(1,-1),P(1,1),P(-1,1)],top,rot:[top[0]+si*off,top[1]-co*off],r}}
@@ -333,13 +343,13 @@ const VE_IC={media:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m1
   face:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8.5 10h.01M15.5 10h.01M9 15h6"/>',skin:'<path d="M8.5 3 4 6l2 4 2-1v12h8V9l2 1 2-4-4.5-3a3.5 3.5 0 0 1-7 0z"/>',
   split:'<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.1 7.6 20 19M8.1 16.4 20 5"/>',del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',back:'<path d="m15 18-6-6 6-6"/>',
-  fmt:'<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M8 3.5v2.5M16 3.5v2.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',trans:'<rect x="2.5" y="6" width="9" height="12" rx="1.5"/><rect x="12.5" y="6" width="9" height="12" rx="1.5" stroke-dasharray="2.5 2"/><path d="M7 12h10M14.5 9.5 17 12l-2.5 2.5"/>',cut:'<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.1 7.6 20 19M8.1 16.4 20 5"/><path d="M14 9.5h7M14 14.5h7" stroke-dasharray="1.5 2"/>',
+  fmt:'<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M8 3.5v2.5M16 3.5v2.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',bg:'<rect x="3" y="3" width="18" height="18" rx="2.5"/><rect x="8.5" y="6.5" width="7" height="11" rx="1.2"/><path d="M5.6 7.5v9M18.4 7.5v9" stroke-dasharray="1.4 2.2"/>',trans:'<rect x="2.5" y="6" width="9" height="12" rx="1.5"/><rect x="12.5" y="6" width="9" height="12" rx="1.5" stroke-dasharray="2.5 2"/><path d="M7 12h10M14.5 9.5 17 12l-2.5 2.5"/>',cut:'<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.1 7.6 20 19M8.1 16.4 20 5"/><path d="M14 9.5h7M14 14.5h7" stroke-dasharray="1.5 2"/>',
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',duck:'<path d="M9 18V6.5l11-2.2V15"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="15.3" r="2.8"/><path d="M2.5 4.5l3 3 3-3"/>',
   pro:'<path d="M12 2.8 14.2 8l5.6.5-4.3 3.7 1.3 5.5L12 14.8l-4.8 2.9 1.3-5.5L4.2 8.5 9.8 8z"/><path d="M5 20.5h14"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.6 2.2-2.6 3.8M12 17.2h.01"/>',key2:'<path d="M12 2.5 14.6 8l6 .6-4.5 4 1.3 5.9L12 15.5l-5.4 3 1.3-5.9-4.5-4 6-.6z"/>'};
-const VE_LIBTIPS={media:'Videos, Bilder und Ton von deinem Gerät',text:'Texte und Titel',sticker:'Minecraft-Gegenstände, Blöcke und Mobs',gif:'Bewegte GIFs',fx:'Effekte für das ganze Bild',trans:'Übergänge zwischen zwei Clips',audio:'Sprachaufnahme, Soundeffekte und Musik',sub:'Automatische Untertitel aus der Stimme',pro:'Profi-Werkzeuge, bei uns gratis',char:'Minecraft-Figuren, die sich bewegen',proj:'Deine Animationen und Designs'};
-const VE_LIBTABS=[['media','Medien'],['text','Text'],['sticker','Sticker'],['gif','GIFs'],['fx','Effekte'],['trans','Übergänge'],['audio','Audio'],['sub','Untertitel'],['pro','Profi'],['char','Figuren'],['proj','Projekte']];
-const VE_TOOLS=[['move','Bewegung','move'],['face','Gesicht','face'],['skin','Skin','skin'],['text','Text','text'],['fxs','Effekt','fx'],['pos','Position','pos'],['trans','Übergang','trans'],['audio','Ton','vol'],['speed','Tempo','speed'],['anim','Animation','anim'],['filter','Filter','filter'],['adjust','Anpassen','adjust'],['crop','Zuschneiden','crop'],['key','Greenscreen','key'],['glow','Schatten','glow'],['color','Farbe','color']];
-const VE_SECTOOL={'Übergang':'trans','Text':'text','Bild':'pos','Bewegung':'pos','Dauer':'pos','Geschwindigkeit':'speed','Ton':'audio','Animation':'anim','Filter':'filter','Anpassen':'adjust','Zuschneiden':'crop','Greenscreen':'key','Schatten und Leuchten':'glow','Farbe':'color','Bewegung der Figur':'move','Gesicht':'face','Skin':'skin'};
+const VE_LIBTIPS={media:'Videos, Bilder und Ton von deinem Gerät',text:'Texte und Titel',sticker:'Minecraft-Gegenstände, Blöcke und Mobs',gif:'Bewegte GIFs',fx:'Effekte für das ganze Bild',trans:'Übergänge zwischen zwei Clips',bg:'Hintergrund: unscharf, Farbe oder Verlauf',audio:'Sprachaufnahme, Soundeffekte und Musik',sub:'Automatische Untertitel aus der Stimme',pro:'Profi-Werkzeuge, bei uns gratis',char:'Minecraft-Figuren, die sich bewegen',proj:'Deine Animationen und Designs'};
+const VE_LIBTABS=[['media','Medien'],['text','Text'],['sticker','Sticker'],['gif','GIFs'],['fx','Effekte'],['trans','Übergänge'],['bg','Hintergrund'],['audio','Audio'],['sub','Untertitel'],['pro','Profi'],['char','Figuren'],['proj','Projekte']];
+const VE_TOOLS=[['move','Bewegung','move'],['face','Gesicht','face'],['skin','Skin','skin'],['text','Text','text'],['fxs','Effekt','fx'],['pos','Position','pos'],['trans','Übergang','trans'],['bg','Hintergrund','bg'],['audio','Ton','vol'],['speed','Tempo','speed'],['anim','Animation','anim'],['filter','Filter','filter'],['adjust','Anpassen','adjust'],['crop','Zuschneiden','crop'],['key','Greenscreen','key'],['glow','Schatten','glow'],['color','Farbe','color']];
+const VE_SECTOOL={'Übergang':'trans','Hintergrund':'bg','Text':'text','Bild':'pos','Bewegung':'pos','Dauer':'pos','Geschwindigkeit':'speed','Ton':'audio','Animation':'anim','Filter':'filter','Anpassen':'adjust','Zuschneiden':'crop','Greenscreen':'key','Schatten und Leuchten':'glow','Farbe':'color','Bewegung der Figur':'move','Gesicht':'face','Skin':'skin'};
 const veSmall=()=>matchMedia('(max-width:980px)').matches,vePhone=()=>matchMedia('(max-width:680px)').matches;
 function veSheet(which){const r=$('#v-video .ve');if(!r)return;r.classList.toggle('lib-open',which==='lib');r.classList.toggle('props-open',which==='props');veDock()}
 function veToolsOf(c){if(VE.toolSel===c.id&&VE.toolList)return VE.toolList;/* welche Werkzeuge der Clip hat: Probe-Aufbau der Eigenschaften */const box=document.createElement('div');veBuildProps(box,c);const have=new Set([...box.querySelectorAll('.an-sec[data-sec]')].map(x=>VE_SECTOOL[x.dataset.sec]||(c.type==='fx'?'fxs':null)).filter(Boolean));return VE_TOOLS.filter(t=>have.has(t[0]))}
@@ -379,6 +389,7 @@ function veLib(){const box=$('#ve-libin');if(!box||!VE.p)return;if(!VE_LIBTABS.s
   else if(VE.tab==='pro')veLibPro(box);
   else if(VE.tab==='fx')veLibFx(box);
   else if(VE.tab==='trans')veLibTrans(box);
+  else if(VE.tab==='bg')veLibBg(box);
   else if(VE.tab==='audio')veLibAudio(box);
   else if(VE.tab==='char')veLibChar(box);
   else if(VE.tab==='text'){box.append(Object.assign(document.createElement('p'),{className:'sub',textContent:'Antippen fügt den Text an der Stelle des Zeitreglers ein.'}));
@@ -405,7 +416,7 @@ const VE_SIMPLE={fields:new Set(['Kontrast','Sättigung','Wärme','Helligkeit','
 function veProps(){const P=$('#ve-props');if(!P||!VE.p)return;const sc=P.scrollTop;P.innerHTML='';const c=veFind(VE.sel),pct=v=>Math.round(v*100)+' %';
   {const ph=document.createElement('div');ph.className='ve-phead';ph.innerHTML='<b></b><button class="btn ghost sm icon" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true">'+VE_IC.x+'</svg></button>';ph.querySelector('b').textContent=c?((VE_TOOLS.find(t=>t[0]===VE.tool)||[])[1]||'Bearbeiten'):'Format und Export';ph.querySelector('button').addEventListener('click',()=>veSheet(null));P.append(ph)}
   if(!c){let s=vSec(P,'Projekt');vSeg(s,'Format',Object.entries(VE_FMT).map(([k,f])=>[k,f.n]),()=>VE.p.fmt,v=>{VE.p.fmt=v;veResize()});
-    vSeg(s,'Hintergrund',[['blur','Unscharf'],['black','Schwarz'],['color','Farbe']],()=>VE.p.bg,v=>{VE.p.bg=v;veProps()});if(VE.p.bg==='color')vColor(s,'Farbe',()=>VE.p.bgColor,v=>{VE.p.bgColor=v});
+    veBgProps(P);
     s=vSec(P,'Export');vSeg(s,'Qualität',[[0,'720p'],[1,'1080p'],[2,'4K']],()=>VE.p.q,v=>{VE.p.q=+v});vSeg(s,'Bilder pro Sekunde',[[24,'24'],[30,'30'],[60,'60']],()=>VE.p.fps,v=>{VE.p.fps=+v});
     vBtn(s,'Video exportieren',veExportSheet,'btn primary');s.append(Object.assign(document.createElement('p'),{className:'sub',textContent:'Tipp: Clip antippen (unten oder im Bild), um ihn zu bearbeiten. Leertaste spielt ab, S teilt am Zeitregler.'}));
     simplify(P,VE_SIMPLE);P.scrollTop=sc;veDock();veEmpty();return}
@@ -416,7 +427,7 @@ function veProps(){const P=$('#ve-props');if(!P||!VE.p)return;const sc=P.scrollT
   const tools=VE_TOOLS.filter(t=>secs.some(x=>x.style.display!=='none'&&tk(x)===t[0]));VE.toolSel=c.id;VE.toolList=tools;if(!tools.some(t=>t[0]===VE.tool))VE.tool=tools.length?tools[0][0]:null;
   if(tools.length>1){const bar=document.createElement('div');bar.className='ve-tools';bar.setAttribute('role','tablist');for(const[k,n,ic]of tools){const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',k===VE.tool);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+VE_IC[ic]+'</svg><span></span>';b.querySelector('span').textContent=n;b.addEventListener('click',()=>{VE.tool=k;veProps()});bar.append(b)}P.append(bar)}
   for(const x of secs)if(tools.length>1&&tk(x)!==VE.tool)x.style.display='none';P.append(...body.childNodes);P.scrollTop=VE.propTool===VE.tool+c.id?sc:0;VE.propTool=VE.tool+c.id;veDock();veEmpty()}
-function veBuildProps(P,c){const pct=v=>Math.round(v*100)+' %',vis=veIsVis(c),isMain=VE.p.main.includes(c);let s;if(isMain&&(c.type==='video'||c.type==='image'))veTransProps(P,c);
+function veBuildProps(P,c){const pct=v=>Math.round(v*100)+' %',vis=veIsVis(c),isMain=VE.p.main.includes(c);let s;if(isMain&&(c.type==='video'||c.type==='image')){veTransProps(P,c);veBgProps(P)}
   if(c.type==='text'){s=vSec(P,'Text');const ta=document.createElement('textarea');ta.className='an-otext';ta.rows=2;ta.value=c.text||'';ta.setAttribute('aria-label','Text');ta.addEventListener('input',()=>{c.text=ta.value.slice(0,300);veTimelineSoft()});ta.addEventListener('change',veCommit);s.append(ta);
     fontField(s,'Schrift',()=>c.font,v=>{c.font=v;veCommit();veTimelineSoft()});vRange(s,'Schriftgröße',20,400,1,()=>c.size||100,v=>{c.size=v});
     vColor(s,'Farbe',()=>c.color||'#ffffff',v=>{c.color=v;c.color2=v;c.grad=false});vRange(s,'Kontur',0,40,1,()=>c.stroke||0,v=>{c.stroke=v});vColor(s,'Konturfarbe',()=>c.strokeColor||'#000000',v=>{c.strokeColor=v});
