@@ -389,11 +389,21 @@ function cr(p0,p1,p2,p3,s){const s2=s*s,s3=s2*s;return .5*(2*p1+(-p0+p2)*s+(2*p0
 function evalCam(t){const C=AN.data.cam,K=C.keys;let p,q;
   if(!K.length){const s=anSceneInfo(),d=Math.max(120,s.r*2.3),a=-35*D2R;p=[s.c[0]+Math.sin(a)*d,s.c[1]+d*.28,s.c[2]+Math.cos(a)*d];q=s.c}
   else if(K.length===1||t<=K[0].t){p=K[0].p;q=K[0].q}else if(t>=K[K.length-1].t){p=K[K.length-1].p;q=K[K.length-1].q}
-  else{let i=0;while(i<K.length-2&&t>=K[i+1].t)i++;let s=(t-K[i].t)/Math.max(1e-6,K[i+1].t-K[i].t);const n=K.length-1;
-    if(C.smooth){if(n===1)s=s*s*(3-2*s);else if(i===0)s=2*s*s-s*s*s;else if(i===n-1){const v=1-s;s=1-(2*v*v-v*v*v)}}
-    const g=j=>K[clamp(j,0,K.length-1)];p=[0,1,2].map(j=>cr(g(i-1).p[j],g(i).p[j],g(i+1).p[j],g(i+2).p[j],s));q=[0,1,2].map(j=>cr(g(i-1).q[j],g(i).q[j],g(i+1).q[j],g(i+2).q[j],s))}
+  else{/* Die Kamera fährt um das Ziel herum statt quer durch: Ziel, Abstand, Richtung und Höhe werden einzeln verlaufen.
+       Die Kurve schießt nie über einen Keyframe hinaus; gleiche Werte bei zwei Keyframes heißen: dazwischen bleibt es stehen. */
+    const ts=K.map(k=>k.t),sph=K.map(k=>{const d=[k.p[0]-k.q[0],k.p[1]-k.q[1],k.p[2]-k.q[2]],r=Math.max(1e-3,Math.hypot(...d));return[Math.log(r),Math.atan2(d[0],d[2]),Math.asin(clamp(d[1]/r,-1,1))]});
+    for(let i=1;i<sph.length;i++){let da=sph[i][1]-sph[i-1][1];while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;sph[i][1]=sph[i-1][1]+da}/* kürzester Weg um das Ziel */
+    const f=vs=>anMono(ts,vs,t,C.smooth!==false);q=[0,1,2].map(j=>f(K.map(k=>k.q[j])));
+    const r=Math.exp(f(sph.map(x=>x[0]))),az=f(sph.map(x=>x[1])),el=f(sph.map(x=>x[2]));
+    p=[q[0]+r*Math.cos(el)*Math.sin(az),q[1]+r*Math.sin(el),q[2]+r*Math.cos(el)*Math.cos(az)]}
   if(C.shake>0){const n=(a,b)=>Math.sin(t*a+b)*.6+Math.sin(t*a*1.73+b*2.1)*.4,A=C.shake*2.2;p=[p[0]+n(1.3,.2)*A,p[1]+n(1.7,1.4)*A,p[2]+n(1.1,2.7)*A];q=[q[0]+n(1.9,3.1)*A*.6,q[1]+n(2.3,.7)*A*.6,q[2]+q[2]*0]}
   return{p,q}}
+/* Monotone kubische Kurve (Fritsch–Carlson) durch (ts,vs): kein Überschwingen, flache Stücke bleiben flach.
+   ease: an erstem und letztem Keyframe sanft anfahren und abbremsen. */
+function anMono(ts,vs,t,ease){const n=ts.length;if(t<=ts[0])return vs[0];if(t>=ts[n-1])return vs[n-1];let i=0;while(i<n-2&&t>=ts[i+1])i++;
+  const h=i=>Math.max(1e-6,ts[i+1]-ts[i]),d=i=>(vs[i+1]-vs[i])/h(i);
+  const m=k=>{if(k===0)return ease?0:d(0);if(k===n-1)return ease?0:d(n-2);const a=d(k-1),b=d(k);if(a*b<=0)return 0;const h0=h(k-1),h1=h(k);return 3*(h0+h1)/((2*h1+h0)/a+(h1+2*h0)/b)};
+  const H=h(i),u=(t-ts[i])/H,u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*vs[i]+(u3-2*u2+u)*H*m(i)+(-2*u3+3*u2)*vs[i+1]+(u3-u2)*H*m(i+1)}
 function anSetCamKey(){const C=AN.data.cam,cam=AR.camera,tg=AR.controls.target,t=AN.t;let k=anKeyAt(C.keys,t);
   if(!k){k={t};C.keys.push(k);C.keys.sort((a,b)=>a.t-b.t)}k.p=[cam.position.x,cam.position.y,cam.position.z].map(v=>Math.round(v*10)/10);k.q=[tg.x,tg.y,tg.z].map(v=>Math.round(v*10)/10);
   C.preset='custom';AN.pathDirty=true;anTimeline();anPane();anCommit();toast(`Kameraposition bei ${anFmtT(t)} gemerkt.`)}
