@@ -6,7 +6,7 @@
 const VE_TR=[['fade','Überblenden',.6],['black','Schwarz',.7],['white','Weißer Blitz',.5],['slideL','Schieben',.5],['slideU','Nach oben',.5],['whip','Peitsche',.35],
   ['wipe','Wischen',.6],['circle','Kreis',.7],['zoom','Zoom',.5],['spin','Drehen',.6],['blur','Unschärfe',.7],['pixel','Pixel',.7],['glitch','Glitch',.45],
   /* Besonders: aufwendiger, eher filmisch (Grafikkarte, siehe unten) */
-  ['lightleak','Lichtleck',1,'pro'],['burn','Filmbrand',1.2,'pro'],['ink','Tinte',1.2,'pro'],['curl','Umblättern',1,'pro'],['cube','Würfel',.8,'pro'],['zoomblur','Zoom-Blur',.5,'pro'],
+  ['lightleak','Lichtleck',1,'pro'],['burn','Filmbrand',1.2,'pro'],['ink','Tinte',1.2,'pro'],['curl','Umblättern',1,'pro'],['cube','Würfel',.8,'pro'],['zoomwhite','Weißer Zoom',.9,'pro'],['zoomblur','Zoom-Blur',.5,'pro'],
   ['spinblur','Wirbel',.6,'pro'],['ripple','Wassertropfen',1,'pro'],['liquid','Verflüssigen',1,'pro'],['shatter','Splitter',1.2,'pro'],['vhs','VHS',.6,'pro']];
 const veEaseIO=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
 function veTrD(B,A){const d=clamp(+(B.tr&&B.tr.d)||.6,.15,2);return Math.min(d,veL(B),A?veL(A):d)}
@@ -129,6 +129,14 @@ cube:`void main(){vec2 asp=vec2(R.x/R.y,1.),P=(v-.5)*asp;float hw=asp.x*.5,f=1.7
  float dA=dot(rd,NA);if(dA<0.){float t=dot(CA,NA)/dA;vec3 H=rd*t-CA;vec2 l=vec2(dot(H,UA)/(2.*hw)+.5,H.y+.5);if(t>0.&&l.x>=0.&&l.x<=1.&&l.y>=0.&&l.y<=1.){best=t;col=ta(l).rgb*(.45+.55*(-NA.z));}}
  float dB=dot(rd,NB);if(dB<0.){float t=dot(CB,NB)/dB;vec3 H=rd*t-CB;vec2 l=vec2(dot(H,UB)/(2.*hw)+.5,H.y+.5);if(t>0.&&t<best&&l.x>=0.&&l.x<=1.&&l.y>=0.&&l.y<=1.){col=tb(l).rgb*(.45+.55*(-NB.z));}}
  gl_FragColor=vec4(col,1.);}`,
+/* Weißer Zoom: langsam rein, immer schneller, überbelichtet zu Weiß; drüben schnell raus und sanft auslaufen.
+   Die Unschärfe folgt der Geschwindigkeit, der Schnitt liegt im ganz weißen Moment. */
+zoomwhite:`void main(){float t=p<.5?p*2.:(p-.5)*2.,u=p<.5?t:1.-t,z=1.+1.5*u*u*u,bl=clamp(4.5*u*u*.07,0.,.32);
+ vec2 c=vec2(.5),q=c+(v-c)/z;vec3 s=vec3(0.);
+ for(int i=0;i<24;i++){float k=float(i)/23.;vec2 qq=mir(c+(q-c)*(1.-bl*k));s+=p<.5?ta(qq).rgb:tb(qq).rgb;}
+ s/=24.;float w=pow(smoothstep(.5,1.,u),1.8);
+ s=mix(s*(1.+w*1.6)+w*.15,vec3(1.),w*w);
+ gl_FragColor=vec4(clamp(s,0.,1.),1.);}`,
 /* Reinzoomen mit Strahlenunschärfe, harter Schnitt im unschärfsten Moment */
 zoomblur:`void main(){float t=p<.5?p*2.:(p-.5)*2.,z=p<.5?1.+1.8*t*t*t:1.+1.8*pow(1.-t,3.),bl=pow(sin(PI*p),1.5)*.38;
  vec2 c=vec2(.5)+(vec2(h21(vec2(S,1.)),h21(vec2(1.,S)))-.5)*.06,q=c+(v-c)/z;vec3 s=vec3(0.);
@@ -209,6 +217,21 @@ function veTrShatter(x,A,B,p,W,H,sd){const S=veShards(W,H,sd),t=clamp((p-.17)/.8
   if(p<.25){const f=Math.max(0,1-p/.12)*cr;if(f>.01){const g=x.createRadialGradient(S.ix,S.iy,0,S.ix,S.iy,Math.hypot(W,H)*.12);g.addColorStop(0,`rgba(255,255,255,${.55*f})`);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}}
   x.restore()}
 
+/* ---------- Ton unter Übergängen ----------
+   Der Ton blendet über wie das Bild (Sinus/Kosinus, gleich laut): der vordere Clip spielt im Übergang weiter und wird leiser,
+   der hintere beginnt schon vorher und wird lauter. Dazu 6 ms an jeder Clipkante, damit harte Schnitte nicht knacken. */
+/* zwei Teile derselben Datei, die nahtlos aneinanderpassen: beide spielen im Übergang dasselbe, daher linear blenden (bleibt gleich laut) */
+const veAudSame=(A,B)=>A&&B&&A.asset===B.asset&&(A.speed||1)===(B.speed||1)&&Math.abs(A.out-B.in)<.05;
+function veAudSpan(c){const P=VE.p,t0=c._s,L=veL(c),i=P.main.indexOf(c);let a0=t0,a1=t0+L,fi=null,fo=null,li=false,lo=false;
+  if(i>=0){if(c.tr&&c.tr.k){const A=veTrPrev(c),d=veTrD(c,A);if(A){a0=t0-d/2;fi=[t0-d/2,t0+d/2];li=veAudSame(A,c)}else fi=[t0,t0+d]}
+    const N=P.main[i+1];if(N&&N.tr&&N.tr.k&&veTrPrev(N)===c){const d=veTrD(N,c);a1=N._s+d/2;fo=[N._s-d/2,N._s+d/2];lo=veAudSame(c,N)}
+    /* Material davor/danach reicht nicht ganz: Blende so verkürzen, dass sie innerhalb der Datei auf null kommt (kein Abreißen) */
+    const m=veMedia(c.asset),sp=c.speed||1;if(m&&m.dur){const s0=t0-c.in/sp,s1=t0+(m.dur-c.in)/sp;
+      if(a0<s0-1e-3){a0=Math.min(s0,t0);if(fi)fi=[a0,Math.max(a0+.02,fi[1])]}if(a1>s1+1e-3){a1=Math.max(s1,t0+L);if(fo)fo=[Math.min(fo[0],a1-.02),a1]}}}
+  return{a0,a1,fi,fo,li,lo}}
+function veTrGain(c,t,S){S=S||veAudSpan(c);let g=clamp((t-S.a0)/.006,0,1)*clamp((S.a1-t)/.006,0,1);
+  if(S.fi){const u=clamp((t-S.fi[0])/(S.fi[1]-S.fi[0]),0,1);g*=S.li?u:Math.sin(Math.PI/2*u)}if(S.fo){const u=clamp((t-S.fo[0])/(S.fo[1]-S.fo[0]),0,1);g*=S.lo?1-u:Math.cos(Math.PI/2*u)}return g}
+
 /* ---------- Kleine Vorschaubilder der Übergänge (bewegen sich beim Drüberfahren) ---------- */
 let veTrSmp=null;
 function veTrSamples(){if(veTrSmp)return veTrSmp;const W=96,H=60,a=mk(W,H),b=mk(W,H);let x=a.getContext('2d'),g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#1f7a8c');g.addColorStop(1,'#163a5f');x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='#e9f5f2';x.beginPath();x.arc(34,30,13,0,7);x.fill();x.fillStyle='#7fd1b9';x.fillRect(58,14,24,32);
@@ -221,8 +244,10 @@ function veTrTile(k,n,on,click){const S=veTrSamples(),b=document.createElement('
 /* Ziel: ausgewählter Clip der Hauptspur, sonst der Schnitt am nächsten zum Zeitregler */
 function veTrTarget(){const P=VE.p;if(!P||!P.main.length)return null;veLayout();const sel=veFind(VE.sel);if(sel&&P.main.includes(sel))return sel;const c=P.main.slice(1);if(!c.length)return P.main[0];return c.reduce((a,b)=>Math.abs(b._s-VE.t)<Math.abs(a._s-VE.t)?b:a)}
 function veTrSet(c,k){if(!c)return;if(!k){delete c.tr}else{const def=(VE_TR.find(x=>x[0]===k)||[])[2]||.6;c.tr={k,d:c.tr&&c.tr.k?c.tr.d:def}}veCommit();veAll()}
-function veTrApply(k){const c=veTrTarget();if(!c){toast('Füge zuerst zwei Clips auf der Hauptspur hinzu.');return}veTrSet(c,k);VE.sel=c.id;VE.tool='trans';veTimeline();veProps();veLayout();vePause();veGoto(Math.max(0,c._s-veTrD(c,veTrPrev(c))/2-.3));
-  toastAct(tr('Übergang')+': '+tr((VE_TR.find(x=>x[0]===k)||[])[1]||''),'Abspielen',()=>{vePlay()})}
+function veTrApply(k){const c=veTrTarget();if(!c){toast('Füge zuerst zwei Clips auf der Hauptspur hinzu.');return}veTrSet(c,k);VE.sel=c.id;VE.tool='trans';veTimeline();veProps();veTrPreview(c);
+  toastAct(tr('Übergang')+': '+tr((VE_TR.find(x=>x[0]===k)||[])[1]||''),'Nochmal',()=>veTrPreview(c))}
+/* Übergang einmal vorspielen (kurz davor bis kurz danach), dann anhalten */
+function veTrPreview(c){if(!c||!c.tr||!c.tr.k)return;veLayout();const A=veTrPrev(c),d=veTrD(c,A),a=c._s-(A?d/2:0),b=c._s+(A?d/2:d);vePause();veGoto(Math.max(0,a-.4));vePlay();VE.stopAt=Math.min(veDur(),b+.4)}
 function veTrAll(c){const P=VE.p;veLayout();let n=0;for(const B of P.main.slice(1)){if(veTrPrev(B)){B.tr={...c.tr};n++}}veCommit();veAll();veUndoToast(n+' '+tr(n===1?'Schnitt':'Schnitte')+' '+tr('mit Übergang.'))}
 function veLibTrans(box){box.append(Object.assign(document.createElement('p'),{className:'sub',textContent:'Antippen setzt den Übergang an den ausgewählten Clip oder an den Schnitt am Zeitregler. Fahr mit der Maus darüber, um ihn zu sehen.'}));
   const T=veTrTarget(),cur=T&&T.tr?T.tr.k:null;veTrGroups(box,cur,k=>veTrApply(k),false)}
@@ -231,8 +256,8 @@ function veTrGroups(box,cur,pick,none){if(none){const g=document.createElement('
   for(const[grp,title]of[['pro','Besonders'],['','Einfach']]){const h=document.createElement('h4');h.className='ve-h4';h.textContent=title;box.append(h);
     const g=document.createElement('div');g.className='ve-trgrid';
     for(const[k,n,,gg]of VE_TR)if((gg||'')===grp)g.append(veTrTile(k,n,cur===k,()=>pick(k)));box.append(g)}}
-function veTransProps(P,c){const s=vSec(P,'Übergang',veTrPrev(c)?'Vom vorherigen Clip zu diesem.':'Davor ist kein Clip: Der Übergang kommt aus dem Hintergrund.');veTrGroups(s,c.tr&&c.tr.k||null,k=>{veTrSet(c,k);if(k){vePause();veGoto(Math.max(0,c._s-veTrD(c,veTrPrev(c))/2-.2))}},true);
-  if(c.tr&&c.tr.k){vRange(s,'Dauer',.15,2,.05,()=>c.tr.d,v=>{c.tr.d=v},v=>String(Math.round(v*100)/100).replace('.',',')+' s');const r=document.createElement('div');r.className='btnrow';vBtn(r,'▶ Ansehen',()=>{vePause();veGoto(Math.max(0,c._s-veTrD(c,veTrPrev(c))/2-.4));vePlay()});vBtn(r,'Auf alle Schnitte anwenden',()=>veTrAll(c));s.append(r)}}
+function veTransProps(P,c){const s=vSec(P,'Übergang',veTrPrev(c)?'Vom vorherigen Clip zu diesem.':'Davor ist kein Clip: Der Übergang kommt aus dem Hintergrund.');veTrGroups(s,c.tr&&c.tr.k||null,k=>{veTrSet(c,k);if(k)veTrPreview(c)},true);
+  if(c.tr&&c.tr.k){vRange(s,'Dauer',.15,2,.05,()=>c.tr.d,v=>{c.tr.d=v},v=>String(Math.round(v*100)/100).replace('.',',')+' s');const r=document.createElement('div');r.className='btnrow';vBtn(r,'▶ Ansehen',()=>veTrPreview(c));vBtn(r,'Auf alle Schnitte anwenden',()=>veTrAll(c));s.append(r)}}
 
 /* ================= Hintergrund hinter dem Video =================
    Sichtbar, wo der Clip das Bild nicht füllt (z. B. Gameplay im Hochformat) und in Lücken.
