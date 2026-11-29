@@ -619,9 +619,13 @@ function veLibProj(box){const sub=t=>box.append(Object.assign(document.createEle
       if(p.preview&&/^data:image\//.test(p.preview)){const im=document.createElement('img');im.alt='';im.src=p.preview;b.append(im)}b.addEventListener('click',()=>veInsertDesign(p));t.append(b);const nm=document.createElement('div');nm.className='ve-mrow';const sp=document.createElement('span');sp.textContent=p.name||'Design';nm.append(sp);
       const ob=document.createElement('button');ob.type='button';ob.className='btn ghost sm';ob.textContent='Overlay';ob.title='Über dem Hauptvideo einfügen';ob.addEventListener('click',()=>veInsertDesign(p,'over'));nm.append(ob);t.append(nm);g.append(t)}box.append(g)}}
 async function veInsertAnim(pid){if(VE.busy)return;if(typeof anRenderProjectBlob!=='function'){toast('Die 3D-Ansicht ist nicht bereit.');return}vePause();VE.busy=true;const ui=veRecUI('Animation wird gerendert');let r=null;
-  try{r=await anRenderProjectBlob(pid,ui)}catch(e){toast(e&&e.message==='no_codec'?'Dieser Browser kann hier keine Videos erstellen. Nimm ein aktuelles Chrome, Edge oder Safari.':'Die Animation konnte nicht gerendert werden.')}
+  try{r=await anRenderProjectBlob(pid,ui)}catch(e){console.error('Animation rendern:',e);toast(e&&e.message==='no_codec'?'Dieser Browser kann hier keine Videos erstellen. Nimm ein aktuelles Chrome, Edge oder Safari.':'Die Animation konnte nicht gerendert werden: '+(typeof anErrText==='function'?anErrText(e):String(e&&e.message||e))+'.')}
   VE.busy=false;$('#ve-ov').hidden=true;if(!r||!r.blob){if(r&&!r.blob)toast('Abgebrochen.');return}
-  await veImport([new File([r.blob],(r.name||'Animation')+'.mp4',{type:'video/mp4'})],{name:r.name})}
+  const nMedia=VE.p.media.length;await veImport([new File([r.blob],(r.name||'Animation')+'.mp4',{type:'video/mp4'})],{name:r.name});
+  /* Ton ließ sich nicht ins Video schreiben: als eigene Tonspur genau unter die Animation legen */
+  if(r.mix&&typeof anWav==='function'){const vm=VE.p.media[nMedia],vc=vm&&[...VE.p.main,...VE.p.over].find(c=>c.asset===vm.asset);const n2=VE.p.media.length;
+    await veImport([new File([anWav(r.mix,0,r.mix.duration)],(r.name||'Animation')+' (Ton).wav',{type:'audio/wav'})],{add:false});const am=VE.p.media[n2];
+    if(am&&vc){veLayout();const c=veNewClip(am);c.start=vc._s;c.lane=veFreeLane(VE.p.audio,c,0);VE.p.audio.push(c);vc.mute=true;veCommit();veAll();toast('Animation eingefügt, der Ton liegt als eigene Spur darunter.')}}}
 async function veInsertDesign(d,as){if(VE.busy)return;const slides=Array.isArray(d.slides)&&d.slides.length?d.slides.map(s=>s.layers):[d.layers];const files=[];
   try{for(let i=0;i<slides.length;i++){const ls=slides[i]||[];await Promise.all(ls.map(L=>{const u=L.type==='image'||L.mode==='image'?srcUrl(L.src):'';const e=u?getImg(u):null;return e?e.p:null}));
       const c=mk(d.w,d.h),x=c.getContext('2d');for(const L of ls)drawLayer(x,L,1,d.w,d.h);const b=await canvasBlob(c,'image/png');files.push(new File([b],(d.name||'Design')+(slides.length>1?' '+(i+1):'')+'.png',{type:'image/png'}))}}
