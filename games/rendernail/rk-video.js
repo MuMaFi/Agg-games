@@ -192,7 +192,7 @@ function veDrawMain(x,TW,TH,t,ex,c,bgc){const P=VE.p,[BW,BH]=veBase(),k=TW/BW,q=
       x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(b,-BW*.04,-BH*.04,BW*1.08,BH*1.08);x.fillStyle='rgba(0,0,0,.22)';x.fillRect(0,0,BW,BH);x.restore()}}
   if(c)veDrawClip(x,c,t,ex,q);x.restore()}
 function veDraw(x,TW,TH,t,ex){const P=VE.p,[BW,BH]=veBase(),k=TW/BW,q=Math.max(1,k);veLayout();const tr=veTrAt(t);
-  if(tr){const A=veTrCan('a',TW,TH),B=veTrCan('b',TW,TH);veDrawMain(A.getContext('2d'),TW,TH,t,ex,tr.A,tr.A?null:tr.B);veDrawMain(B.getContext('2d'),TW,TH,t,ex,tr.B);x.save();x.setTransform(1,0,0,1,0,0);veTrComp(x,A,B,tr.k,tr.p,TW,TH);x.restore()}
+  if(tr){const A=veTrCan('a',TW,TH),B=veTrCan('b',TW,TH);veDrawMain(A.getContext('2d'),TW,TH,t,ex,tr.A,tr.A?null:tr.B);veDrawMain(B.getContext('2d'),TW,TH,t,ex,tr.B);x.save();x.setTransform(1,0,0,1,0,0);veTrComp(x,A,B,tr.k,tr.p,TW,TH,tr.s);x.restore()}
   else veDrawMain(x,TW,TH,t,ex,P.main.find(c=>veActive(c,t)));
   x.save();x.setTransform(1,0,0,1,0,0);x.scale(k,TH/BH);
   for(const c of P.over.slice().sort((a,b)=>a.lane-b.lane))if(veActive(c,t))veDrawClip(x,c,t,ex,q);
