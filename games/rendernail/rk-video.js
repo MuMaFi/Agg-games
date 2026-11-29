@@ -216,23 +216,23 @@ function veSync(){const P=VE.p,live=new Set();veLayout();
     const raw=c.in+(VE.t-c._s)*(c.speed||1),still=!!win&&(raw<=0||raw>=veSrcTx(c,1e9)-.02);
     /* Kommender Clip: schon vorher an die Startstelle spulen, damit beim Schnitt/Übergang kein schwarzes Bild kommt */
     const pre=!on&&!win&&c.type==='video'&&VE.t<c._s?veSrcTx(c,Math.max(VE.t,c._s-(typeof veTrPad==='function'?veTrPad(c)[0]:0))):null;
-    e.muted=!!c.mute||(c.vol??1)<=0||!!VE.recMute||!!win;try{e.volume=clamp((c.vol??1)*veFadeK(c,VE.t)*(VE.p.duck&&veIsMusic(c)?veDuckAt(VE.t):1),0,1)}catch{}
+    e.muted=!!c.mute||(c.vol??1)<=0||!!VE.recMute||still;try{e.volume=clamp(veGainAt(c,c.vol??1,VE.t)*(VE.p.duck&&veIsMusic(c)?veDuckAt(VE.t):1),0,1)}catch{}
     if(VE.playing&&(on||win)&&!still){if(Math.abs(e.playbackRate-c.speed)>.001)e.playbackRate=c.speed;const ld=st+Math.min(1.5,e._lag||0)*(c.speed||1);if(e.paused){if(!e.seeking&&Math.abs(e.currentTime-st)>.05)e.currentTime=ld;e.play().catch(()=>{})}else if(!e.seeking&&Math.abs(e.currentTime-st)>.3)e.currentTime=ld}
     else{if(!e.paused)e.pause();const tg=on||win?st:pre;if(tg!=null&&c.type==='video'&&!e.seeking&&Math.abs(e.currentTime-tg)>.02)try{e.currentTime=tg}catch{}}}
   for(const[id,e]of VE.els)if(!live.has(id)){e.pause();e.removeAttribute('src');try{e.load()}catch{}e.remove();VE.els.delete(id)}}
-function vePlay(){if(VE.playing){vePause();return}const D=veDur();if(D<.05)return;if(VE.t>=D-.02)VE.t=0;VE.playing=true;VE.t0=VE.t;VE.tw=performance.now();
+function vePlay(){VE.stopAt=null;if(VE.playing){vePause();return}const D=veDur();if(D<.05)return;if(VE.t>=D-.02)VE.t=0;VE.playing=true;VE.t0=VE.t;VE.tw=performance.now();
   /* iPad/Safari: Medien müssen einmal direkt aus dem Tippen heraus starten dürfen */
   for(const e of VE.els.values()){const was=e.muted;e.muted=true;const pr=e.play();if(pr&&pr.then)pr.then(()=>{e.pause();e.muted=was}).catch(()=>{e.muted=was});else{e.pause();e.muted=was}}
   vePlayUI()}
 function vePause(){if(!VE.playing)return;VE.playing=false;for(const e of VE.els.values())e.pause();vePlayUI();veProps()}
 function vePlayUI(){const b=$('#ve-play');if(b)b.innerHTML=VE.playing?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';if(b)b.setAttribute('aria-label',VE.playing?'Anhalten':'Abspielen')}
-function veGoto(t){liveWake(600);VE.t=clamp(t,0,Math.max(0,veDur()));if(VE.playing){VE.t0=VE.t;VE.tw=performance.now()}vePH()}
+function veGoto(t){liveWake(600);VE.stopAt=null;VE.t=clamp(t,0,Math.max(0,veDur()));if(VE.playing){VE.t0=VE.t;VE.tw=performance.now()}vePH()}
 function veFmt(t){t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1).replace('.',',')}
 function veResize(){const st=$('#ve-stage'),cv=$('#ve-cv');if(!st||!cv||!VE.p)return;const[BW,BH]=veBase(),r=st.getBoundingClientRect(),pad=14,aw=Math.max(40,r.width-pad*2),ah=Math.max(40,r.height-pad*2),s=Math.min(aw/BW,ah/BH),w=Math.round(BW*s),h=Math.round(BH*s);
   cv.style.width=w+'px';cv.style.height=h+'px';const dpr=Math.min(2,window.devicePixelRatio||1),bw=Math.round(Math.min(BW,w*dpr,BW*Math.sqrt(1.7e6/(BW*BH)))),bh=Math.round(bw*BH/BW);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;VE.drawn=false}}
 function veReadyAt(t){const tr=typeof veTrAt==='function'?veTrAt(t):null;for(const c of tr?[tr.A,tr.B]:[VE.p.main.find(x=>veActive(x,t))]){if(!c||c.type!=='video')continue;const e=VE.els.get(c.id);if(!e||e.readyState<2||!e.videoWidth)return false}return true}
 function veLoop(now){if(view!=='video'){VE.running=false;return}requestAnimationFrame(veLoop);if(!VE.p||VE.busy)return;
-  if(VE.playing){const D=veDur();VE.t=VE.t0+(now-VE.tw)/1000;if(VE.t>=D){VE.t=D;vePause()}vePH();veFollow()}
+  if(VE.playing){const D=veDur();VE.t=VE.t0+(now-VE.tw)/1000;if(VE.stopAt!=null&&VE.t>=VE.stopAt){VE.t=VE.stopAt;VE.stopAt=null;vePause()}else if(VE.t>=D){VE.t=D;vePause()}vePH();veFollow()}
   if(!liveFrame('ve',now,VE.playing,VE.playing?Math.min(60,Math.max(24,VE.p.fps||30)):60))return;
   veSync();const cv=$('#ve-cv');if(!cv)return;
   /* Video an dieser Stelle noch nicht geladen: kurz das letzte Bild stehen lassen statt Schwarz */
@@ -459,17 +459,19 @@ function veBuildProps(P,c){const pct=v=>Math.round(v*100)+' %',vis=veIsVis(c),is
   if(!isMain&&vis&&c.type!=='fx'){s=vSec(P,'Animation');vSelect(s,'Rein',VE_ANIM.filter(a=>a[0]!=='type'||c.type==='text'),()=>c.ain||'none',v=>{c.ain=v});vSelect(s,'Raus',VE_ANIM.filter(a=>a[0]!=='type'),()=>c.aout||'none',v=>{c.aout=v});vSelect(s,'Dauerhaft',VE_LOOP,()=>c.aloop||'none',v=>{c.aloop=v})}}
 /* ---------- Export ---------- */
 /* Ton für den Export in Abschnitten von 20 s mischen und gleich kodieren: so liegt nie der ganze Ton im Speicher */
-function veGainAt(c,v,t){const t0=c._s,L=veL(c);let g=v;if(c.fin>0&&t<t0+c.fin)g=v*clamp((t-t0)/c.fin,0,1);if(c.fout>0&&t>t0+L-c.fout)g=Math.min(g,v*clamp((t0+L-t)/c.fout,0,1));return g}
+function veGainAt(c,v,t){const t0=c._s,L=veL(c);let g=v*(typeof veTrGain==='function'?veTrGain(c,t):1);if(c.fin>0&&t<t0+c.fin)g=v*clamp((t-t0)/c.fin,0,1);if(c.fout>0&&t>t0+L-c.fout)g=Math.min(g,v*clamp((t0+L-t)/c.fout,0,1));return g}
 async function veMixEncode(muxer,codec,D,ui){const P=VE.p,sr=48000,WIN=20,clips=[...P.main,...P.over,...P.audio].filter(veHasAudio),C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!clips.length||!C)return false;
   veLayout();const bufs=new Map();for(const c of clips)if(!bufs.has(c.asset))bufs.set(c.asset,await veAudioBuf(c.asset,sr));
   let err=null;const ae=new AudioEncoder({output:(ch,m)=>muxer.addAudioChunk(ch,m),error:e=>{err=e}});ae.configure({codec,sampleRate:sr,numberOfChannels:2,bitrate:160000});
   const N=Math.max(1,Math.ceil(D*sr));let pos=0;
   for(let w0=0;pos<N;w0+=WIN){const w1=Math.min(D,w0+WIN),len=Math.min(N-pos,Math.max(1,Math.round((w1-w0)*sr)));const oc=new C(2,len,sr);
-    for(const c of clips){const b=bufs.get(c.asset);if(!b)continue;const t0=c._s,L=veL(c),sp=c.speed||1;if(t0>=w1||t0+L<=w0)continue;
-      const src=oc.createBufferSource();src.buffer=b;src.playbackRate.value=sp;const g=oc.createGain(),v=c.vol??1,a=Math.max(t0,w0),z=Math.min(t0+L,w1);
-      const dk=P.duck&&veIsMusic(c),pts=[a,z,t0+(c.fin||0),t0+L-(c.fout||0)];if(dk)for(let t=Math.ceil(a*20)/20;t<z;t+=.05)pts.push(t);const ga=t=>veGainAt(c,v,t)*(dk?veDuckAt(t):1);
+    for(const c of clips){const b=bufs.get(c.asset);if(!b)continue;const t0=c._s,L=veL(c),sp=c.speed||1,S=veAudSpan(c);if(S.a0>=w1||S.a1<=w0)continue;
+      let a=Math.max(S.a0,w0),off=c.in+(a-t0)*sp;if(off<0){a-=off/sp;off=0}const z=Math.min(S.a1,w1);if(z-a<.005)continue;
+      const src=oc.createBufferSource();src.buffer=b;src.playbackRate.value=sp;const g=oc.createGain(),v=c.vol??1;
+      const dk=P.duck&&veIsMusic(c),pts=[a,z,t0+(c.fin||0),t0+L-(c.fout||0),S.a0+.006,S.a1-.006];if(dk)for(let t=Math.ceil(a*20)/20;t<z;t+=.05)pts.push(t);
+      for(const F of[S.fi,S.fo])if(F)for(let t=F[0];t<=F[1]+1e-6;t+=(F[1]-F[0])/12)pts.push(t);const ga=t=>veGainAt(c,v,t)*(dk?veDuckAt(t):1);
       const tp=[...new Set(pts.filter(t=>t>=a&&t<=z))].sort((p,q)=>p-q);g.gain.setValueAtTime(ga(tp[0]),Math.max(0,tp[0]-w0));for(const t of tp.slice(1))g.gain.linearRampToValueAtTime(ga(t),t-w0);
-      src.connect(g);g.connect(oc.destination);src.start(Math.max(0,a-w0),c.in+(a-t0)*sp,Math.max(.01,(z-a)*sp))}
+      src.connect(g);g.connect(oc.destination);src.start(Math.max(0,a-w0),off,Math.max(.01,(z-a)*sp))}
     const r=await oc.startRendering(),Lc=r.getChannelData(0),Rc=r.numberOfChannels>1?r.getChannelData(1):Lc;
     for(let i=0;i<len;i+=4096){const n=Math.min(4096,len-i),d=new Float32Array(n*2);d.set(Lc.subarray(i,i+n),0);d.set(Rc.subarray(i,i+n),n);const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round((pos+i)/sr*1e6),data:d});ae.encode(ad);ad.close()}
     pos+=len;while(ae.encodeQueueSize>8&&!err)await new Promise(q=>setTimeout(q,5));if(err)throw err;if(ui)ui.prog(1,'Ton wird eingefügt … '+Math.min(100,Math.round(pos/N*100))+' %')}
