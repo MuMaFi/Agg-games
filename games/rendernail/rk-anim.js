@@ -740,8 +740,8 @@ function anStill(){if(!AR)return;const[W,H]=anSize(),prev=AR.renderer.getPixelRa
   const ph=AN.playing;AN.playing=false;AR.helpers.visible=false;AR.tc.visible=false;AR.renderer.render(AR.scene,AR.camera);const c=mk(W,H);anComposite(c.getContext('2d'),W,H,null);AR.renderer.setPixelRatio(prev);AN.playing=ph;anResize();
   c.toBlob(b=>{if(b)saveFile('rendernail-standbild.png',b,c.toDataURL('image/png'))},'image/png')}
 /* Video: am liebsten Bild für Bild mit WebCodecs (immer flüssig, unabhängig vom Gerät), sonst Echtzeit-Aufnahme */
-async function anCodec(W,H){if(!window.VideoEncoder||!window.VideoFrame||!window.Mp4Muxer)return null;
-  for(const codec of['avc1.640033','avc1.640028','avc1.4d0028','avc1.42003e','avc1.42001f'])try{const c={codec,width:W,height:H,bitrate:W*H>=6e6?36e6:H>=1080||W>=1080?12e6:8e6,framerate:30};if((await VideoEncoder.isConfigSupported(c)).supported)return c}catch{}return null}
+async function anCodec(W,H,o={}){if(!window.VideoEncoder||!window.VideoFrame||!window.Mp4Muxer)return null;
+  for(const codec of['avc1.640033','avc1.640028','avc1.4d0028','avc1.42003e','avc1.42001f'])try{const c={codec,width:W,height:H,bitrate:(W*H>=6e6?36e6:H>=1080||W>=1080?12e6:8e6)*(o.safe?.6:1),framerate:30};if(o.hw)c.hardwareAcceleration=o.hw;if((await VideoEncoder.isConfigSupported(c)).supported)return c}catch{}return null}
 function anRecUI(){const ov=$('#an-rec');ov.hidden=false;ov.innerHTML='<div class="an-reccard"><b>Video wird erstellt</b><div class="an-prog"><i></i></div><p class="sub" id="an-recst"></p><button class="btn sm" type="button">Abbrechen</button></div>';
   const st={cancel:false};ov.querySelector('button').addEventListener('click',()=>{st.cancel=true});
   st.prog=(t,txt)=>{const p=ov.querySelector('.an-prog i');if(p)p.style.width=(t*100)+'%';const s=$('#an-recst');if(s)s.textContent=txt};return st}
@@ -751,10 +751,17 @@ function anRecDone(blob,ext){const ov=$('#an-rec'),url=URL.createObjectURL(blob)
   ov.querySelector('[data-c]').addEventListener('click',()=>{ov.hidden=true;v.pause();URL.revokeObjectURL(url)})}
 function anRecPrep(W,H){anStop();anSelect(AN.sel);AR.tc.detach();AR.tcm.detach();AR.renderer.setPixelRatio(1);AR.renderer.setSize(W,H,false)}
 /* Video Bild für Bild erzeugen (WebCodecs). Liefert ein MP4-Blob, null bei Abbruch; wirft bei Fehlern ({mix} = Ton da, aber kein Ton-Encoder) */
-async function anEncodeBlob(ui){rnBusy(true);try{return await anEncodeBlob0(ui)}finally{rnBusy(false)}}
-async function anEncodeBlob0(ui){const[W,H]=anSize(),cfg=await anCodec(W,H);if(!cfg)throw new Error('no_codec');
+/* Scheitert der Video-Kodierer (z. B. der Hardware-Kodierer mancher Macs), wird es automatisch noch zweimal versucht:
+   mit dem Software-Kodierer und dann mit vorsichtigeren Einstellungen. */
+async function anEncodeBlob(ui,opt={}){rnBusy(true);try{const tries=[{},{hw:'prefer-software'},{hw:'prefer-software',safe:true}];let last=null;
+    for(let i=0;i<tries.length;i++){try{return await anEncodeBlob0(ui,{...opt,...tries[i]})}catch(e){last=e;if(ui.cancel||!e||e.message==='no_codec'||e.mix)throw e;
+        console.warn('Rendern: Versuch '+(i+1)+' hat nicht geklappt',e);if(i<tries.length-1)ui.prog(0,'Neuer Versuch mit anderen Einstellungen …')}}
+    throw last}finally{rnBusy(false)}}
+/* kurzer, verständlicher Grund für Fehlermeldungen */
+function anErrText(e){const m=String(e&&(e.message||e.name)||e||'').trim().replace(/[.\s]+$/,'');return{no_codec:'Dieser Browser kann hier keine Videos erstellen',busy:'gerade läuft schon eine Aufnahme','3d':'die 3D-Ansicht konnte nicht starten',encoder_stalled:'der Video-Kodierer hängt',encoder_closed:'der Video-Kodierer wurde beendet',flush_timeout:'der Video-Kodierer ist nicht fertig geworden'}[m]||m.slice(0,90)||'unbekannter Fehler'}
+async function anEncodeBlob0(ui,o={}){const[W,H]=anSize(),cfg=await anCodec(W,H,o);if(!cfg)throw new Error('no_codec');
   const out=mk(W,H),x=out.getContext('2d'),fps=AN.data.fps||30,N=Math.max(1,Math.round(AN.data.dur*fps));let err=null;
-  let mix=null,acod=null;if((AN.data.audio||[]).length){ui.prog(0,'Ton wird gemischt …');try{mix=await anMixAudio()}catch{mix=null}if(mix){acod=await anAudCodec();if(!acod){const e=new Error('no_audio_codec');e.mix=mix;throw e}}}
+  let mix=null,acod=null;if((AN.data.audio||[]).length){ui.prog(0,'Ton wird gemischt …');try{mix=await anMixAudio()}catch{mix=null}if(mix){acod=await anAudCodec();if(!acod){if(o.silentOk){o.mixOut=mix;mix=null}else{const e=new Error('no_audio_codec');e.mix=mix;throw e}}}}
   try{if(typeof fontsReady==='function')await Promise.race([fontsReady((AN.data.ovl||[]).filter(o=>o.kind==='text').map(o=>o.font)),new Promise(r=>setTimeout(r,8000))])}catch{}
   const sink=typeof veSink==='function'?veSink():null;
   const muxer=new Mp4Muxer.Muxer({target:sink?new Mp4Muxer.StreamTarget({onData:(d,p)=>sink.onData(d,p),chunked:true,chunkSize:1<<23}):new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H,frameRate:fps},...(mix?{audio:{codec:acod.mux,sampleRate:mix.sampleRate,numberOfChannels:2}}:{}),fastStart:sink?false:'in-memory'});
@@ -768,7 +775,7 @@ async function anEncodeBlob0(ui){const[W,H]=anSize(),cfg=await anCodec(W,H);if(!
       if(i%2===0){ui.prog(i/N,anFmtT(t)+' von '+anFmtT(AN.data.dur));await new Promise(r=>setTimeout(r,0))}}
     if(!ui.cancel&&!err){ui.prog(1,'Wird gespeichert …');await Promise.race([enc.flush(),new Promise((_,no)=>setTimeout(()=>no(new Error('flush_timeout')),20000))]);if(err)throw err;if(mix){ui.prog(1,'Ton wird eingefügt …');await anEncodeAudio(muxer,mix,acod.codec)}muxer.finalize()}}
   catch(e){err=e}finally{try{enc.close()}catch{}AN.rec=null;AN.t=t0;anResize()}
-  if(ui.cancel)return null;if(err)throw err;return sink?sink.blob('video/mp4'):new Blob([muxer.target.buffer],{type:'video/mp4'})}
+  if(ui.cancel)return null;if(err)throw err;const blob=sink?sink.blob('video/mp4'):new Blob([muxer.target.buffer],{type:'video/mp4'});if(blob&&o.mixOut)blob.rnMix=o.mixOut;return blob}
 async function anRecord(){if(!AR||AN.rec)return;const[W,H]=anSize(),cfg=await anCodec(W,H);
   if(!cfg){anRecordLive();return}const ui=anRecUI();let blob=null;
   try{blob=await anEncodeBlob(ui)}catch(e){$('#an-rec').hidden=true;if(e&&e.mix){anRecordLive(e.mix);return}toast('Das Video konnte nicht erstellt werden, ich versuche die Echtzeit-Aufnahme.');anRecordLive();return}
@@ -777,7 +784,7 @@ async function anRecord(){if(!AR||AN.rec)return;const[W,H]=anSize(),cfg=await an
 /* Eine gespeicherte Animation ohne Umweg rendern (für den Video-Editor) */
 async function anRenderProjectBlob(pid,ui){initAnim();if(!AR)throw new Error('3d');if(AN.rec)throw new Error('busy');const prev=AN.pid;if(pid!==AN.pid)anOpenProject(pid);
   try{const t0=performance.now();for(const a of AN.data.actors)anSkin(a);while(performance.now()-t0<5000&&AN.data.actors.some(a=>a.skin&&!anSkins.has(a.skin)))await new Promise(r=>setTimeout(r,100));
-    anSyncActors();await new Promise(r=>setTimeout(r,250));return{blob:await anEncodeBlob(ui),fmt:AN.data.fmt,name:anProjName()}}
+    anSyncActors();await new Promise(r=>setTimeout(r,250));const blob=await anEncodeBlob(ui,{silentOk:true});return{blob,mix:blob&&blob.rnMix||null,fmt:AN.data.fmt,name:anProjName()}}
   finally{if(prev&&prev!==pid&&AN.pid!==prev)anOpenProject(prev)}}
 function anRecordLive(mix){let asrc=null;const withAudio=st=>{if(mix){const ctx=anACtx(),dst=ctx.createMediaStreamDestination();asrc=ctx.createBufferSource();asrc.buffer=mix;asrc.connect(dst);dst.stream.getAudioTracks().forEach(t=>st.addTrack(t))}return st};const mime=anMime(),c0=mk(2,2);if(!mime||!c0.captureStream){toast('Dieser Browser kann keine Videos aufnehmen. Nimm Chrome, Edge oder Safari.');return}
   const[W,H]=anSize(),out=mk(W,H),x=out.getContext('2d'),stream=withAudio(out.captureStream(AN.data.fps||30)),rec=new MediaRecorder(stream,{mimeType:mix?mime.split(';')[0]:mime,videoBitsPerSecond:H>=1080||W>=1080?12e6:8e6}),chunks=[],ui=anRecUI();
