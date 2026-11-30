@@ -63,7 +63,13 @@ function boxGeo(b,TW,TH,skip=-1){
   F.forEach(([tl,tr,bl,br,[x,y,rw,rh],n],fi)=>{if(fi===skip)return;const base=pos.length/3;[tl,tr,bl,br].forEach(p=>{pos.push(...p);nor.push(...n)});
     const e=.0005,u0=x/TW+e,u1=(x+rw)/TW-e,v0=1-y/TH-e,v1=1-(y+rh)/TH+e;uv.push(u0,v0,u1,v0,u0,v1,u1,v1);idx.push(base,base+2,base+1,base+1,base+2,base+3)});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);return g}
-function itemMesh(key){const g=ITEM16[key]||(String(key).startsWith('pi_')&&typeof packItemGrid==='function'?packItemGrid(key.slice(3)):null);if(!g)return null;const T=THREE,cells=[];
+function itemMesh(key){
+  /* Block oder eigenes Modell in der Hand */
+  if(String(key).startsWith('bl:')||String(key).startsWith('model:')){if(typeof mdGroup!=='function')return null;const T=THREE;let md;
+    if(key.startsWith('bl:'))md={id:'hand',t:0,tex:{},parts:[{id:'b',k:key.slice(3),x:0,y:0,z:0,w:8,h:8,d:8,rx:0,ry:0,rz:0,st:true}]};else md=mdGet(key.slice(6));
+    if(!md||md.parts.some(p=>!mdFaces(md,p.k)))return null;const g=mdGroup(md,0),inner=g.children[0];inner.updateMatrixWorld(true);const b=new T.Box3().setFromObject(inner),sz=b.getSize(new T.Vector3()),s=6/Math.max(1,sz.x,sz.y,sz.z);
+    g.scale.setScalar(s);g.position.set(0,0,2);const w=new T.Group();w.add(g);return w}
+  const g=ITEM16[key]||(String(key).startsWith('pi_')&&typeof packItemGrid==='function'?packItemGrid(key.slice(3)):null);if(!g)return null;const T=THREE,cells=[];
   /* Minecraft-Äxte und -Hacken haben den Kopf auf der Rückseite des Stiels: an der Stiel-Diagonale spiegeln, damit die Schneide nach vorne zeigt */
   const flip=key==='axe'&&typeof ORIG_ITEM16!=='undefined'&&g!==ORIG_ITEM16.axe||/^pi_.*_(axe|hoe)$/.test(String(key));
   const n=g.length,k=16/n;for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(g[y][x])cells.push(flip?[n-1-y,n-1-x,g[y][x]]:[x,y,g[y][x]]);
@@ -109,7 +115,7 @@ function buildRig(m,skinSrc){const T=THREE;const Z=m.size||{},sH=(Z.head||100)/1
   const handR=arm('R',[40,16],legacy?null:[40,32]);arm('L',legacy?[40,16]:[32,48],legacy?null:[48,48]);
   const leg=(side,uv,ov)=>limb('leg'+side,root,[(side==='R'?-2:2)*sL,12*sL,0],0,uv,ov,4,sL);
   leg('R',[0,16],legacy?null:[0,32]);leg('L',legacy?[0,16]:[16,48],legacy?null:[0,48]);
-  if(m.item){const im=itemMesh(m.item);if(im){const holder=new T.Group();holder.position.set(0,-5.5*sA,.5*sA);holder.scale.setScalar(sA);holder.add(im);handR.add(holder);
+  if(m.item){const im=itemMesh(m.item);if(im){const holder=new T.Group();holder.position.set(0,-5.5*sA,.5*sA);holder.scale.setScalar(sA*(m.itemScale||1));holder.add(im);handR.add(holder);
     /* Eigener Drehpunkt am Griff: lässt sich wie ein Körperteil drehen, ohne den Arm zu bewegen */m.bones.item=holder;im.traverse(o=>{if(o.isMesh){o.userData={model:m.id,bone:'item'};m.meshes.push(o)}})}}
   return root}
 function miterRig(m){if(!m||!m.limbs)return;const T=THREE,M=new T.Matrix3();
