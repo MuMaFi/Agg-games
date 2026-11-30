@@ -377,6 +377,10 @@ function flyKey(e,down){
    Spart Lüfter, Hitze und Akku, vor allem auf großen Bildschirmen. */
 const LIVE={until:0,last:{}};
 /* Mac-App: während Export/Untertiteln auch im Hintergrund volle Leistung, sonst darf das System drosseln */
+/* Warten, bis ein Video-Kodierer Platz hat. Geduldig: zwischendurch anschieben, aufgeben erst nach 20 s ganz ohne Fortschritt */
+async function rnEncWait(enc,errOf){let last=enc.encodeQueueSize,t=performance.now(),poke=performance.now();
+  while(enc.encodeQueueSize>3&&!errOf()&&enc.state!=='closed'){const q=enc.encodeQueueSize,now=performance.now();if(q<last){last=q;t=now}
+    if(now-t>20000)throw new Error('encoder_stalled');if(now-poke>2000){poke=now;await Promise.race([enc.flush().catch(()=>{}),new Promise(r=>setTimeout(r,3000))])}else await new Promise(r=>setTimeout(r,5))}}
 function rnBusy(b){try{if(window.rnNative&&rnNative.setBusy)rnNative.setBusy(!!b)}catch{}}
 function liveWake(ms){LIVE.until=Math.max(LIVE.until,performance.now()+(ms||1500))}
 for(const ev of['pointerdown','pointermove','pointerup','wheel','keydown','keyup','input','change','touchstart','touchmove','click','drop'])addEventListener(ev,()=>liveWake(),{capture:true,passive:true});
