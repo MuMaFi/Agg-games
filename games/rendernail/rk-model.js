@@ -76,6 +76,8 @@ function mdBuild(){if(MD.built)return;MD.built=true;const root=$('#v-model');
   $('#md-undo').addEventListener('click',()=>mdUndo(-1));$('#md-redo').addEventListener('click',()=>mdUndo(1));
   $('#md-name').addEventListener('click',async()=>{if(!MD.m)return;const n=await askText('Name des Modells',MD.m.name,{ok:'Umbenennen'});if(n){MD.m.name=n.slice(0,40);mdCommit();mdPanels()}});
   $('#md-use').addEventListener('click',e=>{e.stopPropagation();mdUseMenu(e.currentTarget)});
+  $('#md-tools').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)mdTool(b.dataset.k)});
+  $('#md-giz').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;MD.gizmo=b.dataset.k;mdBar();mdSelUI()});
   document.addEventListener('keydown',e=>{if(view!=='model')return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,dialog'))return;const mod=e.metaKey||e.ctrlKey,k=e.key.toLowerCase();
     if(mod&&k==='z'){e.preventDefault();mdUndo(e.shiftKey?1:-1);return}if(mod&&k==='d'){e.preventDefault();mdDup();return}if(mod)return;
     if(k==='b')mdTool('build');else if(k==='e')mdTool('erase');else if(k==='v')mdTool('select');else if((k==='delete'||k==='backspace')&&MD.sel){e.preventDefault();mdDel()}else if(k==='escape'){MD.sel=null;mdSelUI()}});
