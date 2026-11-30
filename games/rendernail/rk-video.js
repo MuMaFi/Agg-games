@@ -494,7 +494,7 @@ function veSink(){const segs=[];
       if(lo<end)segs.push({pos:lo,len:end-lo,b:new Blob([data.slice(lo-pos)])});segs.sort((x,y)=>x.pos-y.pos)},
     blob(type){return new Blob(segs.map(q=>q.b),{type})}}}
 function veRecUI(title){const ov=$('#ve-ov');ov.hidden=false;ov.innerHTML='<div class="an-reccard"><b></b><div class="an-prog"><i></i></div><p class="sub" id="ve-recst"></p><button class="btn sm" type="button">Abbrechen</button></div>';
-  ov.querySelector('b').textContent=title||'Video wird erstellt';const ui={cancel:false,prog(p,t){ov.querySelector('.an-prog i').style.width=Math.round(p*100)+'%';const s=$('#ve-recst');if(s&&t)s.textContent=t}};ov.querySelector('button').addEventListener('click',()=>{ui.cancel=true});return ui}
+  ov.querySelector('b').textContent=title||'Video wird erstellt';const hint=rnWaitHints(ov.querySelector('.an-reccard'),/Animation/.test(title||'')?RN_HINTS_ANIM:RN_HINTS_VIDEO);const s0=$('#ve-recst');if(s0)s0.textContent=tr('Das Rendern wird vorbereitet …');const ui={cancel:false,prog(p,t){hint(p,t);ov.querySelector('.an-prog i').style.width=Math.round(p*100)+'%';const s=$('#ve-recst');if(s&&t)s.textContent=t}};ov.querySelector('button').addEventListener('click',()=>{ui.cancel=true});return ui}
 /* Scheitert der Video-Kodierer, wird automatisch mit anderen Einstellungen weiter versucht (Echtzeit-Modus, Software-Kodierer, niedrigere Bitrate) */
 const VE_TRIES=[{},{rt:true},{hw:'prefer-software',rt:true},{hw:'prefer-software',safe:true}];
 async function veExport(n=0){if(VE.busy||!VE.p)return;n=typeof n==='number'?n:0;const P=VE.p,D=veDur();if(D<.05){toast('Füge zuerst ein Video oder Bild hinzu.');return}vePause();

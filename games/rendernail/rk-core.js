@@ -381,6 +381,14 @@ const LIVE={until:0,last:{}};
 async function rnEncWait(enc,errOf){let last=enc.encodeQueueSize,t=performance.now(),poke=performance.now();
   while(enc.encodeQueueSize>3&&!errOf()&&enc.state!=='closed'){const q=enc.encodeQueueSize,now=performance.now();if(q<last){last=q;t=now}
     if(now-t>20000)throw new Error('encoder_stalled');if(now-poke>2000){poke=now;await Promise.race([enc.flush().catch(()=>{}),new Promise(r=>setTimeout(r,3000))])}else await new Promise(r=>setTimeout(r,5))}}
+/* Fortschrittsfenster: steht der Balken still (Laden, Vorbereiten), wechselnde Hinweise zeigen und den Balken schimmern lassen,
+   damit man sieht, dass es weitergeht. Gibt eine Funktion zurück, die bei echtem Fortschritt aufgerufen wird. */
+function rnWaitHints(card,msgs){const bar=card.querySelector('.an-prog'),st=card.querySelector('p.sub');let last=performance.now(),i=0,p=0;
+  const iv=setInterval(()=>{if(!card.isConnected||card.closest('[hidden]')){clearInterval(iv);return}const idle=performance.now()-last>1500&&p<.999;if(bar)bar.classList.toggle('wait',idle);
+    if(idle&&st){st.textContent=tr(msgs[Math.min(i,msgs.length-1)]);i=i+1<msgs.length?i+1:Math.max(0,msgs.length-3)}},1700);
+  return(np,txt)=>{if(np!==p||(txt&&!/^Neuer Versuch/.test(txt)&&np>0)){if(np!==p){last=performance.now();i=0}p=np;if(bar)bar.classList.remove('wait')}}}
+const RN_HINTS_VIDEO=['Das Rendern wird vorbereitet …','Deine Clips werden geladen …','Die Übergänge werden vorbereitet …','Texte und Schriften werden gesetzt …','Der Ton wird vorbereitet …','Der Video-Kodierer startet …','Gleich geht es los …'];
+const RN_HINTS_ANIM=['Das Rendern wird vorbereitet …','Deine Animation wird geladen …','Figuren und Skins werden vorbereitet …','Blöcke und Modelle werden gebaut …','Licht und Kamera werden eingestellt …','Der Video-Kodierer startet …','Gleich geht es los …'];
 function rnBusy(b){try{if(window.rnNative&&rnNative.setBusy)rnNative.setBusy(!!b)}catch{}}
 function liveWake(ms){LIVE.until=Math.max(LIVE.until,performance.now()+(ms||1500))}
 for(const ev of['pointerdown','pointermove','pointerup','wheel','keydown','keyup','input','change','touchstart','touchmove','click','drop'])addEventListener(ev,()=>liveWake(),{capture:true,passive:true});
