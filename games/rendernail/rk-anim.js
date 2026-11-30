@@ -99,7 +99,7 @@ function anProjMenu(btn){closeMenu();const el2=document.createElement('div');el2
 function anLoad(){let d=store.get('rk-anim:'+AN.pid,null);if(!d||d.v!==1)return anDefault();const D=anDefault();
   try{d={...D,...d,bg:{...D.bg,...d.bg},cam:{...D.cam,...d.cam},light:{...D.light,...d.light},fx:{...D.fx,...d.fx}};
     d.blocks=Array.isArray(d.blocks)?d.blocks.filter(b=>Array.isArray(b)&&b.length===4).slice(0,30000):[];
-    d.actors=(Array.isArray(d.actors)?d.actors:[]).slice(0,6).map(a=>({id:a.id||'a'+uid(),name:String(a.name||'Figur').slice(0,30),skin:typeof a.skin==='string'&&/^data:image\/png;base64,/.test(a.skin)?a.skin:'',slim:!!a.slim,item:typeof a.item==='string'?a.item:'',ign:a.ign===false?false:undefined,...(typeof a.die==='number'?{die:clamp(a.die,0,60)}:{}),...(a.dieFx==='mace'?{dieFx:'mace'}:{}),cfaces:(()=>{const o={};if(a.cfaces&&typeof a.cfaces==='object')for(const[k,v]of Object.entries(a.cfaces))if(/^[a-z0-9]{1,24}$/i.test(k)&&Array.isArray(v)&&v.length===64)o[k]=v.map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'');return o})(),faces:(Array.isArray(a.faces)?a.faces:[]).filter(f=>f&&(AN_EXPR[f.f]||(typeof f.f==='string'&&/^c:/.test(f.f)&&a.cfaces&&a.cfaces[f.f.slice(2)]))).map(f=>({t:clamp(+f.t||0,0,60),f:f.f})).sort((p,q)=>p.t-q.t),walk:a.walk!==false,size:cleanSize(a.size),
+    d.actors=(Array.isArray(d.actors)?d.actors:[]).slice(0,6).map(a=>({id:a.id||'a'+uid(),name:String(a.name||'Figur').slice(0,30),skin:typeof a.skin==='string'&&/^data:image\/png;base64,/.test(a.skin)?a.skin:'',slim:!!a.slim,item:typeof a.item==='string'?a.item:'',itemScale:clamp(+a.itemScale||1,.2,5),ign:a.ign===false?false:undefined,...(typeof a.die==='number'?{die:clamp(a.die,0,60)}:{}),...(a.dieFx==='mace'?{dieFx:'mace'}:{}),cfaces:(()=>{const o={};if(a.cfaces&&typeof a.cfaces==='object')for(const[k,v]of Object.entries(a.cfaces))if(/^[a-z0-9]{1,24}$/i.test(k)&&Array.isArray(v)&&v.length===64)o[k]=v.map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'');return o})(),faces:(Array.isArray(a.faces)?a.faces:[]).filter(f=>f&&(AN_EXPR[f.f]||(typeof f.f==='string'&&/^c:/.test(f.f)&&a.cfaces&&a.cfaces[f.f.slice(2)]))).map(f=>({t:clamp(+f.t||0,0,60),f:f.f})).sort((p,q)=>p.t-q.t),walk:a.walk!==false,size:cleanSize(a.size),
       keys:(Array.isArray(a.keys)&&a.keys.length?a.keys:[{t:0}]).map(k=>({t:clamp(+k.t||0,0,60),pose:k.pose&&typeof k.pose==='object'?k.pose:anPose('stehen'),x:+k.x||0,z:+k.z||0,ry:+k.ry||0,rx:+k.rx||0,rz:+k.rz||0,y:+k.y||0,ease:AN_EASE[k.ease]?k.ease:'smooth',...(typeof k.walk==='boolean'?{walk:k.walk}:{})})).sort((p,q)=>p.t-q.t)}));
     d.props=(Array.isArray(d.props)?d.props:[]).slice(0,40).filter(o=>o&&typeof o.key==='string').map(o=>({id:o.id||'p'+uid(),name:String(o.name||'Block').slice(0,30),key:o.key,...(o.mdl&&typeof o.mdl==='object'&&typeof mdClean==='function'?{mdl:mdClean(o.mdl)}:{}),
       keys:(Array.isArray(o.keys)&&o.keys.length?o.keys:[{t:0}]).map(k=>({t:clamp(+k.t||0,0,60),x:+k.x||0,y:+k.y||0,z:+k.z||0,rx:+k.rx||0,ry:+k.ry||0,rz:+k.rz||0,s:k.s==null?1:clamp(+k.s,0,8),ease:AN_EASE[k.ease]?k.ease:'smooth'})).sort((p,q)=>p.t-q.t)}));
@@ -245,9 +245,9 @@ function anSkin(a){if(!a.skin)return GRAY_SKIN;const c=anSkins.get(a.skin);if(c)
 function anDispose(o){o.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material)[].concat(x.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})})}
 function anSyncActors(){if(!AR)return;const ids=new Set(AN.data.actors.map(a=>a.id));
   for(const[id,rt]of AN.rts)if(!ids.has(id)){AR.actors.remove(rt.m.group);anDispose(rt.m.group);AN.rts.delete(id)}
-  for(const a of AN.data.actors){const sk=anSkin(a),sig=[a.skin.length,a.skin.slice(-40),!!sk,a.slim,a.item,JSON.stringify(a.size||{}),packTick].join('|');let rt=AN.rts.get(a.id);
+  for(const a of AN.data.actors){const sk=anSkin(a),sig=[a.skin.length,a.skin.slice(-40),!!sk,a.slim,a.item,a.itemScale,a.item&&a.item.startsWith('model:')&&typeof mdGet==='function'&&(mdGet(a.item.slice(6))||{}).t,JSON.stringify(a.size||{}),packTick].join('|');let rt=AN.rts.get(a.id);
     if(rt&&rt.sig===sig)continue;if(rt){AR.actors.remove(rt.m.group);anDispose(rt.m.group)}
-    const m={id:a.id,slim:!!a.slim,item:a.item||'',size:a.size||{},pose:{},rootY:0,x:0,z:0,ry:0};m.group=buildRig(m,sk||GRAY_SKIN);AR.actors.add(m.group);
+    const m={id:a.id,slim:!!a.slim,item:a.item||'',itemScale:a.itemScale||1,size:a.size||{},pose:{},rootY:0,x:0,z:0,ry:0};m.group=buildRig(m,sk||GRAY_SKIN);AR.actors.add(m.group);
     m.group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});rt={m,sig,face:null};AN.rts.set(a.id,rt)}
   if(AN.bone&&AN.sel){const rt=AN.rts.get(AN.sel);if(rt&&rt.m.bones[AN.bone]&&AR.tc.object!==rt.m.bones[AN.bone])AR.tc.attach(rt.m.bones[AN.bone])}
   if(AN.sel&&!AN.bone&&AR.tcm.object){const rt=AN.rts.get(AN.sel);if(rt&&AR.tcm.object!==rt.m.group)AR.tcm.attach(rt.m.group)}}
@@ -498,6 +498,23 @@ function aRange(P,label,min,max,step,get,set,fmt=v=>v){const w=el('div','field')
 function aSeg(P,label,opts,get,set){const w=el('div','field');if(label)w.append(Object.assign(el('div','lab'),{innerHTML:'<span></span>'}));if(label)w.querySelector('span').textContent=label;const g=el('div','seg');g.setAttribute('role','group');if(label)g.setAttribute('aria-label',label);
   for(const[v,l]of opts){const b=el('button',null,l);b.type='button';b.setAttribute('aria-pressed',String(get())===String(v));b.addEventListener('click',()=>{set(v);g.querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===b))});g.append(b)}w.append(g);P.append(w);return w}
 function aCheck(P,label,get,set){const l=el('label','row check');l.innerHTML='<input type="checkbox"><span></span>';l.querySelector('span').textContent=label;const i=l.querySelector('input');i.checked=!!get();i.addEventListener('change',()=>{set(i.checked);anCommit()});P.append(l);return l}
+/* In der Hand: aufklappbar nach Blöcke, Waffen (Schwerter, Äxte, Andere), Sonstiges und Modelle; dazu die Größe */
+function anHandPicker(P,a){const items=ST_ITEMS.filter(x=>x[0]).concat(PACK?Object.keys(PACK.imgs).filter(x=>x.startsWith('i/')).sort().map(x=>['pi_'+x.slice(2),prettyName(x.slice(2))]):[]);
+  const id=k=>k.replace(/^pi_/,''),isSw=k=>/^sw_|_sword$/.test(id(k)),isAxe=k=>/^axe$|_axe$/.test(id(k)),isOther=k=>/spear|mace|trident|bow|crossbow|shield|^bow$/.test(id(k));
+  const icon=k=>{const c=mk(36,36);try{const x=c.getContext('2d');if(k.startsWith('bl:'))x.drawImage(blockCanvas(k.slice(3)),2,2,32,32);else if(k.startsWith('model:'))x.drawImage(mdPrevCanvas(mdGet(k.slice(6)),36),0,0);
+      else{const im=k.startsWith('pi_')&&PACK?PACK.imgs['i/'+k.slice(3)]:null;if(im){x.imageSmoothingEnabled=false;x.drawImage(im,2,2,32,32)}else{const g=typeof ITEM16!=='undefined'&&ITEM16[k];if(g){const n=g.length,q=32/n;for(let yy=0;yy<n;yy++)for(let xx=0;xx<n;xx++)if(g[yy][xx]){x.fillStyle=g[yy][xx];x.fillRect(2+xx*q,2+yy*q,Math.ceil(q),Math.ceil(q))}}}}}catch{}return c};
+  const cur=a.item||'',pick=k=>{a.item=k;anSyncActors();anCommit();anPane()};
+  const grid=list=>{const g=el('div','an-pal');for(const[k,n]of list){const b=el('button','an-blk');b.type='button';b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',k===cur);b.append(icon(k));b.addEventListener('click',()=>pick(k));g.append(b)}return g};
+  const fold=(par,t,list,sub)=>{const d=el('details','an-hand');const sm=el('summary',null,t+(list?' ('+list.length+')':''));d.append(sm);if(list&&list.some(x=>x[0]===cur))d.open=true;
+    d.addEventListener('toggle',()=>{if(d.open&&d.childElementCount===1){if(list)d.append(list.length?grid(list):el('p','sub','Nichts gefunden.'));if(sub)sub(d)}},{once:false});par.append(d);return d};
+  const w=el('div','field');w.append(el('div','lab',null));w.querySelector('.lab').append(el('span',null,tr('In der rechten Hand')));P.append(w);
+  {const r=el('div','btnrow');const nb=el('button','btn sm','Nichts in der Hand');nb.type='button';nb.setAttribute('aria-pressed',!cur);nb.addEventListener('click',()=>pick(''));r.append(nb);w.append(r)}
+  fold(w,tr('Blöcke'),(typeof anPalette==='function'?anPalette():[]).map(([k,n])=>['bl:'+k,n]));
+  const wp=fold(w,tr('Waffen'),null,d=>{fold(d,tr('Schwerter'),items.filter(x=>isSw(x[0])));fold(d,tr('Äxte'),items.filter(x=>isAxe(x[0])));fold(d,tr('Andere'),items.filter(x=>isOther(x[0])&&!isSw(x[0])&&!isAxe(x[0])))});
+  if(items.some(x=>x[0]===cur&&(isSw(cur)||isAxe(cur)||isOther(cur))))wp.open=true;
+  fold(w,tr('Sonstiges'),items.filter(x=>!isSw(x[0])&&!isAxe(x[0])&&!isOther(x[0])));
+  const ms=typeof mdList==='function'?mdList().map(m=>['model:'+m.id,m.name]):[];const md=fold(w,tr('Modelle'),ms,d=>{const b=el('button','btn ghost sm','Modell bauen …');b.type='button';b.addEventListener('click',()=>{location.hash='modelle'});d.append(b)});
+  if(cur)aRange(P,'Größe in der Hand',20,500,5,()=>Math.round((a.itemScale||1)*100),v=>{a.itemScale=v/100;anSyncActors()},v=>v+' %')}
 function aSelect(P,label,opts,get,set){const w=el('div','field'),id='an-'+uid();w.innerHTML=`<div class="lab"><label for="${id}"></label></div><select id="${id}"></select>`;w.querySelector('label').textContent=label;const s=w.querySelector('select');
   for(const[v,l]of opts)s.append(new Option(l,v));s.value=get();s.addEventListener('change',()=>{set(s.value);anCommit()});P.append(w);return w}
 function aBtn(P,text,fn,cls='btn sm'){const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);P.append(b);return b}
@@ -626,8 +643,7 @@ function paneActors(P,a){const D=AN.data;
   {const r=aRow(s),lay=rx=>()=>{const c=evalActor(a,AN.t,true),up=!Math.abs(c.rx||0)&&!Math.abs(c.rz||0);anSetKey(a,{rx,rz:0,y:Math.round(((up?c.y:c.y-2)+(rx?2:0))*2)/2,pose:anPose('stehen')});anCommit();anPane()};
     aBtn(r,'Auf den Rücken legen',lay(-90));aBtn(r,'Auf den Bauch legen',lay(90));aBtn(r,'Aufrichten',lay(0))}
   aRange(s,'Höhe über dem Boden',-200,200,.5,()=>Math.round(cur.y*2)/2,v=>{anSetKey(a,{y:v})},v=>String(Math.round(v*10)/10).replace('.',','));
-  const items=ST_ITEMS.map(([k2,n])=>[k2,n]).concat(PACK?Object.keys(PACK.imgs).filter(x=>x.startsWith('i/')).sort().map(x=>['pi_'+x.slice(2),prettyName(x.slice(2))]):[]);
-  aSelect(s,'In der rechten Hand',items,()=>a.item||'',v=>{a.item=v;anSyncActors()});
+  anHandPicker(s,a);
   aSeg(s,'Arme',[['0','Klassisch'],['1','Schmal']],()=>a.slim?'1':'0',v=>{a.slim=v==='1';anSyncActors();anCommit()});
   aCheck(s,'Neue Strecken: automatisch laufen',()=>a.walk!==false,v=>{a.walk=v;anTimeline()});
   {const seg=k&&a.keys.indexOf(k)>0?k:a.keys.find(q=>q.t>AN.t+.02);if(seg){const i=a.keys.indexOf(seg),prev=a.keys[i-1];
