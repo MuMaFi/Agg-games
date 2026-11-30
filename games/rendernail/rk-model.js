@@ -16,7 +16,7 @@ function mdClean(m){const n=(v,d,a,b)=>clamp(Number.isFinite(+v)?+v:d,a,b);const
   for(const[id,t]of Object.entries(m.tex||{}))if(t&&Array.isArray(t.f)&&t.f.length===4&&t.f.every(s=>/^data:image\/png;base64,/.test(s)))tex[id]={name:String(t.name||'Textur').slice(0,40),f:t.f.slice()};
   return{id:String(m.id),name:String(m.name||'Modell').slice(0,40),t:+m.t||Date.now(),prev:/^data:image\/(png|jpeg);base64,/.test(m.prev||'')?m.prev:'',tex,
     parts:(m.parts||[]).filter(p=>p&&typeof p.k==='string').slice(0,600).map(p=>({id:String(p.id||'b'+uid()),k:p.k,x:n(p.x,0,-4096,4096),y:n(p.y,8,-4096,4096),z:n(p.z,0,-4096,4096),
-      w:n(p.w,16,1,512),h:n(p.h,16,1,512),d:n(p.d,16,1,512),rx:n(p.rx,0,-360,360),ry:n(p.ry,0,-360,360),rz:n(p.rz,0,-360,360),st:!!p.st}))}}
+      w:n(p.w,16,.25,512),h:n(p.h,16,.25,512),d:n(p.d,16,.25,512),rx:n(p.rx,0,-360,360),ry:n(p.ry,0,-360,360),rz:n(p.rz,0,-360,360),st:!!p.st}))}}
 let mdSaveT=0;
 function mdSaveNow(){clearTimeout(mdSaveT);try{store.set('md-list',mdList())}catch{toast('Der Speicher ist voll. Lösche alte Modelle.')}const st=$('#md-state');if(st)st.textContent=tr('Gespeichert')}
 function mdCommit(){const m=MD.m;if(!m)return;m.t=Date.now();const s=JSON.stringify(m);if(MD.hist[MD.hist.length-1]!==s){MD.hist.push(s);if(MD.hist.length>80)MD.hist.shift();MD.fut=[]}
@@ -106,7 +106,7 @@ function mdSelUI(){const R=MD.R;if(!R)return;const me=MD.sel&&mdMeshOf(MD.sel);i
     const sn=mdSnap();R.tc.setTranslationSnap(sn?(MD.fine?1:4):null);R.tc.setRotationSnap(sn?Math.PI/12:null);R.tc.attach(me)}else R.tc.detach();R.fine.visible=MD.fine&&mdSnap();mdOutline();mdRight();liveWake(300)}
 /* Ziehen der Pfeile fertig: Lage, Größe oder Drehung übernehmen */
 /* Einrasten an/aus (bleibt gespeichert). Aus = frei bewegen; beim Wiedereinschalten bleibt alles, wo es ist */
-function mdSnap(){return store.get('md-snap',true)!==false}
+function mdSnap(){return false}/* kein Einrasten: frei verschieben, strecken, platt drücken */
 function mdGizmoDone(){const p=mdPart(),me=p&&mdMeshOf(p.id);if(!me)return;const r=v=>Math.round(v*100)/100,q=mdSnap()?(MD.fine?1:4):0;
   if(MD.gizmo==='size'){const sz=v=>clamp(q?Math.round(v/q)*q||q:Math.round(v*100)/100,.25,512);p.w=sz(p.w*me.scale.x);p.h=sz(p.h*me.scale.y);p.d=sz(p.d*me.scale.z)}
   else if(MD.gizmo==='rot'){p.rx=r(me.rotation.x*180/Math.PI);p.ry=r(me.rotation.y*180/Math.PI);p.rz=r(me.rotation.z*180/Math.PI)}
@@ -158,16 +158,15 @@ function mdBlockBtn(k,n){const b=el('button','an-blk');b.type='button';b.title=n
   b.addEventListener('click',()=>{MD.block=k;const p=mdPart();if(p&&MD.tool==='select'){p.k=k;mdCommit();mdScene()}else if(MD.tool!=='build')mdTool('build');document.querySelectorAll('#md-left .an-blk').forEach(x=>x.setAttribute('aria-pressed',x===b))});return b}
 function mdRight(){const P=$('#md-right');if(!P||!MD.m)return;P.innerHTML='';const m=MD.m,p=mdPart(),sec=(t,sub)=>{const s=el('section','an-sec');s.append(el('h4',null,t));if(sub)s.append(el('p','sub',sub));P.append(s);return s};
   const row=(s,fn)=>{const r=el('div','btnrow');fn(r);s.append(r);return r},btn=(r,t,fn,cls='btn sm')=>{const b=el('button',cls,t);b.type='button';b.addEventListener('click',fn);r.append(b);return b};
-  let s=sec('Ansicht');row(s,r=>{btn(r,'Alles zeigen',mdFrame);const sn=btn(r,mdSnap()?'Einrasten: an':'Einrasten: aus',()=>{store.set('md-snap',!mdSnap());toast(mdSnap()?'Einrasten an. Bestehende Blöcke bleiben, wo sie sind.':'Einrasten aus: Blöcke bewegen sich frei.');mdSelUI()});sn.setAttribute('aria-pressed',mdSnap());sn.title=tr('Pfeile rasten beim Ziehen ein');
-    if(mdSnap()){const f=btn(r,MD.fine?'Raster: Pixel':'Raster: 4 Pixel',()=>{MD.fine=!MD.fine;mdSelUI()});f.title=tr('Wie fein die Pfeile einrasten')}});
+  let s=sec('Ansicht');row(s,r=>{btn(r,'Alles zeigen',mdFrame);});
   if(!p){s=sec('Bauen','Klick auf eine Blockseite setzt daneben einen Block, Rechtsklick (oder „Abbauen“) entfernt ihn. Mit „Auswählen“ verschiebst, streckst und drehst du einzelne Blöcke.');
     s.append(el('p','sub',tr('Teile:')+' '+m.parts.length));return}
   s=sec(mdName(m,p.k));row(s,r=>{btn(r,'Textur bemalen',()=>mdTexEdit(p));btn(r,'Kopie',mdDup);btn(r,'Löschen',mdDel,'btn sm danger')});
   const num=(sec,label,get,set,min,max,step,unit)=>{const w=el('div','field md-num'),id='md-'+uid();w.innerHTML=`<div class="lab"><label for="${id}"></label></div><div class="md-numrow"><button type="button" class="btn sm" data-d="-1">−</button><input id="${id}" type="number"><button type="button" class="btn sm" data-d="1">+</button></div>`;
     w.querySelector('label').textContent=tr(label);const i=w.querySelector('input');i.min=min;i.max=max;i.step=step;i.value=get();const apply=v=>{v=clamp(Math.round(+v*100)/100,min,max);if(!Number.isFinite(v))return;set(v);i.value=v;mdCommit();mdScene()};
     i.addEventListener('change',()=>apply(i.value));w.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>apply(+i.value+(+b.dataset.d)*step)));if(unit)w.querySelector('.lab').append(el('span','sub',unit));sec.append(w)};
-  s=sec('Größe','16 Pixel = ein Block. „Strecken“ mit den Pfeilen geht auch.');
-  num(s,'Breite',()=>p.w,v=>{p.w=v},1,512,1,'px');num(s,'Höhe',()=>p.h,v=>{p.h=v},1,512,1,'px');num(s,'Tiefe',()=>p.d,v=>{p.d=v},1,512,1,'px');
+  s=sec('Größe','16 Pixel = ein Block. Mit den Pfeilen frei strecken und platt drücken.');
+  num(s,'Breite',()=>p.w,v=>{p.w=v},.25,512,1,'px');num(s,'Höhe',()=>p.h,v=>{p.h=v},.25,512,1,'px');num(s,'Tiefe',()=>p.d,v=>{p.d=v},.25,512,1,'px');
   {const l=el('label','row check');l.innerHTML='<input type="checkbox"><span></span>';l.querySelector('span').textContent=tr('Textur mitstrecken');const i=l.querySelector('input');i.checked=p.st;i.addEventListener('change',()=>{p.st=i.checked;mdCommit();mdScene()});s.append(l,el('p','sub','Aus: Pixel bleiben gleich groß wie in Minecraft (ein halber Block zeigt eine halbe Textur).'))}
   s=sec('Lage');num(s,'Links/rechts',()=>p.x,v=>{p.x=v},-4096,4096,1);num(s,'Oben/unten',()=>p.y,v=>{p.y=v},-4096,4096,1);num(s,'Vorne/hinten',()=>p.z,v=>{p.z=v},-4096,4096,1);
   s=sec('Drehung');num(s,'Um die Hochachse',()=>p.ry,v=>{p.ry=v},-360,360,15,'°');num(s,'Kippen vor/zurück',()=>p.rx,v=>{p.rx=v},-360,360,15,'°');num(s,'Kippen zur Seite',()=>p.rz,v=>{p.rz=v},-360,360,15,'°');
