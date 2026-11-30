@@ -205,7 +205,9 @@ function veEl(c){let e=VE.els.get(c.id);if(e&&e._asset===c.asset)return e;if(e){
   e.addEventListener('seeking',()=>{e._sk=performance.now()});e.addEventListener('seeked',()=>{if(!e._sk)return;const d=Math.min(3,(performance.now()-e._sk)/1000);e._sk=0;e._lag=e._lag==null?d:e._lag*.6+d*.4});VE.els.set(c.id,e);return e}
 function veFadeK(c,t){const lt=t-c._s,L=veL(c);let k=1;if(c.fin>0)k=Math.min(k,clamp(lt/c.fin,0,1));if(c.fout>0)k=Math.min(k,clamp((L-lt)/c.fout,0,1));return k}
 /* Nur Clips in der Nähe des Zeitreglers bekommen ein Video-/Ton-Element (spart Arbeitsspeicher bei vielen Clips) */
-function veNear(c,t){const L=veL(c),pd=typeof veTrPad==='function'?veTrPad(c):[0,0];return t>=c._s-pd[0]-(VE.playing?(VE.lowMem?1:3):.6)&&t<c._s+L+pd[1]+(VE.lowMem?.2:.5)}
+/* Vorschau-Qualität: 'fast' = 480p und 24 Bilder/s (Standard, spart Rechenzeit und Speicher), 'sharp' = wie das Fenster */
+function vePQ(){return store.get('ve-pq','fast')}
+function veNear(c,t){const L=veL(c),pd=typeof veTrPad==='function'?veTrPad(c):[0,0],fast=vePQ()==='fast';return t>=c._s-pd[0]-(VE.playing?(VE.lowMem?1:fast?1.5:3):.6)&&t<c._s+L+pd[1]+(VE.lowMem||fast?.25:.5)}
 function veSync(){const P=VE.p,live=new Set();let master=null;veLayout();
   for(const c of[...P.main,...P.over,...P.audio]){if(c.type!=='video'&&c.type!=='audio')continue;live.add(c.id);const e=veEl(c);
     /* Element bleibt (auf iPad schon freigeschaltet), aber nur nahe Clips haben eine Quelle geladen */
@@ -234,13 +236,13 @@ function vePlayUI(){const b=$('#ve-play');if(b)b.innerHTML=VE.playing?'<svg view
 function veGoto(t){liveWake(600);VE.stopAt=null;VE.t=clamp(t,0,Math.max(0,veDur()));if(VE.playing){VE.t0=VE.t;VE.tw=performance.now()}vePH()}
 function veFmt(t){t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1).replace('.',',')}
 function veResize(){const st=$('#ve-stage'),cv=$('#ve-cv');if(!st||!cv||!VE.p)return;const[BW,BH]=veBase(),r=st.getBoundingClientRect(),pad=14,aw=Math.max(40,r.width-pad*2),ah=Math.max(40,r.height-pad*2),s=Math.min(aw/BW,ah/BH),w=Math.round(BW*s),h=Math.round(BH*s);
-  cv.style.width=w+'px';cv.style.height=h+'px';const dpr=Math.min(2,window.devicePixelRatio||1),bw=Math.round(Math.min(BW,w*dpr,BW*Math.sqrt(1.7e6/(BW*BH)))),bh=Math.round(bw*BH/BW);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;VE.drawn=false}}
+  cv.style.width=w+'px';cv.style.height=h+'px';const dpr=Math.min(2,window.devicePixelRatio||1),bw=Math.round(Math.min(BW,w*dpr,BW*Math.sqrt(1.7e6/(BW*BH)),vePQ()==='fast'?BW*480/Math.min(BW,BH):1e9)),bh=Math.round(bw*BH/BW);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;VE.drawn=false}}
 function veReadyAt(t){const tr=typeof veTrAt==='function'?veTrAt(t):null;for(const c of tr?[tr.A,tr.B]:[VE.p.main.find(x=>veActive(x,t))]){if(!c||c.type!=='video')continue;const e=VE.els.get(c.id);if(!e||e.readyState<2||!e.videoWidth)return false}return true}
 function veLoop(now){if(view!=='video'){VE.running=false;return}requestAnimationFrame(veLoop);if(!VE.p||VE.busy)return;
   if(VE.playing){const D=veDur();VE.t=VE.t0+(now-VE.tw)/1000;
     /* Takt vom laufenden Clip übernehmen (Ton und Bild bleiben ohne Spulen zusammen) */
     {const e=VE.master,c=VE.masterC;if(e&&c&&!e.paused&&!e.seeking&&e.readyState>=3){const tm=c._s+(e.currentTime-c.in)/(c.speed||1);if(Math.abs(tm-VE.t)<.35&&tm>=c._s&&tm<c._s+veL(c)){VE.t=tm;VE.t0=tm;VE.tw=now}}}if(VE.stopAt!=null&&VE.t>=VE.stopAt){VE.t=VE.stopAt;VE.stopAt=null;vePause()}else if(VE.t>=D){VE.t=D;vePause()}vePH();veFollow()}
-  if(!liveFrame('ve',now,VE.playing,VE.playing?Math.min(60,Math.max(24,VE.p.fps||30)):60))return;
+  if(!liveFrame('ve',now,VE.playing,VE.playing?(vePQ()==='fast'?24:Math.min(60,Math.max(24,VE.p.fps||30))):(vePQ()==='fast'?30:60)))return;
   veSync();const cv=$('#ve-cv');if(!cv)return;
   /* Video an dieser Stelle noch nicht geladen: kurz das letzte Bild stehen lassen statt Schwarz */
   if(!veReadyAt(VE.t)){const n=performance.now();if(!VE.hold0)VE.hold0=n;if(VE.drawn&&n-VE.hold0<4000)return}else VE.hold0=0;
@@ -424,6 +426,7 @@ function veProps(){const P=$('#ve-props');if(!P||!VE.p)return;const sc=P.scrollT
   {const ph=document.createElement('div');ph.className='ve-phead';ph.innerHTML='<b></b><button class="btn ghost sm icon" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true">'+VE_IC.x+'</svg></button>';ph.querySelector('b').textContent=c?((VE_TOOLS.find(t=>t[0]===VE.tool)||[])[1]||'Bearbeiten'):'Format und Export';ph.querySelector('button').addEventListener('click',()=>veSheet(null));P.append(ph)}
   if(!c){let s=vSec(P,'Projekt');vSeg(s,'Format',Object.entries(VE_FMT).map(([k,f])=>[k,f.n]),()=>VE.p.fmt,v=>{VE.p.fmt=v;veResize()});
     veBgProps(P);
+    {const q=vSec(P,'Vorschau','Nur fürs Bearbeiten. Der Export ist immer in voller Qualität.');vSeg(q,'Qualität',[['fast','Schnell · 480p, 24 Bilder/s'],['sharp','Scharf']],vePQ,v=>{store.set('ve-pq',v);veResize();liveWake(400);veProps()})}
     s=vSec(P,'Export');vSeg(s,'Qualität',[[0,'720p'],[1,'1080p'],[2,'4K']],()=>VE.p.q,v=>{VE.p.q=+v});vSeg(s,'Bilder pro Sekunde',[[24,'24'],[30,'30'],[60,'60']],()=>VE.p.fps,v=>{VE.p.fps=+v});
     vBtn(s,'Video exportieren',veExportSheet,'btn primary');s.append(Object.assign(document.createElement('p'),{className:'sub',textContent:'Tipp: Clip antippen (unten oder im Bild), um ihn zu bearbeiten. Leertaste spielt ab, S teilt am Zeitregler.'}));
     simplify(P,VE_SIMPLE);P.scrollTop=sc;veDock();veEmpty();return}
@@ -492,17 +495,19 @@ function veSink(){const segs=[];
     blob(type){return new Blob(segs.map(q=>q.b),{type})}}}
 function veRecUI(title){const ov=$('#ve-ov');ov.hidden=false;ov.innerHTML='<div class="an-reccard"><b></b><div class="an-prog"><i></i></div><p class="sub" id="ve-recst"></p><button class="btn sm" type="button">Abbrechen</button></div>';
   ov.querySelector('b').textContent=title||'Video wird erstellt';const ui={cancel:false,prog(p,t){ov.querySelector('.an-prog i').style.width=Math.round(p*100)+'%';const s=$('#ve-recst');if(s&&t)s.textContent=t}};ov.querySelector('button').addEventListener('click',()=>{ui.cancel=true});return ui}
-async function veExport(){if(VE.busy||!VE.p)return;const P=VE.p,D=veDur();if(D<.05){toast('Füge zuerst ein Video oder Bild hinzu.');return}vePause();
-  const[BW,BH]=veBase(),sc=P.q===2?2:P.q?1:2/3,W=Math.round(BW*sc/2)*2,H=Math.round(BH*sc/2)*2,fps=P.fps||30,cfg=await anCodec(W,H);
+/* Scheitert der Video-Kodierer, wird automatisch mit anderen Einstellungen weiter versucht (Echtzeit-Modus, Software-Kodierer, niedrigere Bitrate) */
+const VE_TRIES=[{},{rt:true},{hw:'prefer-software',rt:true},{hw:'prefer-software',safe:true}];
+async function veExport(n=0){if(VE.busy||!VE.p)return;n=typeof n==='number'?n:0;const P=VE.p,D=veDur();if(D<.05){toast('Füge zuerst ein Video oder Bild hinzu.');return}vePause();
+  const[BW,BH]=veBase(),sc=P.q===2?2:P.q?1:2/3,W=Math.round(BW*sc/2)*2,H=Math.round(BH*sc/2)*2,fps=P.fps||30,cfg=await anCodec(W,H,VE_TRIES[n]);
   if(!cfg){toast('Dieser Browser kann hier keine Videos erstellen. Nimm ein aktuelles Chrome, Edge oder Safari.');return}
-  {const need=cfg.bitrate*D/8+200e6;if(typeof veMemOk==='function'&&!veMemOk(need,'silent')){if(P.q>0)toastAct('Für diese Qualität reicht der Arbeitsspeicher nicht (Grenze 4 GB).','In '+(P.q===2?'1080p':'720p')+' exportieren',()=>{P.q--;veCommit();veProps();veExport()},9000);else toast('Für dieses lange Video reicht der Arbeitsspeicher nicht (Grenze 4 GB). Exportiere es in kürzeren Teilen.');return}}
-  VE.busy=true;rnBusy(true);const ui=veRecUI();let err=null,acod=null;const els=new Map();
+  {const need=cfg.bitrate*D/8+200e6;if(!n&&typeof veMemOk==='function'&&!veMemOk(need,'silent')){if(P.q>0)toastAct('Für diese Qualität reicht der Arbeitsspeicher nicht (Grenze 4 GB).','In '+(P.q===2?'1080p':'720p')+' exportieren',()=>{P.q--;veCommit();veProps();veExport()},9000);else toast('Für dieses lange Video reicht der Arbeitsspeicher nicht (Grenze 4 GB). Exportiere es in kürzeren Teilen.');return}}
+  VE.busy=true;rnBusy(true);const ui=veRecUI();if(n)ui.prog(0,'Neuer Versuch mit anderen Einstellungen …');let err=null,acod=null;const els=new Map();
   try{if([...P.main,...P.over,...P.audio].some(veHasAudio))acod=await anAudCodec();
     if(P.duck){ui.prog(0,'Ton wird angehört …');try{await veDuckPrep()}catch{}}
     ui.prog(0,'Schriften werden geladen …');try{await Promise.race([fontsReady([...P.over,...P.main].filter(c=>c.type==='text').map(c=>c.font)),new Promise(r=>setTimeout(r,8000))])}catch{}
     veLayout();const vids=[...P.main,...P.over].filter(c=>c.type==='video'),sink=veSink();
     const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.StreamTarget({onData:(d,p)=>sink.onData(d,p),chunked:true,chunkSize:1<<23}),video:{codec:'avc',width:W,height:H,frameRate:fps},...(acod?{audio:{codec:acod.mux,sampleRate:48000,numberOfChannels:2}}:{}),fastStart:false});
-    const enc=new VideoEncoder({output:(ch,m)=>muxer.addVideoChunk(ch,m),error:e=>{err=e}});enc.configure({...cfg,framerate:fps,latencyMode:'quality'});
+    const enc=new VideoEncoder({output:(ch,m)=>muxer.addVideoChunk(ch,m),error:e=>{err=e}});enc.configure({...cfg,framerate:fps,latencyMode:VE_TRIES[n].rt?'realtime':'quality'});
     const out=mk(W,H),x=out.getContext('2d'),N=Math.max(1,Math.round(D*fps)),ex={els};
     for(let i=0;i<N;i++){if(ui.cancel||err)break;const t=i/fps;
       /* Videos erst kurz vor ihrem Einsatz laden und danach wieder freigeben */
@@ -517,7 +522,7 @@ async function veExport(){if(VE.busy||!VE.p)return;const P=VE.p,D=veDur();if(D<.
     try{enc.close()}catch{}
     if(!ui.cancel&&!err)veDone(sink.blob('video/mp4'))}catch(e){err=e}
   for(const v of els.values()){v.removeAttribute('src');v.remove()}VE.abufs.clear();VE.busy=false;rnBusy(false);
-  VE.sinkBytes=0;if(ui.cancel){$('#ve-ov').hidden=true;toast('Export abgebrochen.')}else if(err&&String(err.message)==='mem'){$('#ve-ov').hidden=true;toast('Export gestoppt, damit Rendernail unter 4 GB Arbeitsspeicher bleibt. Wähle eine kleinere Qualität oder ein kürzeres Video.')}else if(err){$('#ve-ov').hidden=true;toast('Das Video konnte nicht erstellt werden. Versuch „Standard“ als Qualität oder ein anderes Video-Format.')}}
+  VE.sinkBytes=0;if(ui.cancel){$('#ve-ov').hidden=true;toast('Export abgebrochen.')}else if(err&&String(err.message)==='mem'){$('#ve-ov').hidden=true;toast('Export gestoppt, damit Rendernail unter 4 GB Arbeitsspeicher bleibt. Wähle eine kleinere Qualität oder ein kürzeres Video.')}else if(err){console.warn('Export: Versuch '+(n+1)+' hat nicht geklappt',err);if(n<VE_TRIES.length-1){setTimeout(()=>veExport(n+1),50);return}$('#ve-ov').hidden=true;toast('Das Video konnte nicht erstellt werden: '+(typeof anErrText==='function'?anErrText(err):String(err&&err.message||err))+'.')}}
 function veDone(blob){const ov=$('#ve-ov'),url=URL.createObjectURL(blob);
   ov.innerHTML='<div class="an-reccard an-done"><b>Fertig!</b><div class="btnrow"><button class="btn primary" type="button" data-s>Video speichern</button><button class="btn" type="button" data-c>Schließen</button></div><video controls playsinline loop muted></video></div>';
   const v=ov.querySelector('video'),fit=()=>{const card=ov.querySelector('.an-done');if(!card)return;v.style.maxHeight=Math.max(80,ov.clientHeight-24-(card.offsetHeight-v.offsetHeight))+'px'};requestAnimationFrame(fit);v.addEventListener('loadedmetadata',fit);v.src=url;v.play().catch(()=>{});
