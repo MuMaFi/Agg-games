@@ -36,7 +36,7 @@ onCaps(async k=>{
 
 /* ================= Editor-Zustand ================= */
 const ED={rot3d:false,ghost:null,multi:false,snap:true,marquee:null,snapT:null,showN:90,p:null,sel:[],z:1,fit:true,panX:0,panY:0,hist:[],fut:[],tab:'assets',cat:'items',q:'',drag:null,guides:null,propsOpen:true,ptrs:new Map()};
-const TYPE_LABEL={asset:'Element',text:'Text',image:'Bild',backdrop:'Hintergrund',figure:'Minecraft-Figur'};
+const TYPE_LABEL={asset:'Element',text:'Text',image:'Bild',backdrop:'Hintergrund',figure:'Minecraft-Figur',model:'Modell'};
 const CAT_LABEL_A=Object.fromEntries(CATS_A);
 function newProject(format,o={}){const f=FORMATS[format]||FORMATS.yt;const n=[...PROJECTS.values()].length+1;
   const w0=o.w||f.w,h0=o.h||f.h,sky=!o.layers&&!o.slides&&typeof isSimple==='function'&&isSimple()?[{id:'l'+uid(),type:'backdrop',name:'Hintergrund',x:w0/2,y:h0/2,w:w0,h:h0,rot:0,opacity:1,flip:false,hidden:false,locked:true,shade:0,ol:0,olc:'#ffffff',shadow:0,glow:0,glc:'#ffd36b',free:false,mode:'mcsky',scene:'island',time:'day',seed:Math.floor(Math.random()*1e6),zoom:1.25,grad:'sunset',color:'#1b2433',blur:0,dim:0,vig:0}]:null;
@@ -80,6 +80,7 @@ function sourceOf(L){
   if(L.type==='asset'){const a=LIBK[L.key];if(a&&a.bk)return{c:blockCanvas(a.bk,L.yaw??-45,L.pitch??30,L.roll??0),pixel:false};const c=libCanvas(L.key,L.color);return c?{c,pixel:a.pixel}:null}
   if(L.type==='text')return{c:textCanvas(L),pixel:false};
   if(L.type==='figure'){const c=typeof figureCanvas==='function'?figureCanvas(L):null;return c?{c,pixel:false}:null}
+  if(L.type==='model'){const c=typeof mdLayerCanvas==='function'?mdLayerCanvas(L):null;return c?{c,pixel:false}:null}
   if(L.type==='image'){const e=getImg(srcUrl(L.src));return e&&e.ok?{c:e.img,pixel:!!L.pixel}:null}
   return null}
 const srcIds=new WeakMap();let srcN=0;const sid=o=>{let v=srcIds.get(o);if(!v){v=++srcN;srcIds.set(o,v)}return v};
@@ -211,7 +212,7 @@ cv.addEventListener('pointerdown',e=>{
     if(dist(P,[tm[0],tm[1]-30])<tol){const c=[(bb.x0+bb.x1)/2,(bb.y0+bb.y1)/2];ED.drag={mode:'mrot',st,c,a0:Math.atan2(d[1]-c[1],d[0]-c[0])};return}
     for(let i=0;i<4;i++)if(dist(P,ss[i])<tol){ED.drag={mode:'msize',st,opp:cs[(i+2)%4],c0:cs[i]};return}}
   const hit=hitLayer(d);
-  if(hit&&ED.rot3d&&SL.length===1&&hit.id===SL[0].id&&isBlock(hit)&&!hit.locked){ED.drag={mode:'rot3d',L:hit,sx:P[0],sy:P[1],y0:hit.yaw??-45,p0:hit.pitch??30};return}
+  if(hit&&ED.rot3d&&SL.length===1&&hit.id===SL[0].id&&(isBlock(hit)||hit.type==='model')&&!hit.locked){ED.drag={mode:'rot3d',L:hit,sx:P[0],sy:P[1],y0:hit.yaw??(hit.type==='model'?-35:-45),p0:hit.pitch??(hit.type==='model'?25:30)};return}
   if(hit){
     if(additive){select(hit.id,'toggle');ED.drag=pan();ED.drag.tap=true;return}
     if(!ED.sel.includes(hit.id))select(hit.id);
@@ -289,7 +290,7 @@ cv.addEventListener('pointermove',e=>{
     const c=Math.cos(da),sn=Math.sin(da);for(const o of D.st){const vx=o.x-D.c[0],vy=o.y-D.c[1];o.l.x=D.c[0]+vx*c-vy*sn;o.l.y=D.c[1]+vx*sn+vy*c;let r=o.rot+deg;r=((r+180)%360+360)%360-180;o.l.rot=Math.round(r*10)/10}}
   else if(D.mode==='rot'){let ang=Math.atan2(d[1]-D.L.y,d[0]-D.L.x)*180/Math.PI+90;if(!e.shiftKey){const sn=Math.round(ang/15)*15;if(Math.abs(sn-ang)<4)ang=sn}if(ang>180)ang-=360;D.L.rot=Math.round(ang*10)/10}
   else if(D.mode==='pan'){ED.panX=D.px+P[0]-D.sx;ED.panY=D.py+P[1]-D.sy}
-  else if(D.mode==='rot3d'){let y=D.y0+(P[0]-D.sx)*.6;y=((y+180)%360+360)%360-180;D.L.yaw=Math.round(y);D.L.pitch=Math.round(clamp(D.p0+(P[1]-D.sy)*.6,-90,90));if(D.L.build)relayoutBuild(D.L)}
+  else if(D.mode==='rot3d'){let y=D.y0+(P[0]-D.sx)*.6;y=((y+180)%360+360)%360-180;D.L.yaw=Math.round(y);D.L.pitch=Math.round(clamp(D.p0+(P[1]-D.sy)*.6,-90,90));if(D.L.build)relayoutBuild(D.L);if(D.L.type==='model'&&typeof mdRefit==='function')mdRefit(D.L)}
   else if(D.mode==='marquee'){const a=D.a;ED.marquee={x0:Math.min(a[0],d[0]),y0:Math.min(a[1],d[1]),x1:Math.max(a[0],d[0]),y1:Math.max(a[1],d[1])};
     const r=ED.marquee,ids=new Set(D.base);for(const l of ED.p.layers){if(l.type==='backdrop'||l.hidden)continue;const b=selBox([l]);if(b.x1>=r.x0&&b.x0<=r.x1&&b.y1>=r.y0&&b.y0<=r.y1)groupOf(l).forEach(g=>ids.add(g.id))}
     ED.sel=[...ids];renderLayers();buildSelbar()}
@@ -417,6 +418,7 @@ function buildSelbar0(){const bar=$('#selbar'),SL=selLayers(),L=SL.length===1?SL
   const sep=()=>{const s=document.createElement('span');s.className='sep';bar.append(s)};
   if(SL.length>1){const sp=document.createElement('span');sp.className='sub';sp.style.padding='0 8px';sp.textContent=SL.length+' ausgewählt';bar.append(sp);
     const g=SL[0].group,same=g&&SL.every(l=>l.group===g);if(!same)b('Gruppieren',ICON.group,groupSel);else b('Gruppe lösen',ICON.ungroup,ungroupSel);sep()}
+  if(L&&L.type==='model'){b('3D drehen',ICON.rot3d,()=>{ED.rot3d=!ED.rot3d;buildSelbar();if(ED.rot3d)toast('Zieh auf dem Modell, um es zu drehen. Zum Verschieben wieder ausschalten.')},{pressed:ED.rot3d});sep()}
   if(L&&isBlock(L)){b('Fläche',ICON.group,()=>startArea(L),{pressed:ED.area===L.id});b('3D drehen',ICON.rot3d,()=>{ED.rot3d=!ED.rot3d;buildSelbar();if(ED.rot3d)toast('Zieh auf dem Block, um ihn zu drehen. Zum Verschieben wieder ausschalten.')},{pressed:ED.rot3d});sep()}
   if(L&&L.group)b('Ganze Gruppe',ICON.group,()=>select(L.id));
   if(!L||L.type!=='backdrop'){b('Kopie',ICON.copy,dup);if(L)b('Spiegeln',ICON.flip,()=>{L.flip=!L.flip;commit();requestRender()},{ic:1});b('Nach vorne',ICON.front,()=>moveLayer(1),{ic:1});b('Nach hinten',ICON.back,()=>moveLayer(-1),{ic:1})}
@@ -494,6 +496,8 @@ function buildProps0(){
     fColor(g,'Konturfarbe',()=>L.strokeColor||'#15161b',v=>{L.strokeColor=v});
     fRange(g,'3D-Tiefe',()=>L.depth||0,v=>{L.depth=v;rt()},0,30,1,v=>v+' px');
     fSeg(g,'Ausrichtung',[['left','Links'],['center','Mitte'],['right','Rechts']],()=>L.align||'center',v=>{L.align=v;rt()})}
+  if(L.type==='model'&&typeof mdRefit==='function'){const g3=grp('3D-Drehung');fRange(g3,'Drehen',()=>L.yaw??-35,v=>{L.yaw=v;mdRefit(L)},-180,180,1,v=>v+'°');fRange(g3,'Kippen',()=>L.pitch??25,v=>{L.pitch=v;mdRefit(L)},-89,89,1,v=>v+'°');
+    const ob=document.createElement('button');ob.type='button';ob.className='btn sm';ob.textContent='Im Bereich „Modelle“ bearbeiten';ob.addEventListener('click',()=>{if(typeof mdGet==='function'&&L.mdl&&!mdGet(L.mdl.id)){const c=mdClean(L.mdl);mdList().unshift(c);mdSaveNow()}store.set('md-cur',L.mdl.id);location.hash='modelle';if(MD.built)mdOpen(L.mdl.id)});g3.append(ob)}
   if(isBlock(L)){const g3=grp('3D-Drehung');
     fRange(g3,'Drehen',()=>L.yaw??-45,v=>{L.yaw=v;relayoutBuild(L)},-180,180,1,v=>v+'°');
     fRange(g3,'Kippen',()=>L.pitch??30,v=>{L.pitch=v;relayoutBuild(L)},-90,90,1,v=>v+'°');
@@ -573,7 +577,7 @@ function panelAssets(s){
   for(const[k,l]of CATS_A){const b=document.createElement('button');b.type='button';b.textContent=l;b.setAttribute('aria-pressed',ED.cat===k);b.addEventListener('click',()=>{ED.cat=k;ED.q='';ED.showN=90;buildSide()});cats.append(b)}
   const skinBox=document.createElement('div');s.append(skinBox);
   const grid=document.createElement('div');grid.className='agrid';s.append(grid);
-  const fill=()=>{grid.innerHTML='';const q=ED.q.trim().toLowerCase();cats.hidden=!!q;skinBox.innerHTML='';if(ED.cat==='mobs'&&!q&&typeof skinAddBlock==='function')skinBox.append(skinAddBlock());
+  const fill=()=>{grid.innerHTML='';const q=ED.q.trim().toLowerCase();cats.hidden=!!q;skinBox.innerHTML='';if(ED.cat==='mobs'&&!q&&typeof skinAddBlock==='function')skinBox.append(skinAddBlock());if(ED.cat==='blocks'&&!q&&typeof mdEditorBox==='function')skinBox.append(mdEditorBox());
     const usePack=c=>!!PACK&&LIB.some(a=>a.pack&&a.cat===c),ok=a=>!['blocks','items'].includes(a.cat)||!!a.pack===usePack(a.cat);
     const full=(q?LIB.filter(a=>!a.hidden&&ok(a)&&a.name.toLowerCase().includes(q)):LIB.filter(a=>!a.hidden&&a.cat===ED.cat&&ok(a)));const list=full.slice(0,ED.showN);
     if(!list.length){const p=document.createElement('p');p.className='sub';p.style.gridColumn='1/-1';p.textContent=`Nichts gefunden für „${ED.q}“.`;grid.append(p)}
@@ -717,7 +721,7 @@ async function projectFile(){const p=JSON.parse(JSON.stringify(projDoc(ED.p)));d
   for(const L of[p.layers,...(p.slides||[]).map(x=>x.layers)].flat()){if(L&&L.src&&L.src.asset){try{L.src={data:await blobToDataURL(await srcBlob(L.src))}}catch{L.src=null}}}
   return{app:'rendernail',version:1,project:p}}
 /* Ebenen aus einer Projektdatei prüfen und eingebettete Bilder wieder speichern */
-async function cleanImportLayers(arr){const layers=(Array.isArray(arr)?arr:[]).filter(L=>L&&typeof L==='object'&&['asset','text','image','backdrop','figure'].includes(L.type)).map(L=>({...L,id:'l'+uid()}));
+async function cleanImportLayers(arr){const layers=(Array.isArray(arr)?arr:[]).filter(L=>L&&typeof L==='object'&&['asset','text','image','backdrop','figure','model'].includes(L.type)&&(L.type!=='model'||(L.mdl&&typeof L.mdl==='object'))).map(L=>({...L,id:'l'+uid()}));
   for(const L of layers){if(L.src){const d=L.src.data;if(typeof d==='string'&&/^data:image\//.test(d)){if(ASSETS){try{L.src=await storeImage(await(await fetch(d)).blob(),L.name||'Bild','upload')}catch{}}}else if(!(L.src.asset&&/^[0-9a-f]{32}$/.test(L.src.asset)))L.src=null}
     if(L.type==='asset'&&!LIBK[L.key])L.hidden=true;if(L.type==='figure'&&L.fig&&typeof L.fig.skin==='string'&&L.fig.skin&&!/^data:image\/png;base64,/.test(L.fig.skin))L.fig.skin=''}
   return layers.filter(L=>L.type!=='image'||L.src)}

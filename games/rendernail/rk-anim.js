@@ -101,7 +101,7 @@ function anLoad(){let d=store.get('rk-anim:'+AN.pid,null);if(!d||d.v!==1)return 
     d.blocks=Array.isArray(d.blocks)?d.blocks.filter(b=>Array.isArray(b)&&b.length===4).slice(0,30000):[];
     d.actors=(Array.isArray(d.actors)?d.actors:[]).slice(0,6).map(a=>({id:a.id||'a'+uid(),name:String(a.name||'Figur').slice(0,30),skin:typeof a.skin==='string'&&/^data:image\/png;base64,/.test(a.skin)?a.skin:'',slim:!!a.slim,item:typeof a.item==='string'?a.item:'',ign:a.ign===false?false:undefined,...(typeof a.die==='number'?{die:clamp(a.die,0,60)}:{}),...(a.dieFx==='mace'?{dieFx:'mace'}:{}),cfaces:(()=>{const o={};if(a.cfaces&&typeof a.cfaces==='object')for(const[k,v]of Object.entries(a.cfaces))if(/^[a-z0-9]{1,24}$/i.test(k)&&Array.isArray(v)&&v.length===64)o[k]=v.map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'');return o})(),faces:(Array.isArray(a.faces)?a.faces:[]).filter(f=>f&&(AN_EXPR[f.f]||(typeof f.f==='string'&&/^c:/.test(f.f)&&a.cfaces&&a.cfaces[f.f.slice(2)]))).map(f=>({t:clamp(+f.t||0,0,60),f:f.f})).sort((p,q)=>p.t-q.t),walk:a.walk!==false,size:cleanSize(a.size),
       keys:(Array.isArray(a.keys)&&a.keys.length?a.keys:[{t:0}]).map(k=>({t:clamp(+k.t||0,0,60),pose:k.pose&&typeof k.pose==='object'?k.pose:anPose('stehen'),x:+k.x||0,z:+k.z||0,ry:+k.ry||0,rx:+k.rx||0,rz:+k.rz||0,y:+k.y||0,ease:AN_EASE[k.ease]?k.ease:'smooth',...(typeof k.walk==='boolean'?{walk:k.walk}:{})})).sort((p,q)=>p.t-q.t)}));
-    d.props=(Array.isArray(d.props)?d.props:[]).slice(0,40).filter(o=>o&&typeof o.key==='string').map(o=>({id:o.id||'p'+uid(),name:String(o.name||'Block').slice(0,30),key:o.key,
+    d.props=(Array.isArray(d.props)?d.props:[]).slice(0,40).filter(o=>o&&typeof o.key==='string').map(o=>({id:o.id||'p'+uid(),name:String(o.name||'Block').slice(0,30),key:o.key,...(o.mdl&&typeof o.mdl==='object'&&typeof mdClean==='function'?{mdl:mdClean(o.mdl)}:{}),
       keys:(Array.isArray(o.keys)&&o.keys.length?o.keys:[{t:0}]).map(k=>({t:clamp(+k.t||0,0,60),x:+k.x||0,y:+k.y||0,z:+k.z||0,rx:+k.rx||0,ry:+k.ry||0,rz:+k.rz||0,s:k.s==null?1:clamp(+k.s,0,8),ease:AN_EASE[k.ease]?k.ease:'smooth'})).sort((p,q)=>p.t-q.t)}));
     d.ovl=(Array.isArray(d.ovl)?d.ovl:[]).slice(0,40).filter(o=>o&&['text','el','img'].includes(o.kind)).map(o=>({...o,id:o.id||'o'+uid(),
       keys:(Array.isArray(o.keys)&&o.keys.length?o.keys:[{t:0}]).map(k=>({t:clamp(+k.t||0,0,60),x:k.x==null?.5:+k.x,y:k.y==null?.5:+k.y,s:k.s==null?1:clamp(+k.s,0,8),r:+k.r||0,o:k.o==null?1:clamp(+k.o,0,1),ease:AN_EASE[k.ease]?k.ease:'smooth'})).sort((p,q)=>p.t-q.t)}));
@@ -317,10 +317,16 @@ function anPropMats(k){const key='p|'+k+'|'+packTick;let m=anMatCache.get(key);i
 function anPropPalette(){return anPalette().concat(typeof packBedColors==='function'?packBedColors().map(c=>['bed:'+c,prettyName(c+'_bed')]):[])}
 function anSyncProps(){if(!AR)return;const ids=new Set(AN.data.props.map(o=>o.id));
   for(const[id,m]of AN.pmesh)if(!ids.has(id)){AR.props.remove(m);AN.pmesh.delete(id)}
-  for(const o of AN.data.props){let m=AN.pmesh.get(o.id);const sig=o.key+'|'+packTick;if(m&&m.userData.sig===sig)continue;
+  for(const o of AN.data.props){let m=AN.pmesh.get(o.id);
+    /* eigenes Modell: neueste Fassung aus „Modelle“, sonst die mitgespeicherte Kopie (so reist es mit der Animation) */
+    if(o.key.startsWith('model:')){const lib=typeof mdGet==='function'?mdGet(o.key.slice(6)):null,md=lib||o.mdl;if(!md||typeof mdGroup!=='function')continue;
+      if(lib&&(!o.mdl||o.mdl.t!==lib.t)){const c=JSON.parse(JSON.stringify(lib));c.prev='';o.mdl=c}const sig=o.key+'|'+md.t+'|'+packTick;if(m&&m.userData.sig===sig)continue;
+      if(md.parts.some(q=>!mdFaces(md,q.k))){setTimeout(()=>{if(AR)anSyncProps()},400);if(m)continue}
+      if(m){AR.props.remove(m);if(m.userData.model)mdDisposeGroup(m);else anDispose(m)}m=mdGroup(md,-AB/2);m.userData={prop:o.id,sig,model:true};m.traverse(x=>{if(x.isMesh){x.castShadow=true;x.receiveShadow=true;x.userData={prop:o.id}}});AR.props.add(m);AN.pmesh.set(o.id,m);continue}
+    const sig=o.key+'|'+packTick;if(m&&m.userData.sig===sig)continue;
     if(o.key.startsWith('bed:')){if(!PACK)continue;if(m){AR.props.remove(m);anDispose(m)}const b=bedMesh(o.key.slice(4));b.position.y=-AB/2;m=new THREE.Group();m.add(b);m.userData={prop:o.id,sig};
       m.traverse(x=>{if(x.isMesh){x.castShadow=true;x.receiveShadow=true;x.userData={prop:o.id}}});AR.props.add(m);AN.pmesh.set(o.id,m);continue}
-    const mats=anPropMats(o.key);if(!mats)continue;if(m&&!m.isMesh){AR.props.remove(m);anDispose(m);m=null}
+    const mats=anPropMats(o.key);if(!mats)continue;if(m&&!m.isMesh){AR.props.remove(m);if(m.userData.model)mdDisposeGroup(m);else anDispose(m);m=null}
     if(m){m.material=mats;m.userData.sig=sig;continue}m=new THREE.Mesh(anPBox(),mats);m.castShadow=true;m.receiveShadow=true;m.userData={prop:o.id,sig};AR.props.add(m);AN.pmesh.set(o.id,m)}
   if(AN.sel&&AN.pmesh.has(AN.sel)&&AR.tcm.object&&AR.tcm.object!==AN.pmesh.get(AN.sel))AR.tcm.attach(AN.pmesh.get(AN.sel))}
 function evalProp(o,t){const K=o.keys,f=k=>({x:k.x,y:k.y,z:k.z,rx:k.rx,ry:k.ry,rz:k.rz,s:k.s});if(!K.length)return{x:0,y:0,z:0,rx:0,ry:0,rz:0,s:1};
@@ -335,9 +341,11 @@ const anUnwrap=(v,ref)=>v+Math.round((ref-v)/360)*360;
 function anReadProp(){const o=anProp(),m=AR.tcm.object;if(!o||!m)return;const cur=evalProp(o,AN.t),r=v=>Math.round(v*10)/10;
   if(AR.tcm.mode==='rotate')anSetPropKey(o,{rx:r(anUnwrap(m.rotation.x/D2R,cur.rx)),ry:r(anUnwrap(m.rotation.y/D2R,cur.ry)),rz:r(anUnwrap(m.rotation.z/D2R,cur.rz))});
   else anSetPropKey(o,{x:r(m.position.x),y:r(m.position.y-AB/2*Math.max(.001,cur.s)),z:r(m.position.z)})}
-function anAddProp(k){const D=AN.data,s=anSceneInfo(),n=D.props.length,o={id:'p'+uid(),name:(anPropPalette().find(p=>p[0]===k)||[k,'Block'])[1],key:k,
+function anAddProp(k){const D=AN.data,s=anSceneInfo(),n=D.props.length,mdl=k.startsWith('model:')&&typeof mdGet==='function'?mdGet(k.slice(6)):null;if(k.startsWith('model:')&&!mdl)return;const o={id:'p'+uid(),name:mdl?mdl.name.slice(0,30):(anPropPalette().find(p=>p[0]===k)||[k,'Block'])[1],key:k,
   keys:[{t:0,x:Math.round(s.c[0]+AB*1.5+(n%4)*AB*1.2),y:groundY(s.c[0]+AB*1.5,s.c[2]),z:Math.round(s.c[2]+AB),rx:0,ry:0,rz:0,s:1,ease:'smooth'}]};
-  D.props.push(o);anSyncProps();anSelect(o.id);anCommit();toast(`${o.name} ist in der Szene. Zieh den Block oder nutze die Pfeile.`)}
+  D.props.push(o);anSyncProps();anSelect(o.id);anCommit();toast(`${o.name} ist in der Szene. Zieh ${mdl?'das Modell':'den Block'} oder nutze die Pfeile.`)}
+/* Bild für die Liste: Block oder eigenes Modell */
+function anPropIcon(o,n){if(o.key.startsWith('model:')){const md=(typeof mdGet==='function'&&mdGet(o.key.slice(6)))||o.mdl;return typeof mdPrevCanvas==='function'?mdPrevCanvas(md,n):mk(n,n)}const c=mk(n,n);try{c.getContext('2d').drawImage(blockCanvas(o.key),0,0,n,n)}catch{}return c}
 const AN_PMOVES=[['spin','Drehen',(c)=>[[0,{}],[2,{ry:c.ry+360},'linear']]],['hop','Hüpfen',(c)=>[[0,{}],[.3,{y:c.y+24},'swing'],[.65,{y:c.y},'bounce']]],
   ['fall','Herunterfallen',(c)=>[[0,{y:c.y+96}],[.9,{y:c.y},'bounce']]],['pop','Auftauchen',(c)=>[[0,{s:0}],[.5,{s:c.s||1},'swing']]],['gone','Verschwinden',(c)=>[[0,{}],[.4,{s:0},'smooth']]],['tumble','Überschlagen',(c)=>[[0,{}],[1,{x:c.x+AB*3,rz:c.rz-360,y:c.y},'smooth']]]];
 function anPropMove(o,fn){const t0=AN.t,c=evalProp(o,t0),steps=fn(c),last=steps[steps.length-1][0];if(t0+last>AN.data.dur)AN.data.dur=Math.min(30,Math.ceil((t0+last+.5)*2)/2);
@@ -549,10 +557,14 @@ function paneBg(P){const D=AN.data;
   aSelect(s,'Boden',AN_GROUND,()=>D.bg.ground,v=>{D.bg.ground=v;anApplyLook()});
   s.append(el('p','sub','Die Tageszeit stellst du im Schritt „Licht“ ein.'))}
 function paneProps(P){const D=AN.data,o=anProp();let s=aSec(P,'Bewegliche Blöcke','Blöcke, die sich bewegen, drehen, hüpfen oder auftauchen.');
-  if(D.props.length){const list=el('div','an-actors');for(const x of D.props){const b=el('button','an-actor');b.type='button';b.setAttribute('aria-pressed',x.id===AN.sel);const c=mk(40,40);try{c.getContext('2d').drawImage(blockCanvas(x.key),0,0,40,40)}catch{}b.append(c,el('span',null,x.name));b.addEventListener('click',()=>anSelect(x.id));list.append(b)}s.append(list)}
+  if(D.props.length){const list=el('div','an-actors');for(const x of D.props){const b=el('button','an-actor');b.type='button';b.setAttribute('aria-pressed',x.id===AN.sel);b.append(anPropIcon(x,40),el('span',null,x.name));b.addEventListener('click',()=>anSelect(x.id));list.append(b)}s.append(list)}
   const add=el('details','an-padd');add.innerHTML='<summary class="btn sm">+ Block hinzufügen</summary>';const q=el('input');q.type='search';q.placeholder='Block suchen';q.className='an-search';const grid=el('div','an-pal');add.append(q,grid);
   const pal=anPropPalette(),fill=()=>{grid.innerHTML='';const f=q.value.trim().toLowerCase();for(const[k,n]of pal.filter(([k,n])=>!f||n.toLowerCase().includes(f)||k.includes(f)).slice(0,48)){const b=el('button','an-blk');b.type='button';b.title=n;b.setAttribute('aria-label',n+' hinzufügen');const c=mk(56,56);try{c.getContext('2d').drawImage(blockCanvas(k),0,0,56,56)}catch{}b.append(c);b.addEventListener('click',()=>{anAddProp(k);anPane()});grid.append(b)}};
   add.addEventListener('toggle',()=>{if(add.open&&!grid.childElementCount)fill()});q.addEventListener('input',fill);s.append(add);
+  {/* eigene Modelle aus dem Bereich „Modelle“ */const ms=typeof mdList==='function'?mdList():[],mb=el('details','an-padd');mb.innerHTML='<summary class="btn sm">+ Eigenes Modell</summary>';const mg=el('div','an-pal');mb.append(mg);
+    if(!ms.length)mg.append(el('p','sub','Baue im Bereich „Modelle“ eigene Modelle aus Blöcken.'));
+    for(const x of ms){const b=el('button','an-blk');b.type='button';b.title=x.name;b.setAttribute('aria-label',x.name+' hinzufügen');b.append(mdPrevCanvas(x,56));b.addEventListener('click',()=>{anAddProp('model:'+x.id);anPane()});mg.append(b)}
+    const nb=el('button','btn ghost sm','Modell bauen …');nb.type='button';nb.addEventListener('click',()=>{location.hash='modelle'});mb.append(nb);s.append(mb)}
   if(!o)return;const cur=evalProp(o,AN.t),k=anKeyAt(o.keys,AN.t);
   s=aSec(P,o.name+' · bei '+anFmtT(AN.t),k?'Hier liegt ein Schlüsselbild. Änderungen gelten ab dieser Stelle.':'Eine Änderung legt hier automatisch ein neues Schlüsselbild an.');
   aSeg(s,'Pfeile in der Ansicht',[['translate','Verschieben'],['rotate','Drehen']],()=>AN.pmode,v=>{AN.pmode=v;anSelect(o.id)});
