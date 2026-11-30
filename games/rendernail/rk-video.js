@@ -503,7 +503,7 @@ async function veExport(){if(VE.busy||!VE.p)return;const P=VE.p,D=veDur();if(D<.
         if(on&&!v){v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';veHid().append(v);v.src=await veUrl(c.asset);await new Promise(ok=>{v.onloadeddata=ok;v.onerror=ok;setTimeout(ok,10000)});els.set(c.id,v)}
         if(on&&v)await veSeek(v,act?veSrcT(c,t):veSrcTx(c,t));else if(v&&t>=c._s+veL(c)+2.1){v.removeAttribute('src');try{v.load()}catch{}v.remove();els.delete(c.id)}}
       veDraw(x,W,H,t,ex);const f=new VideoFrame(out,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(f,{keyFrame:i%(fps*2)===0});f.close();
-      {const w0=performance.now();let pushed=false;while(enc.encodeQueueSize>3&&!err&&enc.state!=='closed'){if(performance.now()-w0>1500){if(pushed)throw new Error('encoder_stalled');pushed=true;await Promise.race([enc.flush(),new Promise(r=>setTimeout(r,4000))])}else await new Promise(r=>setTimeout(r,4))}if(err||enc.state==='closed')throw err||new Error('encoder_closed')}
+      {await rnEncWait(enc,()=>err);if(err||enc.state==='closed')throw err||new Error('encoder_closed')}
       if(i%3===0){ui.prog(i/N,veFmt(t)+' von '+veFmt(D));await new Promise(r=>setTimeout(r,0))}
       if(i%30===0&&typeof veMemNow==='function'&&veMemNow()>VE_MEM.stop)throw new Error('mem')}
     if(!ui.cancel&&!err){ui.prog(1,'Wird gespeichert …');await Promise.race([enc.flush(),new Promise((_,no)=>setTimeout(()=>no(new Error('flush_timeout')),20000))]);if(err)throw err;if(acod){ui.prog(1,'Ton wird eingefügt …');await veMixEncode(muxer,acod.codec,D,ui)}muxer.finalize()}
@@ -621,7 +621,7 @@ function veLibProj(box){const sub=t=>box.append(Object.assign(document.createEle
 async function veInsertAnim(pid){if(VE.busy)return;if(typeof anRenderProjectBlob!=='function'){toast('Die 3D-Ansicht ist nicht bereit.');return}vePause();VE.busy=true;const ui=veRecUI('Animation wird gerendert');let r=null;
   try{r=await anRenderProjectBlob(pid,ui)}catch(e){console.error('Animation rendern:',e);toast(e&&e.message==='no_codec'?'Dieser Browser kann hier keine Videos erstellen. Nimm ein aktuelles Chrome, Edge oder Safari.':'Die Animation konnte nicht gerendert werden: '+(typeof anErrText==='function'?anErrText(e):String(e&&e.message||e))+'.')}
   VE.busy=false;$('#ve-ov').hidden=true;if(!r||!r.blob){if(r&&!r.blob)toast('Abgebrochen.');return}
-  const nMedia=VE.p.media.length;await veImport([new File([r.blob],(r.name||'Animation')+'.mp4',{type:'video/mp4'})],{name:r.name});
+  const nMedia=VE.p.media.length;await veImport([new File([r.blob],(r.name||'Animation')+'.'+(r.ext||'mp4'),{type:r.blob.type||'video/mp4'})],{name:r.name});
   /* Ton ließ sich nicht ins Video schreiben: als eigene Tonspur genau unter die Animation legen */
   if(r.mix&&typeof anWav==='function'){const vm=VE.p.media[nMedia],vc=vm&&[...VE.p.main,...VE.p.over].find(c=>c.asset===vm.asset);const n2=VE.p.media.length;
     await veImport([new File([anWav(r.mix,0,r.mix.duration)],(r.name||'Animation')+' (Ton).wav',{type:'audio/wav'})],{add:false});const am=VE.p.media[n2];
