@@ -206,7 +206,7 @@ function veEl(c){let e=VE.els.get(c.id);if(e&&e._asset===c.asset)return e;if(e){
 function veFadeK(c,t){const lt=t-c._s,L=veL(c);let k=1;if(c.fin>0)k=Math.min(k,clamp(lt/c.fin,0,1));if(c.fout>0)k=Math.min(k,clamp((L-lt)/c.fout,0,1));return k}
 /* Nur Clips in der Nähe des Zeitreglers bekommen ein Video-/Ton-Element (spart Arbeitsspeicher bei vielen Clips) */
 function veNear(c,t){const L=veL(c),pd=typeof veTrPad==='function'?veTrPad(c):[0,0];return t>=c._s-pd[0]-(VE.playing?(VE.lowMem?1:3):.6)&&t<c._s+L+pd[1]+(VE.lowMem?.2:.5)}
-function veSync(){const P=VE.p,live=new Set();veLayout();
+function veSync(){const P=VE.p,live=new Set();let master=null;veLayout();
   for(const c of[...P.main,...P.over,...P.audio]){if(c.type!=='video'&&c.type!=='audio')continue;live.add(c.id);const e=veEl(c);
     /* Element bleibt (auf iPad schon freigeschaltet), aber nur nahe Clips haben eine Quelle geladen */
     if(!veNear(c,VE.t)){if(e._has){e.pause();e._has=false;e.removeAttribute('src');try{e.load()}catch{}}continue}
@@ -215,15 +215,15 @@ function veSync(){const P=VE.p,live=new Set();veLayout();
     /* Am Rand der Datei (Übergang braucht Material davor/danach): Standbild statt immer wieder neu starten */
     const raw=c.in+(VE.t-c._s)*(c.speed||1),still=!!win&&(raw<=0||raw>=veSrcTx(c,1e9)-.02);
     /* Kommender Clip: schon vorher an die Startstelle spulen, damit beim Schnitt/Übergang kein schwarzes Bild kommt */
-    const pre=!on&&!win&&c.type==='video'&&VE.t<c._s?veSrcTx(c,Math.max(VE.t,c._s-(typeof veTrPad==='function'?veTrPad(c)[0]:0))):null;
+    const pre=!on&&!win&&VE.t<c._s?veSrcTx(c,Math.max(VE.t,c._s-(typeof veTrPad==='function'?veTrPad(c)[0]:0))):null;
     e.muted=!!c.mute||(c.vol??1)<=0||!!VE.recMute||still;try{e.volume=clamp(veGainAt(c,c.vol??1,VE.t)*(VE.p.duck&&veIsMusic(c)?veDuckAt(VE.t):1),0,1)}catch{}
-    if(VE.playing&&(on||win)&&!still){const sp=c.speed||1,dr=e.currentTime-st;
-      /* Ton und Bild synchron halten, ohne zu spulen (Spulen = hörbarer Aussetzer): kleine Abweichungen über die Geschwindigkeit ausgleichen (höchstens 5 %),
-         erst ab einer halben Sekunde Versatz neu ansetzen; nach vorn nur bei Videos, die wirklich hinterherhängen */
-      if(e.paused){if(!e.seeking&&Math.abs(dr)>.08)e.currentTime=st;if(Math.abs(e.playbackRate-sp)>.001)e.playbackRate=sp;e.play().catch(()=>{})}
-      else if(!e.seeking){if(Math.abs(dr)>.5){e.currentTime=st+(dr<0&&c.type==='video'?Math.min(.6,e._lag||0)*sp:0);e.playbackRate=sp}
-        else{const want=Math.abs(dr)>.03?sp*(1-clamp(dr*.25,-.05,.05)):sp;if(Math.abs(e.playbackRate-want)>.003)e.playbackRate=want}}}
-    else{if(!e.paused)e.pause();const tg=on||win?st:pre;if(tg!=null&&c.type==='video'&&!e.seeking&&Math.abs(e.currentTime-tg)>.02)try{e.currentTime=tg}catch{}}}
+    if(VE.playing&&(on||win)&&!still){const sp=c.speed||1,dr=e.currentTime-st;if(Math.abs(e.playbackRate-sp)>.001)e.playbackRate=sp;
+      /* Die Zeitleiste folgt dem laufenden Clip (siehe veLoop), daher nur bei echtem Versatz neu ansetzen; nach vorn nur bei hinterherhängenden Videos */
+      if(e.paused){if(!e.seeking&&Math.abs(dr)>.08)e.currentTime=st;e.play().catch(()=>{})}
+      else if(!e.seeking&&Math.abs(dr)>.4&&e!==VE.master)e.currentTime=st+(dr<0&&c.type==='video'?Math.min(.6,e._lag||0)*sp:0);
+      if(on&&!win&&!e.paused&&!e.seeking&&e.readyState>=3&&(!master||(c.type!=='audio'&&master.c.type==='audio')))master={c,e}}
+    else{if(!e.paused)e.pause();const tg=on||win?st:pre;if(tg!=null&&(c.type==='video'||pre!=null)&&!e.seeking&&Math.abs(e.currentTime-tg)>.02)try{e.currentTime=tg}catch{}}}
+  VE.master=master?master.e:null;VE.masterC=master?master.c:null;
   for(const[id,e]of VE.els)if(!live.has(id)){e.pause();e.removeAttribute('src');try{e.load()}catch{}e.remove();VE.els.delete(id)}}
 function vePlay(){VE.stopAt=null;if(VE.playing){vePause();return}const D=veDur();if(D<.05)return;if(VE.t>=D-.02)VE.t=0;VE.playing=true;VE.t0=VE.t;VE.tw=performance.now();
   /* iPad/Safari: Medien müssen einmal direkt aus dem Tippen heraus starten dürfen */
@@ -237,7 +237,9 @@ function veResize(){const st=$('#ve-stage'),cv=$('#ve-cv');if(!st||!cv||!VE.p)re
   cv.style.width=w+'px';cv.style.height=h+'px';const dpr=Math.min(2,window.devicePixelRatio||1),bw=Math.round(Math.min(BW,w*dpr,BW*Math.sqrt(1.7e6/(BW*BH)))),bh=Math.round(bw*BH/BW);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;VE.drawn=false}}
 function veReadyAt(t){const tr=typeof veTrAt==='function'?veTrAt(t):null;for(const c of tr?[tr.A,tr.B]:[VE.p.main.find(x=>veActive(x,t))]){if(!c||c.type!=='video')continue;const e=VE.els.get(c.id);if(!e||e.readyState<2||!e.videoWidth)return false}return true}
 function veLoop(now){if(view!=='video'){VE.running=false;return}requestAnimationFrame(veLoop);if(!VE.p||VE.busy)return;
-  if(VE.playing){const D=veDur();VE.t=VE.t0+(now-VE.tw)/1000;if(VE.stopAt!=null&&VE.t>=VE.stopAt){VE.t=VE.stopAt;VE.stopAt=null;vePause()}else if(VE.t>=D){VE.t=D;vePause()}vePH();veFollow()}
+  if(VE.playing){const D=veDur();VE.t=VE.t0+(now-VE.tw)/1000;
+    /* Takt vom laufenden Clip übernehmen (Ton und Bild bleiben ohne Spulen zusammen) */
+    {const e=VE.master,c=VE.masterC;if(e&&c&&!e.paused&&!e.seeking&&e.readyState>=3){const tm=c._s+(e.currentTime-c.in)/(c.speed||1);if(Math.abs(tm-VE.t)<.35&&tm>=c._s&&tm<c._s+veL(c)){VE.t=tm;VE.t0=tm;VE.tw=now}}}if(VE.stopAt!=null&&VE.t>=VE.stopAt){VE.t=VE.stopAt;VE.stopAt=null;vePause()}else if(VE.t>=D){VE.t=D;vePause()}vePH();veFollow()}
   if(!liveFrame('ve',now,VE.playing,VE.playing?Math.min(60,Math.max(24,VE.p.fps||30)):60))return;
   veSync();const cv=$('#ve-cv');if(!cv)return;
   /* Video an dieser Stelle noch nicht geladen: kurz das letzte Bild stehen lassen statt Schwarz */
