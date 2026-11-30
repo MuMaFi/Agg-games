@@ -217,7 +217,12 @@ function veSync(){const P=VE.p,live=new Set();veLayout();
     /* Kommender Clip: schon vorher an die Startstelle spulen, damit beim Schnitt/Übergang kein schwarzes Bild kommt */
     const pre=!on&&!win&&c.type==='video'&&VE.t<c._s?veSrcTx(c,Math.max(VE.t,c._s-(typeof veTrPad==='function'?veTrPad(c)[0]:0))):null;
     e.muted=!!c.mute||(c.vol??1)<=0||!!VE.recMute||still;try{e.volume=clamp(veGainAt(c,c.vol??1,VE.t)*(VE.p.duck&&veIsMusic(c)?veDuckAt(VE.t):1),0,1)}catch{}
-    if(VE.playing&&(on||win)&&!still){if(Math.abs(e.playbackRate-c.speed)>.001)e.playbackRate=c.speed;const ld=st+Math.min(1.5,e._lag||0)*(c.speed||1);if(e.paused){if(!e.seeking&&Math.abs(e.currentTime-st)>.05)e.currentTime=ld;e.play().catch(()=>{})}else if(!e.seeking&&Math.abs(e.currentTime-st)>.3)e.currentTime=ld}
+    if(VE.playing&&(on||win)&&!still){const sp=c.speed||1,dr=e.currentTime-st;
+      /* Ton und Bild synchron halten, ohne zu spulen (Spulen = hörbarer Aussetzer): kleine Abweichungen über die Geschwindigkeit ausgleichen (höchstens 5 %),
+         erst ab einer halben Sekunde Versatz neu ansetzen; nach vorn nur bei Videos, die wirklich hinterherhängen */
+      if(e.paused){if(!e.seeking&&Math.abs(dr)>.08)e.currentTime=st;if(Math.abs(e.playbackRate-sp)>.001)e.playbackRate=sp;e.play().catch(()=>{})}
+      else if(!e.seeking){if(Math.abs(dr)>.5){e.currentTime=st+(dr<0&&c.type==='video'?Math.min(.6,e._lag||0)*sp:0);e.playbackRate=sp}
+        else{const want=Math.abs(dr)>.03?sp*(1-clamp(dr*.25,-.05,.05)):sp;if(Math.abs(e.playbackRate-want)>.003)e.playbackRate=want}}}
     else{if(!e.paused)e.pause();const tg=on||win?st:pre;if(tg!=null&&c.type==='video'&&!e.seeking&&Math.abs(e.currentTime-tg)>.02)try{e.currentTime=tg}catch{}}}
   for(const[id,e]of VE.els)if(!live.has(id)){e.pause();e.removeAttribute('src');try{e.load()}catch{}e.remove();VE.els.delete(id)}}
 function vePlay(){VE.stopAt=null;if(VE.playing){vePause();return}const D=veDur();if(D<.05)return;if(VE.t>=D-.02)VE.t=0;VE.playing=true;VE.t0=VE.t;VE.tw=performance.now();
