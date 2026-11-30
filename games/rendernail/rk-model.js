@@ -103,10 +103,12 @@ function mdPart(){return MD.m&&MD.m.parts.find(p=>p.id===MD.sel)||null}
 function mdMeshOf(id){const R=MD.R;return R&&R.group&&R.group.children.find(o=>o.userData.part===id)}
 function mdOutline(){const R=MD.R,me=MD.sel&&mdMeshOf(MD.sel);if(!R)return;R.outline.visible=!!me;if(!me)return;const p=mdPart();R.outline.position.copy(me.position);R.outline.rotation.copy(me.rotation);R.outline.scale.set(p.w*me.scale.x+.25,p.h*me.scale.y+.25,p.d*me.scale.z+.25)}
 function mdSelUI(){const R=MD.R;if(!R)return;const me=MD.sel&&mdMeshOf(MD.sel);if(me&&MD.tool==='select'){R.tc.setMode(MD.gizmo==='size'?'scale':MD.gizmo==='rot'?'rotate':'translate');R.tc.space=MD.gizmo==='translate'?'world':'local';
-    R.tc.setTranslationSnap(MD.fine?1:4);R.tc.setRotationSnap(Math.PI/12);R.tc.attach(me)}else R.tc.detach();R.fine.visible=MD.fine;mdOutline();mdRight();liveWake(300)}
+    const sn=mdSnap();R.tc.setTranslationSnap(sn?(MD.fine?1:4):null);R.tc.setRotationSnap(sn?Math.PI/12:null);R.tc.attach(me)}else R.tc.detach();R.fine.visible=MD.fine&&mdSnap();mdOutline();mdRight();liveWake(300)}
 /* Ziehen der Pfeile fertig: Lage, Größe oder Drehung übernehmen */
-function mdGizmoDone(){const p=mdPart(),me=p&&mdMeshOf(p.id);if(!me)return;const r=v=>Math.round(v*100)/100,q=MD.fine?1:4;
-  if(MD.gizmo==='size'){p.w=clamp(Math.round(p.w*me.scale.x/q)*q||q,1,512);p.h=clamp(Math.round(p.h*me.scale.y/q)*q||q,1,512);p.d=clamp(Math.round(p.d*me.scale.z/q)*q||q,1,512)}
+/* Einrasten an/aus (bleibt gespeichert). Aus = frei bewegen; beim Wiedereinschalten bleibt alles, wo es ist */
+function mdSnap(){return store.get('md-snap',true)!==false}
+function mdGizmoDone(){const p=mdPart(),me=p&&mdMeshOf(p.id);if(!me)return;const r=v=>Math.round(v*100)/100,q=mdSnap()?(MD.fine?1:4):0;
+  if(MD.gizmo==='size'){const sz=v=>clamp(q?Math.round(v/q)*q||q:Math.round(v*100)/100,.25,512);p.w=sz(p.w*me.scale.x);p.h=sz(p.h*me.scale.y);p.d=sz(p.d*me.scale.z)}
   else if(MD.gizmo==='rot'){p.rx=r(me.rotation.x*180/Math.PI);p.ry=r(me.rotation.y*180/Math.PI);p.rz=r(me.rotation.z*180/Math.PI)}
   else{p.x=r(me.position.x);p.y=r(me.position.y);p.z=r(me.position.z)}mdCommit();mdScene()}
 function mdTool(t){MD.tool=t;if(t!=='select')MD.R&&MD.R.tc.detach();mdBar();mdSelUI()}
@@ -156,7 +158,8 @@ function mdBlockBtn(k,n){const b=el('button','an-blk');b.type='button';b.title=n
   b.addEventListener('click',()=>{MD.block=k;const p=mdPart();if(p&&MD.tool==='select'){p.k=k;mdCommit();mdScene()}else if(MD.tool!=='build')mdTool('build');document.querySelectorAll('#md-left .an-blk').forEach(x=>x.setAttribute('aria-pressed',x===b))});return b}
 function mdRight(){const P=$('#md-right');if(!P||!MD.m)return;P.innerHTML='';const m=MD.m,p=mdPart(),sec=(t,sub)=>{const s=el('section','an-sec');s.append(el('h4',null,t));if(sub)s.append(el('p','sub',sub));P.append(s);return s};
   const row=(s,fn)=>{const r=el('div','btnrow');fn(r);s.append(r);return r},btn=(r,t,fn,cls='btn sm')=>{const b=el('button',cls,t);b.type='button';b.addEventListener('click',fn);r.append(b);return b};
-  let s=sec('Ansicht');row(s,r=>{btn(r,'Alles zeigen',mdFrame);const f=btn(r,MD.fine?'Raster: Pixel':'Raster: 4 Pixel',()=>{MD.fine=!MD.fine;mdSelUI()});f.title=tr('Wie fein die Pfeile einrasten')});
+  let s=sec('Ansicht');row(s,r=>{btn(r,'Alles zeigen',mdFrame);const sn=btn(r,mdSnap()?'Einrasten: an':'Einrasten: aus',()=>{store.set('md-snap',!mdSnap());toast(mdSnap()?'Einrasten an. Bestehende Blöcke bleiben, wo sie sind.':'Einrasten aus: Blöcke bewegen sich frei.');mdSelUI()});sn.setAttribute('aria-pressed',mdSnap());sn.title=tr('Pfeile rasten beim Ziehen ein');
+    if(mdSnap()){const f=btn(r,MD.fine?'Raster: Pixel':'Raster: 4 Pixel',()=>{MD.fine=!MD.fine;mdSelUI()});f.title=tr('Wie fein die Pfeile einrasten')}});
   if(!p){s=sec('Bauen','Klick auf eine Blockseite setzt daneben einen Block, Rechtsklick (oder „Abbauen“) entfernt ihn. Mit „Auswählen“ verschiebst, streckst und drehst du einzelne Blöcke.');
     s.append(el('p','sub',tr('Teile:')+' '+m.parts.length));return}
   s=sec(mdName(m,p.k));row(s,r=>{btn(r,'Textur bemalen',()=>mdTexEdit(p));btn(r,'Kopie',mdDup);btn(r,'Löschen',mdDel,'btn sm danger')});
