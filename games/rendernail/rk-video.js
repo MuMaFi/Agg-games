@@ -471,8 +471,10 @@ function veBuildProps(P,c){const pct=v=>Math.round(v*100)+' %',vis=veIsVis(c),is
 /* Ton für den Export in Abschnitten von 20 s mischen und gleich kodieren: so liegt nie der ganze Ton im Speicher */
 function veGainAt(c,v,t){const t0=c._s,L=veL(c);let g=v*(typeof veTrGain==='function'?veTrGain(c,t):1);if(c.fin>0&&t<t0+c.fin)g=v*clamp((t-t0)/c.fin,0,1);if(c.fout>0&&t>t0+L-c.fout)g=Math.min(g,v*clamp((t0+L-t)/c.fout,0,1));return g}
 async function veMixEncode(muxer,codec,D,ui){const P=VE.p,sr=48000,WIN=20,clips=[...P.main,...P.over,...P.audio].filter(veHasAudio),C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!clips.length||!C)return false;
-  veLayout();const bufs=new Map();for(const c of clips)if(!bufs.has(c.asset))bufs.set(c.asset,await veAudioBuf(c.asset,sr));
-  let err=null;const ae=new AudioEncoder({output:(ch,m)=>muxer.addAudioChunk(ch,m),error:e=>{err=e}});ae.configure({codec,sampleRate:sr,numberOfChannels:2,bitrate:160000});
+  veLayout();const bufs=new Map(),bad=[];for(const c of clips)if(!bufs.has(c.asset)){let b=null;try{b=await veAudioBuf(c.asset,sr)}catch{}bufs.set(c.asset,b);if(!b)bad.push(c.name)}
+  if(bad.length)VE.audNote='Den Ton von „'+bad.slice(0,2).join('“, „')+'“ konnte ich nicht lesen, er fehlt im Video.';
+  const nat=codec==='native',full=nat?[new Float32Array(Math.ceil(D*sr)),new Float32Array(Math.ceil(D*sr))]:null;let peak=0;
+  let err=null;const ae=nat?null:new AudioEncoder({output:(ch,m)=>muxer.addAudioChunk(ch,m),error:e=>{err=e}});if(ae)ae.configure({codec,sampleRate:sr,numberOfChannels:2,bitrate:160000});
   const N=Math.max(1,Math.ceil(D*sr));let pos=0;
   for(let w0=0;pos<N;w0+=WIN){const w1=Math.min(D,w0+WIN),len=Math.min(N-pos,Math.max(1,Math.round((w1-w0)*sr)));const oc=new C(2,len,sr);
     for(const c of clips){const b=bufs.get(c.asset);if(!b)continue;const t0=c._s,L=veL(c),sp=c.speed||1,S=veAudSpan(c);if(S.a0>=w1||S.a1<=w0)continue;
@@ -482,10 +484,21 @@ async function veMixEncode(muxer,codec,D,ui){const P=VE.p,sr=48000,WIN=20,clips=
       for(const F of[S.fi,S.fo])if(F)for(let t=F[0];t<=F[1]+1e-6;t+=(F[1]-F[0])/12)pts.push(t);const ga=t=>veGainAt(c,v,t)*(dk?veDuckAt(t):1);
       const tp=[...new Set(pts.filter(t=>t>=a&&t<=z))].sort((p,q)=>p-q);g.gain.setValueAtTime(ga(tp[0]),Math.max(0,tp[0]-w0));for(const t of tp.slice(1))g.gain.linearRampToValueAtTime(ga(t),t-w0);
       src.connect(g);g.connect(oc.destination);src.start(Math.max(0,a-w0),off,Math.max(.01,(z-a)*sp))}
-    const r=await oc.startRendering(),Lc=r.getChannelData(0),Rc=r.numberOfChannels>1?r.getChannelData(1):Lc;
+    const r=await oc.startRendering(),Lc=r.getChannelData(0),Rc=r.numberOfChannels>1?r.getChannelData(1):Lc;for(let i=0;i<len;i+=64)peak=Math.max(peak,Math.abs(Lc[i]),Math.abs(Rc[i]));
+    if(nat){full[0].set(Lc,pos);full[1].set(Rc,pos);pos+=len;if(ui)ui.prog(1,'Ton wird eingefügt … '+Math.min(100,Math.round(pos/N*100))+' %');continue}
     for(let i=0;i<len;i+=4096){const n=Math.min(4096,len-i),d=new Float32Array(n*2);d.set(Lc.subarray(i,i+n),0);d.set(Rc.subarray(i,i+n),n);const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round((pos+i)/sr*1e6),data:d});ae.encode(ad);ad.close()}
     pos+=len;while(ae.encodeQueueSize>8&&!err)await new Promise(q=>setTimeout(q,5));if(err)throw err;if(ui)ui.prog(1,'Ton wird eingefügt … '+Math.min(100,Math.round(pos/N*100))+' %')}
-  await ae.flush();ae.close();if(err)throw err;return true}
+  if(nat){if(ui)ui.prog(1,'Ton wird in AAC umgewandelt …');await veNativeAac(muxer,full,sr)}else{await ae.flush();ae.close();if(err)throw err}
+  if(peak<1e-4&&!bad.length)VE.audNote='Hinweis: Der Ton im Video ist stumm. Prüfe die Lautstärke der Clips (Ton-Werkzeug).';return true}
+/* Mac-App: Ton als WAV an macOS geben (afconvert → AAC), die AAC-Blöcke ins MP4 legen */
+async function veNativeAac(muxer,ch,sr){const n=ch[0].length,buf=new ArrayBuffer(44+n*4),v=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+  for(let i=0,o=44;i<n;i++)for(let c=0;c<2;c++,o+=2){const x=Math.max(-1,Math.min(1,ch[c][i]));v.setInt16(o,x<0?x*32768:x*32767,true)}
+  const out=await rnNative.aac(buf);if(!out||!out.byteLength)throw new Error('aac');const a=new Uint8Array(out),SR=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000];let p=0,k=0,cfg=null;
+  while(p+7<=a.length){if(a[p]!==0xFF||(a[p+1]&0xF0)!==0xF0){p++;continue}const prot=a[p+1]&1,sfi=(a[p+2]>>2)&15,chn=((a[p+2]&1)<<2)|(a[p+3]>>6),len=((a[p+3]&3)<<11)|(a[p+4]<<3)|(a[p+5]>>5),hl=prot?7:9;if(len<hl||p+len>a.length)break;
+    const rate=SR[sfi]||sr;if(!cfg){const asc=new Uint8Array([(2<<3)|(sfi>>1),((sfi&1)<<7)|(chn<<3)]);cfg={decoderConfig:{codec:'mp4a.40.2',sampleRate:rate,numberOfChannels:chn||2,description:asc}}}
+    muxer.addAudioChunkRaw(a.slice(p+hl,p+len),'key',Math.round(k*1024/rate*1e6),Math.round(1024/rate*1e6),k?undefined:cfg);k++;p+=len}
+  if(!k)throw new Error('aac')}
 /* Fertiges Video in Blob-Stücken sammeln statt in einem großen Puffer (der Browser kann sie auslagern) */
 function veSink(){const segs=[];
   return{bytes:0,onData(data,pos){this.bytes=Math.max(this.bytes,pos+data.length);VE.sinkBytes=this.bytes;const end=pos+data.length,ov=segs.filter(q=>q.pos<end&&pos<q.pos+q.len);
@@ -502,7 +515,9 @@ async function veExport(n=0){if(VE.busy||!VE.p)return;n=typeof n==='number'?n:0;
   if(!cfg){toast('Dieser Browser kann hier keine Videos erstellen. Nimm ein aktuelles Chrome, Edge oder Safari.');return}
   {const need=cfg.bitrate*D/8+200e6;if(!n&&typeof veMemOk==='function'&&!veMemOk(need,'silent')){if(P.q>0)toastAct('Für diese Qualität reicht der Arbeitsspeicher nicht (Grenze 4 GB).','In '+(P.q===2?'1080p':'720p')+' exportieren',()=>{P.q--;veCommit();veProps();veExport()},9000);else toast('Für dieses lange Video reicht der Arbeitsspeicher nicht (Grenze 4 GB). Exportiere es in kürzeren Teilen.');return}}
   VE.busy=true;rnBusy(true);const ui=veRecUI();if(n)ui.prog(0,'Neuer Versuch mit anderen Einstellungen …');let err=null,acod=null;const els=new Map();
-  try{if([...P.main,...P.over,...P.audio].some(veHasAudio))acod=await anAudCodec();
+  try{const hasAud=[...P.main,...P.over,...P.audio].some(veHasAudio);if(hasAud){acod=await anAudCodec();
+      /* Mac-App ohne Ton-Kodierer im Browser: AAC über das eingebaute macOS-Werkzeug */
+      if((!acod||acod.mux==='opus')&&window.rnNative&&typeof rnNative.aac==='function'&&rnNative.platform==='darwin')acod={native:true,mux:'aac',codec:'native'};VE.audNote=acod?'':'none'}else VE.audNote='';
     if(P.duck){ui.prog(0,'Ton wird angehört …');try{await veDuckPrep()}catch{}}
     ui.prog(0,'Schriften werden geladen …');try{await Promise.race([fontsReady([...P.over,...P.main].filter(c=>c.type==='text').map(c=>c.font)),new Promise(r=>setTimeout(r,8000))])}catch{}
     veLayout();const vids=[...P.main,...P.over].filter(c=>c.type==='video'),sink=veSink();
@@ -520,7 +535,7 @@ async function veExport(n=0){if(VE.busy||!VE.p)return;n=typeof n==='number'?n:0;
       if(i%30===0&&typeof veMemNow==='function'&&veMemNow()>VE_MEM.stop)throw new Error('mem')}
     if(!ui.cancel&&!err){ui.prog(1,'Wird gespeichert …');await Promise.race([enc.flush(),new Promise((_,no)=>setTimeout(()=>no(new Error('flush_timeout')),20000))]);if(err)throw err;if(acod){ui.prog(1,'Ton wird eingefügt …');await veMixEncode(muxer,acod.codec,D,ui)}muxer.finalize()}
     try{enc.close()}catch{}
-    if(!ui.cancel&&!err)veDone(sink.blob('video/mp4'))}catch(e){err=e}
+    if(!ui.cancel&&!err){veDone(sink.blob('video/mp4'));if(VE.audNote==='none')toast('Achtung: Dieser Browser kann keinen Ton kodieren, das Video hat keinen Ton. Nimm die Rendernail-App oder Chrome.');else if(VE.audNote)toast(VE.audNote)}}catch(e){err=e}
   for(const v of els.values()){v.removeAttribute('src');v.remove()}VE.abufs.clear();VE.busy=false;rnBusy(false);
   VE.sinkBytes=0;if(ui.cancel){$('#ve-ov').hidden=true;toast('Export abgebrochen.')}else if(err&&String(err.message)==='mem'){$('#ve-ov').hidden=true;toast('Export gestoppt, damit Rendernail unter 4 GB Arbeitsspeicher bleibt. Wähle eine kleinere Qualität oder ein kürzeres Video.')}else if(err){console.warn('Export: Versuch '+(n+1)+' hat nicht geklappt',err);if(n<VE_TRIES.length-1){setTimeout(()=>veExport(n+1),50);return}$('#ve-ov').hidden=true;toast('Das Video konnte nicht erstellt werden: '+(typeof anErrText==='function'?anErrText(err):String(err&&err.message||err))+'.')}}
 function veDone(blob){const ov=$('#ve-ov'),url=URL.createObjectURL(blob);

@@ -3,5 +3,7 @@ const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('rnNative',{
   app:true,platform:process.platform,
   setBusy(b){ipcRenderer.send('rn-busy',!!b)},
+  /* Ton als WAV → AAC (ADTS) über macOS, wenn der Browser-Teil keinen Ton kodieren kann; sonst null */
+  aac(wav){return ipcRenderer.invoke('rn-aac',wav)},
   onMemory(cb){if(typeof cb==='function')ipcRenderer.on('rn-memory',(e,b)=>{try{cb(b)}catch{}})}
 });

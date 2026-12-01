@@ -63,6 +63,11 @@ app.whenReady().then(()=>{
   ses.setPermissionCheckHandler((wc,perm)=>['media','fullscreen','clipboard-sanitized-write','clipboard-read'].includes(perm));
   ses.on('will-download',(e,item)=>{item.setSaveDialogOptions({title:'Speichern',defaultPath:path.join(app.getPath('downloads'),item.getFilename()),buttonLabel:'Speichern'})});
   /* Export/Untertitel: solange die Seite arbeitet, nicht drosseln; sonst darf macOS im Hintergrund sparen */
+  /* AAC-Ton über das in macOS eingebaute afconvert (der Browser-Teil kann nicht überall AAC kodieren) */
+  ipcMain.handle('rn-aac',async(e,wav)=>{if(process.platform!=='darwin'||!fs.existsSync('/usr/bin/afconvert'))return null;const os=require('os'),{execFile}=require('child_process');
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rn-aac-')),a=path.join(dir,'in.wav'),b=path.join(dir,'out.aac');
+    try{fs.writeFileSync(a,Buffer.from(wav));await new Promise((ok,no)=>execFile('/usr/bin/afconvert',['-f','adts','-d','aac','-b','192000',a,b],{timeout:600000},er=>er?no(er):ok()));return fs.readFileSync(b)}
+    catch{return null}finally{try{fs.rmSync(dir,{recursive:true,force:true})}catch{}}});
   ipcMain.on('rn-busy',(e,b)=>{try{e.sender.setBackgroundThrottling(!b)}catch{}});
   menu();createWindow();watchMemory();
   app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)createWindow()})});
