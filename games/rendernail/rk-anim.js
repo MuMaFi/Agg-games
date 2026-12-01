@@ -789,7 +789,7 @@ async function anEncodeBlob(ui,opt={}){rnBusy(true);try{const tries=[{},{rt:true
 function anErrText(e){const m=String(e&&(e.message||e.name)||e||'').trim().replace(/[.\s]+$/,'');return{no_codec:'Dieser Browser kann hier keine Videos erstellen',busy:'gerade läuft schon eine Aufnahme','3d':'die 3D-Ansicht konnte nicht starten',encoder_stalled:'der Video-Kodierer hängt',encoder_closed:'der Video-Kodierer wurde beendet',flush_timeout:'der Video-Kodierer ist nicht fertig geworden'}[m]||m.slice(0,90)||'unbekannter Fehler'}
 async function anEncodeBlob0(ui,o={}){const[W,H]=anSize(),cfg=await anCodec(W,H,o);if(!cfg)throw new Error('no_codec');
   const out=mk(W,H),x=out.getContext('2d'),fps=AN.data.fps||30,N=Math.max(1,Math.round(AN.data.dur*fps));let err=null;
-  let mix=null,acod=null;if((AN.data.audio||[]).length){ui.prog(0,'Ton wird gemischt …');try{mix=await anMixAudio()}catch{mix=null}if(mix){acod=await anAudCodec();if(!acod){if(o.silentOk){o.mixOut=mix;mix=null}else{const e=new Error('no_audio_codec');e.mix=mix;throw e}}}}
+  let mix=null,acod=null;if((AN.data.audio||[]).length){ui.prog(0,'Ton wird gemischt …');try{mix=await anMixAudio()}catch{mix=null}if(mix){acod=await anAudCodec();if((!acod||acod.mux==='opus')&&window.rnNative&&typeof rnNative.aac==='function'&&rnNative.platform==='darwin')acod={native:true,mux:'aac',codec:'native'};if(!acod){if(o.silentOk){o.mixOut=mix;mix=null}else{const e=new Error('no_audio_codec');e.mix=mix;throw e}}}}
   try{if(typeof fontsReady==='function')await Promise.race([fontsReady((AN.data.ovl||[]).filter(o=>o.kind==='text').map(o=>o.font)),new Promise(r=>setTimeout(r,8000))])}catch{}
   const sink=typeof veSink==='function'?veSink():null;
   const muxer=new Mp4Muxer.Muxer({target:sink?new Mp4Muxer.StreamTarget({onData:(d,p)=>sink.onData(d,p),chunked:true,chunkSize:1<<23}):new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H,frameRate:fps},...(mix?{audio:{codec:acod.mux,sampleRate:mix.sampleRate,numberOfChannels:2}}:{}),fastStart:sink?false:'in-memory'});
@@ -934,7 +934,7 @@ async function anMixAudio(sr=48000){const C=(AN.data.audio||[]).filter(c=>c.at<A
   if(AN.data.fx.fade){m.gain.setValueAtTime(0,0);m.gain.linearRampToValueAtTime(1,.6);m.gain.setValueAtTime(1,Math.max(.6,D-.6));m.gain.linearRampToValueAtTime(0,D)}
   for(const c of C){let buf;try{buf=await anAudBuf(c)}catch{continue}const s=oc.createBufferSource(),g=oc.createGain();s.buffer=buf;g.gain.value=c.vol??1;s.connect(g).connect(m);s.start(c.at,0,Math.min(c.dur,D-c.at))}
   return oc.startRendering()}
-async function anEncodeAudio(muxer,buf,codec){const sr=buf.sampleRate,L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L;let err=null;
+async function anEncodeAudio(muxer,buf,codec){if(codec==='native'&&typeof veNativeAac==='function'){await veNativeAac(muxer,[buf.getChannelData(0),buf.numberOfChannels>1?buf.getChannelData(1):buf.getChannelData(0)],buf.sampleRate);return}const sr=buf.sampleRate,L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L;let err=null;
   const ae=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:e=>{err=e}});ae.configure({codec,sampleRate:sr,numberOfChannels:2,bitrate:160000});
   for(let i=0;i<L.length;i+=4096){const n=Math.min(4096,L.length-i),d=new Float32Array(n*2);d.set(L.subarray(i,i+n),0);d.set(R.subarray(i,i+n),n);
     const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/sr*1e6),data:d});ae.encode(ad);ad.close()}
