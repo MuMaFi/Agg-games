@@ -68,6 +68,11 @@ app.whenReady().then(()=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rn-aac-')),a=path.join(dir,'in.wav'),b=path.join(dir,'out.aac');
     try{fs.writeFileSync(a,Buffer.from(wav));await new Promise((ok,no)=>execFile('/usr/bin/afconvert',['-f','adts','-d','aac','-b','192000',a,b],{timeout:600000},er=>er?no(er):ok()));return fs.readFileSync(b)}
     catch{return null}finally{try{fs.rmSync(dir,{recursive:true,force:true})}catch{}}});
+  /* Ton aus Videos (MP4/MOV) holen, ohne dass die Seite die ganze Datei in den Speicher laden muss */
+  const tmpOf=id=>path.join(require('os').tmpdir(),'rn-src-'+String(id).replace(/[^\w-]/g,''));
+  ipcMain.handle('rn-tmp',(e,id,chunk,last)=>{try{fs.appendFileSync(tmpOf(id),Buffer.from(chunk));return true}catch{return false}});
+  ipcMain.handle('rn-pcm',async(e,id)=>{const a=tmpOf(id),b=a+'.wav';if(process.platform!=='darwin'||!fs.existsSync('/usr/bin/afconvert')){try{fs.rmSync(a,{force:true})}catch{}return null}const{execFile}=require('child_process');
+    try{await new Promise((ok,no)=>execFile('/usr/bin/afconvert',['-f','WAVE','-d','LEI16@48000','-c','2',a,b],{timeout:900000},er=>er?no(er):ok()));return fs.readFileSync(b)}catch{return null}finally{try{fs.rmSync(a,{force:true});fs.rmSync(b,{force:true})}catch{}}});
   ipcMain.on('rn-busy',(e,b)=>{try{e.sender.setBackgroundThrottling(!b)}catch{}});
   menu();createWindow();watchMemory();
   app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)createWindow()})});
