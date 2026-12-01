@@ -58,10 +58,10 @@ async function veAudioDecode(asset,sr){try{const b=await srcBlob({asset});if(!b)
     const dec=ab=>new Promise((ok,no)=>{const r=mkCtx().decodeAudioData(ab,ok,no);if(r&&r.then)r.then(ok,no)});
     /* Mac-App: große Dateien lässt macOS selbst entpacken (nur die Tonspur kommt zurück, die Seite lädt nicht das ganze Video) */
     const nat=async()=>{if(!(window.rnNative&&typeof rnNative.pcm==='function'&&rnNative.platform==='darwin'))return null;const id='a'+uid(),N=16<<20;
-      for(let o=0;o<b.size;o+=N)if(!await rnNative.tmp(id,await b.slice(o,o+N).arrayBuffer(),o+N>=b.size))return null;const w=await rnNative.pcm(id);return w&&w.byteLength>44?dec(w instanceof ArrayBuffer?w:new Uint8Array(w).buffer):null};
+      for(let o=0;o<b.size;o+=N)if(!await rnNative.tmp(id,await b.slice(o,o+N).arrayBuffer(),o+N>=b.size))return null;const w=await rnNative.pcm(id);if(w&&w.err){VE.audErr=w.err;return null}return w&&w.byteLength>44?dec(w instanceof ArrayBuffer?w:new Uint8Array(w).buffer):null};
     if(b.size>40e6){try{const r=await nat();if(r)return r}catch{}}
-    if(b.size>VE_AUDIO_MAX)return null;{const m=veMedia(asset),dur=(m&&m.dur)||b.size/2e5;if(typeof veMemOk==='function'&&!veMemOk(b.size*1.3+dur*(sr||48000)*8,true)){try{return await nat()}catch{return null}}}
-    try{return await dec(await b.arrayBuffer())}catch{try{return await nat()}catch{return null}}}catch{return null}}
+    if(b.size>VE_AUDIO_MAX)return null;{const m=veMedia(asset),dur=(m&&m.dur)||b.size/2e5;if(b.size>300e6&&typeof veMemOk==='function'&&!veMemOk(b.size*1.3+dur*(sr||48000)*8,true)){try{const r=await nat();if(r)return r}catch{}}}
+    try{return await dec(await b.arrayBuffer())}catch(e){VE.audErr=VE.audErr||String(e&&e.message||e).slice(0,120);try{return await nat()}catch{return null}}}catch(e){VE.audErr=VE.audErr||String(e&&e.message||e).slice(0,120);return null}}
 async function veAudioBuf(asset,sr){const k=asset+'@'+(sr||48000);if(VE.abufs.has(k))return VE.abufs.get(k);const p=veAudioDecode(asset,sr||48000);p.then(b=>{p._bytes=b?b.length*b.numberOfChannels*4:0});VE.abufs.set(k,p);return p}
 function veKind(f){const t=f.type||'',n=(f.name||'').toLowerCase();if(t.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv)$/.test(n))return'video';if(t.startsWith('image/')||/\.(png|jpe?g|webp|gif)$/.test(n))return'image';if(t.startsWith('audio/')||/\.(mp3|m4a|wav|aac|ogg|flac|opus|aiff?)$/.test(n))return'audio';return null}
 function veProbe(url,kind){return new Promise(ok=>{if(kind==='image'){const i=new Image();i.onload=()=>ok({w:i.naturalWidth,h:i.naturalHeight,dur:0});i.onerror=()=>ok(null);i.src=url;return}
@@ -478,7 +478,7 @@ function veBuildProps(P,c){const pct=v=>Math.round(v*100)+' %',vis=veIsVis(c),is
 function veGainAt(c,v,t){const t0=c._s,L=veL(c);let g=v*(typeof veTrGain==='function'?veTrGain(c,t):1);if(c.fin>0&&t<t0+c.fin)g=v*clamp((t-t0)/c.fin,0,1);if(c.fout>0&&t>t0+L-c.fout)g=Math.min(g,v*clamp((t0+L-t)/c.fout,0,1));return g}
 async function veMixEncode(muxer,codec,D,ui){const P=VE.p,sr=48000,WIN=20,clips=[...P.main,...P.over,...P.audio].filter(veHasAudio),C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!clips.length||!C)return false;
   veLayout();const bufs=new Map(),bad=[];for(const c of clips)if(!bufs.has(c.asset)){let b=null;try{b=await veAudioBuf(c.asset,sr)}catch{}bufs.set(c.asset,b);if(!b)bad.push(c.name)}
-  if(bad.length)VE.audNote='Den Ton von „'+bad.slice(0,2).join('“, „')+'“ konnte ich nicht lesen, er fehlt im Video.';VE.audInfo=(codec==='native'?'AAC (macOS)':codec.startsWith('mp4a')?'AAC':codec)+' · '+(clips.length-clips.filter(c=>!bufs.get(c.asset)).length)+'/'+clips.length+' '+tr('Clips mit Ton');
+  if(bad.length)VE.audNote='Den Ton von „'+bad.slice(0,2).join('“, „')+'“ konnte ich nicht lesen, er fehlt im Video.'+(VE.audErr?' ('+VE.audErr+')':'');VE.audInfo=(codec==='native'?'AAC (macOS)':codec.startsWith('mp4a')?'AAC':codec)+' · '+(clips.length-clips.filter(c=>!bufs.get(c.asset)).length)+'/'+clips.length+' '+tr('Clips mit Ton');
   const nat=codec==='native',full=nat?[new Float32Array(Math.ceil(D*sr)),new Float32Array(Math.ceil(D*sr))]:null;let peak=0;
   let err=null;const ae=nat?null:new AudioEncoder({output:(ch,m)=>muxer.addAudioChunk(ch,m),error:e=>{err=e}});if(ae)ae.configure({codec,sampleRate:sr,numberOfChannels:2,bitrate:160000});
   const N=Math.max(1,Math.ceil(D*sr));let pos=0;
@@ -496,11 +496,15 @@ async function veMixEncode(muxer,codec,D,ui){const P=VE.p,sr=48000,WIN=20,clips=
     pos+=len;while(ae.encodeQueueSize>8&&!err)await new Promise(q=>setTimeout(q,5));if(err)throw err;if(ui)ui.prog(1,'Ton wird eingefügt … '+Math.min(100,Math.round(pos/N*100))+' %')}
   if(nat){if(ui)ui.prog(1,'Ton wird in AAC umgewandelt …');await veNativeAac(muxer,full,sr)}else{await ae.flush();ae.close();if(err)throw err}
   if(peak<1e-4&&!bad.length)VE.audNote='Hinweis: Der Ton im Video ist stumm. Prüfe die Lautstärke der Clips (Ton-Werkzeug).';return true}
+/* Klappt AAC über macOS hier überhaupt? (kurzer Test mit 0,1 s Stille, Ergebnis gemerkt) */
+async function veAacProbe(){if(VE.aacOk!=null)return VE.aacOk;try{const n=4800,b=new ArrayBuffer(44+n*4),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+    w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,48000,true);v.setUint32(28,192000,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+    const r=await rnNative.aac(b);VE.aacOk=!!(r&&!r.err&&r.byteLength>7);if(r&&r.err)console.warn('AAC über macOS:',r.err)}catch(e){VE.aacOk=false}return VE.aacOk}
 /* Mac-App: Ton als WAV an macOS geben (afconvert → AAC), die AAC-Blöcke ins MP4 legen */
 async function veNativeAac(muxer,ch,sr){const n=ch[0].length,buf=new ArrayBuffer(44+n*4),v=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
   for(let i=0,o=44;i<n;i++)for(let c=0;c<2;c++,o+=2){const x=Math.max(-1,Math.min(1,ch[c][i]));v.setInt16(o,x<0?x*32768:x*32767,true)}
-  const out=await rnNative.aac(buf);if(!out||!out.byteLength)throw new Error('aac');const a=new Uint8Array(out),SR=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000];let p=0,k=0,cfg=null;
+  const out=await rnNative.aac(buf);if(!out||out.err||!out.byteLength)throw new Error(out&&out.err||'AAC über macOS hat nicht geklappt');const a=new Uint8Array(out),SR=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000];let p=0,k=0,cfg=null;
   while(p+7<=a.length){if(a[p]!==0xFF||(a[p+1]&0xF0)!==0xF0){p++;continue}const prot=a[p+1]&1,sfi=(a[p+2]>>2)&15,chn=((a[p+2]&1)<<2)|(a[p+3]>>6),len=((a[p+3]&3)<<11)|(a[p+4]<<3)|(a[p+5]>>5),hl=prot?7:9;if(len<hl||p+len>a.length)break;
     const rate=SR[sfi]||sr;if(!cfg){const asc=new Uint8Array([(2<<3)|(sfi>>1),((sfi&1)<<7)|(chn<<3)]);cfg={decoderConfig:{codec:'mp4a.40.2',sampleRate:rate,numberOfChannels:chn||2,description:asc}}}
     muxer.addAudioChunkRaw(a.slice(p+hl,p+len),'key',Math.round(k*1024/rate*1e6),Math.round(1024/rate*1e6),k?undefined:cfg);k++;p+=len}
@@ -523,7 +527,9 @@ async function veExport(n=0){if(VE.busy||!VE.p)return;n=typeof n==='number'?n:0;
   VE.busy=true;rnBusy(true);const ui=veRecUI();if(n)ui.prog(0,'Neuer Versuch mit anderen Einstellungen …');let err=null,acod=null;const els=new Map();
   try{const hasAud=[...P.main,...P.over,...P.audio].some(veHasAudio);if(hasAud){acod=await anAudCodec();
       /* Mac-App ohne Ton-Kodierer im Browser: AAC über das eingebaute macOS-Werkzeug */
-      if((!acod||acod.mux==='opus')&&window.rnNative&&typeof rnNative.aac==='function'&&rnNative.platform==='darwin')acod={native:true,mux:'aac',codec:'native'};VE.audNote=acod?'':'none'}else VE.audNote='';
+      if((!acod||acod.mux==='opus')&&window.rnNative&&typeof rnNative.aac==='function'&&rnNative.platform==='darwin'&&await veAacProbe())acod={native:true,mux:'aac',codec:'native'};VE.audNote=acod?'':'none'}else VE.audNote='';VE.audErr='';
+      /* Ton jetzt lesen, solange noch keine Videos im Speicher liegen */
+      if(acod){ui.prog(0,'Der Ton wird gelesen …');for(const c of[...P.main,...P.over,...P.audio].filter(veHasAudio))try{await veAudioBuf(c.asset,48000)}catch{}}
     if(P.duck){ui.prog(0,'Ton wird angehört …');try{await veDuckPrep()}catch{}}
     ui.prog(0,'Schriften werden geladen …');try{await Promise.race([fontsReady([...P.over,...P.main].filter(c=>c.type==='text').map(c=>c.font)),new Promise(r=>setTimeout(r,8000))])}catch{}
     VE.audInfo='';veLayout();const vids=[...P.main,...P.over].filter(c=>c.type==='video'),sink=veSink();
