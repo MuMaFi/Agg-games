@@ -54,8 +54,14 @@ async function vePrepMedia(m){if(m.kind==='image'){veImg(m.asset);return}
 function veSeek(v,t){return new Promise(r=>{let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',fin);r()};if(Math.abs(v.currentTime-t)<.0005&&v.readyState>=2)return r();v.addEventListener('seeked',fin);try{v.currentTime=t}catch{fin()}setTimeout(fin,2500)})}
 /* Ton dekodieren: in der gewünschten Abtastrate (weniger Speicher), nur so lange im Speicher wie nötig */
 const VE_AUDIO_MAX=1.8e9;
-async function veAudioDecode(asset,sr){try{const b=await srcBlob({asset});if(!b||b.size>VE_AUDIO_MAX)return null;{const m=veMedia(asset),dur=(m&&m.dur)||b.size/2e5;if(typeof veMemOk==='function'&&!veMemOk(b.size*1.3+dur*(sr||48000)*8,true))return null}const ab=await b.arrayBuffer();const C=window.OfflineAudioContext||window.webkitOfflineAudioContext,ctx=sr&&C?new C(2,1,sr):anACtx();
-  return await new Promise((ok,no)=>{const r=ctx.decodeAudioData(ab,ok,no);if(r&&r.then)r.then(ok,no)})}catch{return null}}
+async function veAudioDecode(asset,sr){try{const b=await srcBlob({asset});if(!b)return null;const C=window.OfflineAudioContext||window.webkitOfflineAudioContext,mkCtx=()=>sr&&C?new C(2,1,sr):anACtx();
+    const dec=ab=>new Promise((ok,no)=>{const r=mkCtx().decodeAudioData(ab,ok,no);if(r&&r.then)r.then(ok,no)});
+    /* Mac-App: große Dateien lässt macOS selbst entpacken (nur die Tonspur kommt zurück, die Seite lädt nicht das ganze Video) */
+    const nat=async()=>{if(!(window.rnNative&&typeof rnNative.pcm==='function'&&rnNative.platform==='darwin'))return null;const id='a'+uid(),N=16<<20;
+      for(let o=0;o<b.size;o+=N)if(!await rnNative.tmp(id,await b.slice(o,o+N).arrayBuffer(),o+N>=b.size))return null;const w=await rnNative.pcm(id);return w&&w.byteLength>44?dec(w instanceof ArrayBuffer?w:new Uint8Array(w).buffer):null};
+    if(b.size>40e6){try{const r=await nat();if(r)return r}catch{}}
+    if(b.size>VE_AUDIO_MAX)return null;{const m=veMedia(asset),dur=(m&&m.dur)||b.size/2e5;if(typeof veMemOk==='function'&&!veMemOk(b.size*1.3+dur*(sr||48000)*8,true)){try{return await nat()}catch{return null}}}
+    try{return await dec(await b.arrayBuffer())}catch{try{return await nat()}catch{return null}}}catch{return null}}
 async function veAudioBuf(asset,sr){const k=asset+'@'+(sr||48000);if(VE.abufs.has(k))return VE.abufs.get(k);const p=veAudioDecode(asset,sr||48000);p.then(b=>{p._bytes=b?b.length*b.numberOfChannels*4:0});VE.abufs.set(k,p);return p}
 function veKind(f){const t=f.type||'',n=(f.name||'').toLowerCase();if(t.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv)$/.test(n))return'video';if(t.startsWith('image/')||/\.(png|jpe?g|webp|gif)$/.test(n))return'image';if(t.startsWith('audio/')||/\.(mp3|m4a|wav|aac|ogg|flac|opus|aiff?)$/.test(n))return'audio';return null}
 function veProbe(url,kind){return new Promise(ok=>{if(kind==='image'){const i=new Image();i.onload=()=>ok({w:i.naturalWidth,h:i.naturalHeight,dur:0});i.onerror=()=>ok(null);i.src=url;return}
@@ -472,7 +478,7 @@ function veBuildProps(P,c){const pct=v=>Math.round(v*100)+' %',vis=veIsVis(c),is
 function veGainAt(c,v,t){const t0=c._s,L=veL(c);let g=v*(typeof veTrGain==='function'?veTrGain(c,t):1);if(c.fin>0&&t<t0+c.fin)g=v*clamp((t-t0)/c.fin,0,1);if(c.fout>0&&t>t0+L-c.fout)g=Math.min(g,v*clamp((t0+L-t)/c.fout,0,1));return g}
 async function veMixEncode(muxer,codec,D,ui){const P=VE.p,sr=48000,WIN=20,clips=[...P.main,...P.over,...P.audio].filter(veHasAudio),C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!clips.length||!C)return false;
   veLayout();const bufs=new Map(),bad=[];for(const c of clips)if(!bufs.has(c.asset)){let b=null;try{b=await veAudioBuf(c.asset,sr)}catch{}bufs.set(c.asset,b);if(!b)bad.push(c.name)}
-  if(bad.length)VE.audNote='Den Ton von „'+bad.slice(0,2).join('“, „')+'“ konnte ich nicht lesen, er fehlt im Video.';
+  if(bad.length)VE.audNote='Den Ton von „'+bad.slice(0,2).join('“, „')+'“ konnte ich nicht lesen, er fehlt im Video.';VE.audInfo=(codec==='native'?'AAC (macOS)':codec.startsWith('mp4a')?'AAC':codec)+' · '+(clips.length-clips.filter(c=>!bufs.get(c.asset)).length)+'/'+clips.length+' '+tr('Clips mit Ton');
   const nat=codec==='native',full=nat?[new Float32Array(Math.ceil(D*sr)),new Float32Array(Math.ceil(D*sr))]:null;let peak=0;
   let err=null;const ae=nat?null:new AudioEncoder({output:(ch,m)=>muxer.addAudioChunk(ch,m),error:e=>{err=e}});if(ae)ae.configure({codec,sampleRate:sr,numberOfChannels:2,bitrate:160000});
   const N=Math.max(1,Math.ceil(D*sr));let pos=0;
@@ -520,7 +526,7 @@ async function veExport(n=0){if(VE.busy||!VE.p)return;n=typeof n==='number'?n:0;
       if((!acod||acod.mux==='opus')&&window.rnNative&&typeof rnNative.aac==='function'&&rnNative.platform==='darwin')acod={native:true,mux:'aac',codec:'native'};VE.audNote=acod?'':'none'}else VE.audNote='';
     if(P.duck){ui.prog(0,'Ton wird angehört …');try{await veDuckPrep()}catch{}}
     ui.prog(0,'Schriften werden geladen …');try{await Promise.race([fontsReady([...P.over,...P.main].filter(c=>c.type==='text').map(c=>c.font)),new Promise(r=>setTimeout(r,8000))])}catch{}
-    veLayout();const vids=[...P.main,...P.over].filter(c=>c.type==='video'),sink=veSink();
+    VE.audInfo='';veLayout();const vids=[...P.main,...P.over].filter(c=>c.type==='video'),sink=veSink();
     const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.StreamTarget({onData:(d,p)=>sink.onData(d,p),chunked:true,chunkSize:1<<23}),video:{codec:'avc',width:W,height:H,frameRate:fps},...(acod?{audio:{codec:acod.mux,sampleRate:48000,numberOfChannels:2}}:{}),fastStart:false});
     const enc=new VideoEncoder({output:(ch,m)=>muxer.addVideoChunk(ch,m),error:e=>{err=e}});enc.configure({...cfg,framerate:fps,latencyMode:VE_TRIES[n].rt?'realtime':'quality'});
     const out=mk(W,H),x=out.getContext('2d'),N=Math.max(1,Math.round(D*fps)),ex={els};
@@ -539,7 +545,7 @@ async function veExport(n=0){if(VE.busy||!VE.p)return;n=typeof n==='number'?n:0;
   for(const v of els.values()){v.removeAttribute('src');v.remove()}VE.abufs.clear();VE.busy=false;rnBusy(false);
   VE.sinkBytes=0;if(ui.cancel){$('#ve-ov').hidden=true;toast('Export abgebrochen.')}else if(err&&String(err.message)==='mem'){$('#ve-ov').hidden=true;toast('Export gestoppt, damit Rendernail unter 4 GB Arbeitsspeicher bleibt. Wähle eine kleinere Qualität oder ein kürzeres Video.')}else if(err){console.warn('Export: Versuch '+(n+1)+' hat nicht geklappt',err);if(n<VE_TRIES.length-1){setTimeout(()=>veExport(n+1),50);return}$('#ve-ov').hidden=true;toast('Das Video konnte nicht erstellt werden: '+(typeof anErrText==='function'?anErrText(err):String(err&&err.message||err))+'.')}}
 function veDone(blob){const ov=$('#ve-ov'),url=URL.createObjectURL(blob);
-  ov.innerHTML='<div class="an-reccard an-done"><b>Fertig!</b><div class="btnrow"><button class="btn primary" type="button" data-s>Video speichern</button><button class="btn" type="button" data-c>Schließen</button></div><video controls playsinline loop muted></video></div>';
+  ov.innerHTML='<div class="an-reccard an-done"><b>Fertig!</b><div class="btnrow"><button class="btn primary" type="button" data-s>Video speichern</button><button class="btn" type="button" data-c>Schließen</button></div><p class="sub ve-audline"></p><video controls playsinline loop muted></video></div>';{const al=ov.querySelector('.ve-audline'),n=VE.audNote&&VE.audNote!=='none'?VE.audNote:VE.audNote==='none'?tr('Achtung: Dieser Browser kann keinen Ton kodieren, das Video hat keinen Ton.'):'';al.textContent=(VE.audInfo?tr('Ton')+': '+VE.audInfo:VE.audNote==='none'?'':tr('Kein Ton im Projekt'))+(n?' — '+n:'');if(n)al.style.color='#ffb86b'}
   const v=ov.querySelector('video'),fit=()=>{const card=ov.querySelector('.an-done');if(!card)return;v.style.maxHeight=Math.max(80,ov.clientHeight-24-(card.offsetHeight-v.offsetHeight))+'px'};requestAnimationFrame(fit);v.addEventListener('loadedmetadata',fit);v.src=url;v.play().catch(()=>{});
   ov.querySelector('[data-s]').addEventListener('click',()=>saveFile((VE.p.name||'video').replace(/[^\w\-äöüÄÖÜß ]+/g,'').trim().replace(/\s+/g,'-')+'.mp4',blob));ov.querySelector('[data-c]').addEventListener('click',()=>{ov.hidden=true;v.pause();URL.revokeObjectURL(url)})}
 /* ---------- Projekte ---------- */
