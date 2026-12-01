@@ -478,8 +478,8 @@ function veBuildProps(P,c){const pct=v=>Math.round(v*100)+' %',vis=veIsVis(c),is
 function veGainAt(c,v,t){const t0=c._s,L=veL(c);let g=v*(typeof veTrGain==='function'?veTrGain(c,t):1);if(c.fin>0&&t<t0+c.fin)g=v*clamp((t-t0)/c.fin,0,1);if(c.fout>0&&t>t0+L-c.fout)g=Math.min(g,v*clamp((t0+L-t)/c.fout,0,1));return g}
 async function veMixEncode(muxer,codec,D,ui){const P=VE.p,sr=48000,WIN=20,clips=[...P.main,...P.over,...P.audio].filter(veHasAudio),C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!clips.length||!C)return false;
   veLayout();const bufs=new Map(),bad=[];for(const c of clips)if(!bufs.has(c.asset)){let b=null;try{b=await veAudioBuf(c.asset,sr)}catch{}bufs.set(c.asset,b);if(!b)bad.push(c.name)}
-  if(bad.length)VE.audNote='Den Ton von „'+bad.slice(0,2).join('“, „')+'“ konnte ich nicht lesen, er fehlt im Video.'+(VE.audErr?' ('+VE.audErr+')':'');VE.audInfo=(codec==='native'?'AAC (macOS)':codec.startsWith('mp4a')?'AAC':codec)+' · '+(clips.length-clips.filter(c=>!bufs.get(c.asset)).length)+'/'+clips.length+' '+tr('Clips mit Ton');
-  const nat=codec==='native',full=nat?[new Float32Array(Math.ceil(D*sr)),new Float32Array(Math.ceil(D*sr))]:null;let peak=0;
+  if(bad.length)VE.audNote='Den Ton von „'+bad.slice(0,2).join('“, „')+'“ konnte ich nicht lesen, er fehlt im Video.'+(VE.audErr?' ('+VE.audErr+')':'');VE.audInfo=(codec==='native'?'AAC (macOS)':codec==='mp3'?'MP3':codec.startsWith('mp4a')?'AAC':codec)+' · '+(clips.length-clips.filter(c=>!bufs.get(c.asset)).length)+'/'+clips.length+' '+tr('Clips mit Ton');
+  const nat=codec==='native'||codec==='mp3',full=nat?[new Float32Array(Math.ceil(D*sr)),new Float32Array(Math.ceil(D*sr))]:null;let peak=0;
   let err=null;const ae=nat?null:new AudioEncoder({output:(ch,m)=>muxer.addAudioChunk(ch,m),error:e=>{err=e}});if(ae)ae.configure({codec,sampleRate:sr,numberOfChannels:2,bitrate:160000});
   const N=Math.max(1,Math.ceil(D*sr));let pos=0;
   for(let w0=0;pos<N;w0+=WIN){const w1=Math.min(D,w0+WIN),len=Math.min(N-pos,Math.max(1,Math.round((w1-w0)*sr)));const oc=new C(2,len,sr);
@@ -494,8 +494,22 @@ async function veMixEncode(muxer,codec,D,ui){const P=VE.p,sr=48000,WIN=20,clips=
     if(nat){full[0].set(Lc,pos);full[1].set(Rc,pos);pos+=len;if(ui)ui.prog(1,'Ton wird eingefügt … '+Math.min(100,Math.round(pos/N*100))+' %');continue}
     for(let i=0;i<len;i+=4096){const n=Math.min(4096,len-i),d=new Float32Array(n*2);d.set(Lc.subarray(i,i+n),0);d.set(Rc.subarray(i,i+n),n);const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round((pos+i)/sr*1e6),data:d});ae.encode(ad);ad.close()}
     pos+=len;while(ae.encodeQueueSize>8&&!err)await new Promise(q=>setTimeout(q,5));if(err)throw err;if(ui)ui.prog(1,'Ton wird eingefügt … '+Math.min(100,Math.round(pos/N*100))+' %')}
-  if(nat){if(ui)ui.prog(1,'Ton wird in AAC umgewandelt …');await veNativeAac(muxer,full,sr)}else{await ae.flush();ae.close();if(err)throw err}
+  if(nat){if(ui)ui.prog(1,codec==='mp3'?'Ton wird als MP3 gespeichert …':'Ton wird in AAC umgewandelt …');if(codec==='mp3')await veMp3(muxer,full,sr);else await veNativeAac(muxer,full,sr)}else{await ae.flush();ae.close();if(err)throw err}
   if(peak<1e-4&&!bad.length)VE.audNote='Hinweis: Der Ton im Video ist stumm. Prüfe die Lautstärke der Clips (Ton-Werkzeug).';return true}
+/* Tonformat fürs Video wählen: AAC (Browser), sonst AAC über macOS, sonst MP3 (eigener Kodierer, spielt überall).
+   Opus nur als allerletzter Ausweg: QuickTime, iPhone und viele Programme spielen Opus im MP4 nicht ab. */
+async function rnPickAudio(){let a=await anAudCodec();if(a&&a.mux==='opus')a=null;
+  if(!a&&window.rnNative&&typeof rnNative.aac==='function'&&rnNative.platform==='darwin'&&await veAacProbe())a={native:true,mux:'aac',codec:'native'};
+  if(!a&&await rnLoadLame())a={mux:'mp3',codec:'mp3'};return a||await anAudCodec()}
+function rnLoadLame(){if(window.lamejs)return Promise.resolve(true);return new Promise(ok=>{const s=document.createElement('script');s.src='lib/lame.min.js';s.onload=()=>ok(!!window.lamejs);s.onerror=()=>ok(false);document.head.append(s)})}
+/* MP3 kodieren (lamejs, 192 kbit/s) und die einzelnen MP3-Rahmen ins MP4 legen */
+async function veMp3(muxer,ch,sr){const L=ch[0],R=ch[1]||ch[0],enc=new lamejs.Mp3Encoder(2,sr,192),B=1152,parts=[],i16=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++){const x=Math.max(-1,Math.min(1,a[i]));o[i]=x<0?x*32768:x*32767}return o};
+  for(let i=0;i<L.length;i+=B*64){const l=i16(L.subarray(i,i+B*64)),r=i16(R.subarray(i,i+B*64));for(let k=0;k<l.length;k+=B){const m=enc.encodeBuffer(l.subarray(k,k+B),r.subarray(k,k+B));if(m.length)parts.push(new Uint8Array(m))}await new Promise(q=>setTimeout(q,0))}
+  {const m=enc.flush();if(m.length)parts.push(new Uint8Array(m))}let n=0;for(const p of parts)n+=p.length;const a=new Uint8Array(n);{let o=0;for(const p of parts){a.set(p,o);o+=p.length}}
+  const BR=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],SR=[44100,48000,32000];let p=0,k=0;
+  while(p+4<=a.length){if(a[p]!==0xFF||(a[p+1]&0xE0)!==0xE0){p++;continue}const br=BR[a[p+2]>>4],rate=SR[(a[p+2]>>2)&3],pad=(a[p+2]>>1)&1;if(!br||!rate){p++;continue}const len=Math.floor(144000*br/rate)+pad;if(p+len>a.length)break;
+    muxer.addAudioChunkRaw(a.slice(p,p+len),'key',Math.round(k*B/rate*1e6),Math.round(B/rate*1e6),k?undefined:{decoderConfig:{codec:'mp3',sampleRate:rate,numberOfChannels:2}});k++;p+=len}
+  if(!k)throw new Error('MP3 hat nicht geklappt')}
 /* Klappt AAC über macOS hier überhaupt? (kurzer Test mit 0,1 s Stille, Ergebnis gemerkt) */
 async function veAacProbe(){if(VE.aacOk!=null)return VE.aacOk;try{const n=4800,b=new ArrayBuffer(44+n*4),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
     w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,48000,true);v.setUint32(28,192000,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
@@ -525,9 +539,7 @@ async function veExport(n=0){if(VE.busy||!VE.p)return;n=typeof n==='number'?n:0;
   if(!cfg){toast('Dieser Browser kann hier keine Videos erstellen. Nimm ein aktuelles Chrome, Edge oder Safari.');return}
   {const need=cfg.bitrate*D/8+200e6;if(!n&&typeof veMemOk==='function'&&!veMemOk(need,'silent')){if(P.q>0)toastAct('Für diese Qualität reicht der Arbeitsspeicher nicht (Grenze 4 GB).','In '+(P.q===2?'1080p':'720p')+' exportieren',()=>{P.q--;veCommit();veProps();veExport()},9000);else toast('Für dieses lange Video reicht der Arbeitsspeicher nicht (Grenze 4 GB). Exportiere es in kürzeren Teilen.');return}}
   VE.busy=true;rnBusy(true);const ui=veRecUI();if(n)ui.prog(0,'Neuer Versuch mit anderen Einstellungen …');let err=null,acod=null;const els=new Map();
-  try{const hasAud=[...P.main,...P.over,...P.audio].some(veHasAudio);if(hasAud){acod=await anAudCodec();
-      /* Mac-App ohne Ton-Kodierer im Browser: AAC über das eingebaute macOS-Werkzeug */
-      if((!acod||acod.mux==='opus')&&window.rnNative&&typeof rnNative.aac==='function'&&rnNative.platform==='darwin'&&await veAacProbe())acod={native:true,mux:'aac',codec:'native'};VE.audNote=acod?'':'none'}else VE.audNote='';VE.audErr='';
+  try{const hasAud=[...P.main,...P.over,...P.audio].some(veHasAudio);if(hasAud){acod=await rnPickAudio();VE.audNote=acod?'':'none'}else VE.audNote='';VE.audErr='';
       /* Ton jetzt lesen, solange noch keine Videos im Speicher liegen */
       if(acod){ui.prog(0,'Der Ton wird gelesen …');for(const c of[...P.main,...P.over,...P.audio].filter(veHasAudio))try{await veAudioBuf(c.asset,48000)}catch{}}
     if(P.duck){ui.prog(0,'Ton wird angehört …');try{await veDuckPrep()}catch{}}

@@ -572,6 +572,8 @@ var Mp4Muxer = (() => {
       // data
     ]);
   };
+  /* Rendernail: MP3 im MP4 (objectType 0x6B), spielt in QuickTime, iPhone, Discord und allen Browsern */
+  var esdsMp3 = (track) => fullBox("esds", 0, 0, [u8(3), u8(21), u16(1), u8(0), u8(4), u8(13), u8(107), u8(21), u24(0), u32(192000), u32(192000), u8(6), u8(1), u8(2)]);
   var dOps = (track) => {
     let preskip = 3840;
     let gain = 0;
@@ -843,10 +845,12 @@ var Mp4Muxer = (() => {
   };
   var AUDIO_CODEC_TO_BOX_NAME = {
     "aac": "mp4a",
+    "mp3": "mp4a",
     "opus": "Opus"
   };
   var AUDIO_CODEC_TO_CONFIGURATION_BOX = {
     "aac": esds,
+    "mp3": esdsMp3,
     "opus": dOps
   };
 
@@ -1208,7 +1212,7 @@ var Mp4Muxer = (() => {
   // src/muxer.ts
   var GLOBAL_TIMESCALE = 1e3;
   var SUPPORTED_VIDEO_CODECS = ["avc", "hevc", "vp9", "av1"];
-  var SUPPORTED_AUDIO_CODECS = ["aac", "opus"];
+  var SUPPORTED_AUDIO_CODECS = ["aac", "opus", "mp3"];
   var TIMESTAMP_OFFSET = 2082844800;
   var FIRST_TIMESTAMP_BEHAVIORS = ["strict", "offset", "cross-track-offset"];
   var _options, _writer, _ftypSize, _mdat, _videoTrack, _audioTrack, _creationTime, _finalizedChunks, _nextFragmentNumber, _videoSampleQueue, _audioSampleQueue, _finalized, _validateOptions, validateOptions_fn, _writeHeader, writeHeader_fn, _computeMoovSizeUpperBound, computeMoovSizeUpperBound_fn, _prepareTracks, prepareTracks_fn, _generateMpeg4AudioSpecificConfig, generateMpeg4AudioSpecificConfig_fn, _createSampleForTrack, createSampleForTrack_fn, _addSampleToTrack, addSampleToTrack_fn, _validateTimestamp, validateTimestamp_fn, _finalizeCurrentChunk, finalizeCurrentChunk_fn, _finalizeFragment, finalizeFragment_fn, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn, _ensureNotFinalized, ensureNotFinalized_fn;
