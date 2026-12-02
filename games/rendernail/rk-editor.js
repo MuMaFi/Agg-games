@@ -577,7 +577,7 @@ function panelAssets(s){
   for(const[k,l]of CATS_A){const b=document.createElement('button');b.type='button';b.textContent=l;b.setAttribute('aria-pressed',ED.cat===k);b.addEventListener('click',()=>{ED.cat=k;ED.q='';ED.showN=90;buildSide()});cats.append(b)}
   const skinBox=document.createElement('div');s.append(skinBox);
   const grid=document.createElement('div');grid.className='agrid';s.append(grid);
-  const fill=()=>{grid.innerHTML='';const q=ED.q.trim().toLowerCase();cats.hidden=!!q;skinBox.innerHTML='';if(ED.cat==='mobs'&&!q&&typeof skinAddBlock==='function')skinBox.append(skinAddBlock());if(ED.cat==='blocks'&&!q&&typeof mdEditorBox==='function')skinBox.append(mdEditorBox());
+  const fill=()=>{grid.innerHTML='';const q=ED.q.trim().toLowerCase();cats.hidden=!!q;skinBox.innerHTML='';if(ED.cat==='mobs'&&!q&&typeof mobUpgradeBox==='function'){const u=mobUpgradeBox();if(u)skinBox.append(u)}if(ED.cat==='mobs'&&!q&&typeof skinAddBlock==='function')skinBox.append(skinAddBlock());if(ED.cat==='blocks'&&!q&&typeof mdEditorBox==='function')skinBox.append(mdEditorBox());
     const usePack=c=>!!PACK&&LIB.some(a=>a.pack&&a.cat===c),ok=a=>!['blocks','items'].includes(a.cat)||!!a.pack===usePack(a.cat);
     const full=(q?LIB.filter(a=>!a.hidden&&ok(a)&&a.name.toLowerCase().includes(q)):LIB.filter(a=>!a.hidden&&a.cat===ED.cat&&ok(a)));const list=full.slice(0,ED.showN);
     if(!list.length){const p=document.createElement('p');p.className='sub';p.style.gridColumn='1/-1';p.textContent=`Nichts gefunden für „${ED.q}“.`;grid.append(p)}
