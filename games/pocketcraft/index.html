@@ -587,6 +587,81 @@ body.superGrafik #vignette{display:block}
   #hotbar{--slot:42px}
 }
 
+/* ── Minecraft-Look, auch ohne Paket ────────────────────────────────
+   Behälter wie beim Vorbild: hellgraues Blatt mit weißer Kante oben links
+   und dunkler unten rechts, schwarz umrandet; eingelassene Fächer;
+   graue Knöpfe mit weißer Schrift. Mit dem Minecraft-Paket treten weiter
+   unten dessen Bilder an die Stelle der Farben. */
+.sheet.beh{background:#c6c6c6; color:#404040; border:3px solid #000; border-radius:6px; box-shadow:inset 3px 3px 0 #fff, inset -3px -3px 0 #555}
+.sheet.beh h2{color:#404040; font-weight:400; font-size:20px}
+.sheet.beh .lbl, #behInfo, .buchLeer{color:#404040; letter-spacing:.04em}
+.sheet.beh .slot, .sheet.beh .rz, .kreativ .slot{background:#8b8b8b; border:2px solid; border-color:#373737 #fff #fff #373737; border-radius:0}
+.sheet.beh .slot.muell, .kreativ .slot.muell{box-shadow:inset 0 0 0 2px #a33}
+.sheet.beh .rz.ok{box-shadow:inset 0 0 0 2px #5fa83a}
+.sheet.beh .rz.bank{box-shadow:inset 0 0 0 2px #b8792a}
+.sheet.beh .pfeil, .sheet.beh .hpfeil{color:#8b8b8b}
+.sheet.beh .flame, .sheet.beh .progbar{background:#8b8b8b}
+/* Knöpfe wie beim Vorbild: Stein-Grau, hell abgesetzt, weiße Schrift mit Schatten */
+.sheet.beh .btn, .sheet.beh .tabs button, .sheet.beh .schalter, .sheet.beh .angebot, .kZu, .kLeiste button{
+  font-family:var(--pix); background:#6f6f6f; color:#fff; text-shadow:2px 2px 0 #3f3f3f; border:2px solid #000; border-radius:0;
+  box-shadow:inset 2px 2px 0 #aaa, inset -2px -2px 0 #555; cursor:pointer}
+.sheet.beh .btn:hover, .sheet.beh .tabs button:hover, .kZu:hover, .kLeiste button:hover{background:#7c86b8; box-shadow:inset 2px 2px 0 #bcc4ec, inset -2px -2px 0 #4a5280}
+.sheet.beh .tabs button[aria-selected=true], .sheet.beh .schalter[aria-pressed=true], .sheet.beh .angebot.kann{background:#5f8a46; box-shadow:inset 2px 2px 0 #9fd07c, inset -2px -2px 0 #34502a}
+@media (hover:hover){
+  .sheet.beh .slot:hover, .sheet.beh .rz:hover, .kreativ .slot:hover, .kItem:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.34)}
+}
+/* Hinweise wie Minecrafts Tooltips: fast schwarz, lila Rand */
+#hint, #kTip{background:rgba(16,0,16,.94); color:#fff; text-shadow:2px 2px 0 #3f3f3f; border:2px solid #25015a;
+  box-shadow:inset 0 0 0 2px #5000a0, 0 0 0 1px rgba(16,0,16,.94); border-radius:2px}
+
+/* ── Kreativ wie auf der Konsole (Legacy Console Edition): Reiter oben,
+   zehn Fächer breit mit Bildlaufleiste, darunter die Schnellleiste ── */
+.kreativ{--s:44px; position:relative; display:flex; flex-direction:column; align-items:flex-start; max-width:100%}
+.kTabs{display:flex; gap:calc(var(--s)*.06); padding-left:calc(var(--s)*.3); position:relative; z-index:2; margin-bottom:-3px; height:calc(var(--s)*1.3); align-items:flex-end}
+.kTab{width:calc(var(--s)*1.15); height:calc(var(--s)*1.1); padding:0; background:#9a9a9a; border:3px solid #000; border-bottom:0; border-radius:6px 6px 0 0;
+  box-shadow:inset 3px 3px 0 #d0d0d0, inset -3px 0 0 #6a6a6a; display:grid; place-items:center; cursor:pointer; touch-action:manipulation}
+.kTab[aria-selected=true]{background:#c6c6c6; height:calc(var(--s)*1.3); box-shadow:inset 3px 3px 0 #fff, inset -3px 0 0 #555}
+.kTab .ic{width:58%; height:58%; background-size:100% 100%; background-repeat:no-repeat; image-rendering:pixelated; pointer-events:none}
+.kPanel{background:#c6c6c6; color:#404040; border:3px solid #000; border-radius:6px; box-shadow:inset 3px 3px 0 #fff, inset -3px -3px 0 #555;
+  padding:calc(var(--s)*.22) calc(var(--s)*.32) calc(var(--s)*.2); position:relative; z-index:1}
+.kKopf{display:flex; align-items:center; height:calc(var(--s)*.78); gap:8px}
+.kKopf h2{font-family:var(--pix); font-weight:400; font-size:calc(var(--s)*.42); margin:0; color:#404040; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kKopf .luecke{flex:1}
+.kZu{width:calc(var(--s)*.66); height:calc(var(--s)*.66); font-size:calc(var(--s)*.34); padding:0; line-height:1}
+.kMitte{display:flex; gap:calc(var(--s)*.14)}
+#kGrid{display:grid; grid-template-columns:repeat(10, var(--s)); grid-auto-rows:var(--s); height:calc(var(--s)*5); overflow-y:auto;
+  overscroll-behavior:contain; scrollbar-width:none; touch-action:pan-y; align-content:start}
+#kGrid::-webkit-scrollbar{display:none}
+.kreativ .rz.kItem, .kLeer{width:var(--s); height:var(--s); min-height:0; aspect-ratio:auto; padding:0; background:#8b8b8b; border:2px solid; border-color:#373737 #fff #fff #373737; border-radius:0}
+.kreativ .rz.kItem .ic{inset:15%}
+.kLeiste{width:calc(var(--s)*.56); display:flex; flex-direction:column; gap:3px}
+.kLeiste button{height:calc(var(--s)*.56); font-size:calc(var(--s)*.26); padding:0; line-height:1}
+.kSpur{flex:1; position:relative; background:#8b8b8b; border:2px solid; border-color:#373737 #fff #fff #373737}
+#kDaumen{position:absolute; left:0; right:0; top:0; height:20px; background:#c6c6c6; border:1px solid #000; box-shadow:inset 2px 2px 0 #fff, inset -2px -2px 0 #555}
+.kLeiste.still #kDaumen{opacity:.45}
+.kUnten{display:flex; align-items:center; gap:calc(var(--s)*.3); margin-top:calc(var(--s)*.3)}
+#kGuertel{gap:0; grid-template-columns:repeat(9, var(--s))}
+.kreativ .slot{width:var(--s); height:var(--s)}
+.lagerTitel{margin:calc(var(--s)*.12) 0 2px; font-size:13px; text-transform:none; letter-spacing:0}
+.kHilfe{margin:calc(var(--s)*.14) 0 0; font-family:var(--pix); font-size:max(11px, calc(var(--s)*.25)); color:#5c5c5c}
+#kTip{position:fixed; left:0; top:0; transform:translate(-50%, -100%); font-family:var(--pix); font-size:15px; padding:4px 8px; white-space:nowrap;
+  opacity:0; transition:opacity .12s; pointer-events:none; z-index:5}
+#kTip.on{opacity:1}
+
+/* ── Herzen, Hunger, Rüstung, Luft: wie beim Vorbild über der Schnellleiste,
+   links die Herzen (darüber die Rüstung), rechts der Hunger (darüber die Luft) */
+#hotbar > #vitals{position:absolute; left:0; right:0; top:auto; bottom:calc(100% + 5px); display:grid; grid-template-columns:auto auto; justify-content:space-between;
+  grid-template-areas:"arm air" "hp food"; gap:3px 0; pointer-events:none; --pip:calc(var(--slot, 52px)*.4); --pipW:var(--pip)}
+#vitals #hp{grid-area:hp} #vitals #food{grid-area:food; flex-direction:row-reverse} #vitals #armor{grid-area:arm} #vitals #airbar{grid-area:air; flex-direction:row-reverse}
+#vitals .bar{gap:0}
+#vitals .pip{width:var(--pip); height:var(--pip)}
+body:not(.mcGui) .pip{filter:none; image-rendering:pixelated}
+body:not(.mcGui) .pip::before, body:not(.mcGui) .pip::after{clip-path:none; background:var(--px-herzLeer) 0 0/var(--pip, 18px) 100% no-repeat}
+body:not(.mcGui) .pip::after{background-image:var(--px-herz)}
+body:not(.mcGui) .pip.food::before{background-image:var(--px-essenLeer)} body:not(.mcGui) .pip.food::after{background-image:var(--px-essen)}
+body:not(.mcGui) .pip.arm::before{background-image:var(--px-ruestLeer)} body:not(.mcGui) .pip.arm::after{background-image:var(--px-ruest)}
+body:not(.mcGui) .pip.air::before{background-image:none} body:not(.mcGui) .pip.air::after{background-image:var(--px-luft)}
+
 /* ── Minecraft-Paket: Leiste, Fächer, Inventar und Herzen mit Minecrafts
    eigenen Bildern (mcwesen.js setzt die --mc-… und body.mcGui) ─────── */
 body.mcGui #hotbar{--slot:60px; --k:calc(var(--slot)/20); gap:0; padding:var(--k); border:0; backdrop-filter:none;
@@ -1002,14 +1077,14 @@ body.mcGui .sheet.beh .tabs button[aria-selected=true], body.mcGui .sheet.beh .s
 <script src="mcpaket.js"></script>
 <script src="skin.js"></script>
 <script src="wetter.js"></script>
-<script src="handwerk.js?v=2026-11-27"></script>
+<script src="handwerk.js?v=2026-12-03"></script>
 <script src="speicher.js"></script>
 <script src="menue.js"></script>
 <script src="netz.js"></script>
 <script src="chat.js"></script>
 <script src="befehle.js"></script>
-<script src="mehr.js?v=2026-11-27"></script>
-<script src="spiel.js?v=2026-11-27"></script>
+<script src="mehr.js?v=2026-12-03"></script>
+<script src="spiel.js?v=2026-12-03"></script>
 
 <script src="../heim.js" data-ziel="../../index.html" data-ecke="ol" data-rand="8"></script>
 </body>

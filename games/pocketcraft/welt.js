@@ -644,6 +644,7 @@ class World{
           if(bd.model === 'braustand'){ this.emitBraustand(opaqueBuf, x, y, z); continue; }
           if(bd.model === 'trichter'){ this.emitTrichter(opaqueBuf, x, y, z, id, bd); continue; }
           if(bd.model === 'komparator'){ this.emitKomparator(opaqueBuf, x, y, z, id); continue; }
+          if(bd.model === 'kessel'){ this.emitKessel(opaqueBuf, waterBuf, x, y, z, id); continue; }
           // gefärbtes Glas, Schleim und Honig scheinen durch: mit dem Wasser gezeichnet, nach ihm gemischt
           const buf = isWasser(id) || bd.durchscheinend ? waterBuf : opaqueBuf;
           this.emitCube(buf, x, y, z, id, bd);
@@ -1066,6 +1067,26 @@ class World{
     const r = id - B.TRICHTER;
     const rohr = r === 0 ? [6, 0, 6, 10, 4, 10] : [[12, 4, 6, 16, 8, 10], [0, 4, 6, 4, 8, 10], [6, 4, 12, 10, 8, 16], [6, 4, 0, 10, 8, 4]][r - 1];
     this.emitBox(buf, x, y, z, bd, rohr);
+  }
+  /* Kessel wie beim Vorbild: vier Wände (innen eigenes Bild), ein Boden auf
+     drei Pixel hohen Füßen, darin Wasser (Stufe 1–3) oder Lava */
+  emitKessel(buf, wasserBuf, x, y, z, id){
+    const S = 'kessel_seite', I = 'kessel_innen', O = 'kessel_oben', U = 'kessel_unten';
+    const f = (px, nx, py, ny, pz, nz) => ({ faces:[px, nx, py, ny, pz, nz] });
+    this.emitBox(buf, x, y, z, f(I, S, O, U, S, S), [0, 3, 0, 2, 16, 16]);
+    this.emitBox(buf, x, y, z, f(S, I, O, U, S, S), [14, 3, 0, 16, 16, 16]);
+    this.emitBox(buf, x, y, z, f(S, S, O, U, I, S), [2, 3, 0, 14, 16, 2], 0b11);
+    this.emitBox(buf, x, y, z, f(S, S, O, U, S, I), [2, 3, 14, 14, 16, 16], 0b11);
+    this.emitBox(buf, x, y, z, f(S, S, I, U, S, S), [2, 3, 2, 14, 4, 14], 0b110011);
+    const fuss = f(S, S, U, U, S, S);
+    for(const [ax, az] of [[0, 0], [12, 0], [0, 12], [12, 12]]){
+      const lx = ax ? 14 : 0, lz = az ? 14 : 0;
+      this.emitBox(buf, x, y, z, fuss, [ax, 0, lz, ax + 4, 3, lz + 2]);
+      this.emitBox(buf, x, y, z, fuss, [lx, 0, az ? 12 : 2, lx + 2, 3, az ? 14 : 4]);
+    }
+    const w = kesselWasser(id);
+    if(w) this.emitBox(wasserBuf, x, y, z, { faces:['water0','water0','water0','water0','water0','water0'] }, [2, 4, 2, 14, 6 + w*3, 14], 63 & ~4);
+    else if(id === KESSEL_LAVA) this.emitBox(buf, x, y, z, { faces:['lava','lava','lava','lava','lava','lava'] }, [2, 4, 2, 14, 15, 14], 63 & ~4);
   }
   /* Komparator: flach wie der Verstärker; hinten zwei Fackeln (leuchten mit
      dem Ausgang), vorn eine (leuchtet beim Subtrahieren) */

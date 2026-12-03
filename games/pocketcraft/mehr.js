@@ -31,11 +31,63 @@ const Mehr = {
     const d = dimVonWelt(w);
     return (d === 'oben' ? this.oben : d === 'nether' ? this.nether : this.ende) === w ? this.inDim(d, fn) : undefined;
   },
-  /** jeden Schritt: gezündetes TNT, Sturmangriff mit dem Speer */
+  /** jeden Schritt: gezündetes TNT, Sturmangriff mit dem Speer, Regen in Kesseln */
   mehrTick(dt){
     const w = this.world;
     if(w.tnts && w.tnts.length) this.tntTick(w, dt);
     this.speerTick(dt);
+    if(!Netz.istGast && (this._kesselT = (this._kesselT || 0) + dt) >= 1){ this._kesselT = 0; this.kesselRegen(w); }
+  },
+
+  /* ── Kessel ─────────────────────────────────────────────────────── */
+  /** Regen füllt Kessel unter freiem Himmel langsam mit Wasser, wie beim Vorbild */
+  kesselRegen(w){
+    if(!w.schaltung || !w.schaltung.kessel.size || dimVonWelt(w) !== 'oben') return;
+    for(const k of w.schaltung.kessel){
+      const [x, y, z] = wOrt(k), id = w.getBlock(x, y, z);
+      if(!isKessel(id)){ if(w.getChunk(x >> 4, z >> 4)) w.schaltung.kessel.delete(k); continue; }
+      if(id === KESSEL_LAVA || kesselWasser(id) >= 3 || Math.random() > 0.03) continue;
+      if(!Wetter.regnetAn(x, y + 1, z) || (w.getLight(x, y + 1, z) & 15) < 15) continue;
+      w.setBlock(x, y, z, B.KESSEL + kesselWasser(id) + 1);
+    }
+  },
+  /** einen Kessel benutzen: Eimer und Flaschen füllen oder leeren. true, wenn etwas geschah */
+  kesselBenutzen(x, y, z, id, s){
+    const w = this.world, p = this.player, wasser = kesselWasser(id);
+    if(!s) return false;
+    const gib = (neu) => {
+      if(p.creative) return;
+      if(s.n > 1){ s.n--; const rest = Inv.add(neu, 1); if(rest) this.dropItem(neu, 1, p.x, p.y + 1, p.z); }
+      else Inv.slots[Inv.sel] = Inv.make(neu, 1);
+    };
+    const fertig = (klang) => { Sfx.play(klang || 'platsch', x + .5, y + .7, z + .5); p.swinging = true; p.swing = 0; HUD.refreshHotbar(); return true; };
+    if(s.id === ITEM.water_bucket && wasser < 3){ w.setBlock(x, y, z, B.KESSEL + 3); gib(ITEM.bucket); return fertig(); }
+    if(s.id === ITEM.lava_bucket && id !== KESSEL_LAVA){ w.setBlock(x, y, z, KESSEL_LAVA); gib(ITEM.bucket); return fertig(); }
+    if(s.id === ITEM.bucket && (wasser === 3 || id === KESSEL_LAVA)){
+      w.setBlock(x, y, z, B.KESSEL); gib(id === KESSEL_LAVA ? ITEM.lava_bucket : ITEM.water_bucket); return fertig();
+    }
+    if(s.id === ITEM.glasflasche && wasser > 0){ w.setBlock(x, y, z, B.KESSEL + wasser - 1); gib(ITEM.wasserflasche); return fertig(); }
+    if(s.id === ITEM.wasserflasche && wasser < 3 && id !== KESSEL_LAVA){ w.setBlock(x, y, z, B.KESSEL + wasser + 1); gib(ITEM.glasflasche); return fertig(); }
+    return false;
+  },
+  /** Glasflasche an einer Wasserquelle füllen */
+  flascheFuellen(){
+    const w = this.world, p = this.player, s = Inv.held(), f = p.forward();
+    if(!s || s.id !== ITEM.glasflasche) return false;
+    const r = w.raycast(p.x, p.eyeY(), p.z, f[0], f[1], f[2], 5, true);
+    if(!r.hit || !isWasser(r.id)) return false;
+    if(!p.creative){ if(s.n > 1){ s.n--; if(Inv.add(ITEM.wasserflasche, 1)) this.dropItem(ITEM.wasserflasche, 1, p.x, p.y + 1, p.z); } else Inv.slots[Inv.sel] = Inv.make(ITEM.wasserflasche, 1); }
+    Sfx.play('platsch', r.x + .5, r.y + .5, r.z + .5);
+    p.swinging = true; p.swing = 0; HUD.refreshHotbar();
+    return true;
+  },
+  /** eine Wasserflasche austrinken: wie beim Vorbild ohne Wirkung, die leere Flasche bleibt */
+  trinken(){
+    const p = this.player, s = Inv.held();
+    if(!s || s.id !== ITEM.wasserflasche) return false;
+    if(!p.creative) Inv.slots[Inv.sel] = Inv.make(ITEM.glasflasche, 1);
+    Sfx.play('eat'); HUD.refreshHotbar();
+    return true;
   },
 
   /* ── Notenblock ─────────────────────────────────────────────────── */
@@ -235,6 +287,19 @@ const Mehr = {
         if(st.id === ITEM.windkugel){ pf.wind = true; pf.dmg = 1; }
         this.pfeile.push(pf); einsWeg();
         Sfx.play(st.id === ITEM.arrow ? 'bogen' : 'werfen', x + .5, y + .5, z + .5);
+        return fertig();
+      }
+      // ein Kessel davor: Eimer hinein- oder herausgießen
+      if(isKessel(vor) && (st.id === ITEM.water_bucket || st.id === ITEM.lava_bucket || st.id === ITEM.bucket)){
+        const wa = kesselWasser(vor);
+        if(st.id === ITEM.water_bucket && wa < 3){ w.setBlock(fx, fy, fz, B.KESSEL + 3); t[i] = Inv.make(ITEM.bucket, 1); }
+        else if(st.id === ITEM.lava_bucket && vor !== KESSEL_LAVA){ w.setBlock(fx, fy, fz, KESSEL_LAVA); t[i] = Inv.make(ITEM.bucket, 1); }
+        else if(st.id === ITEM.bucket && (wa === 3 || vor === KESSEL_LAVA)){
+          const neu = Inv.make(vor === KESSEL_LAVA ? ITEM.lava_bucket : ITEM.water_bucket, 1);
+          w.setBlock(fx, fy, fz, B.KESSEL); einsWeg();
+          if(this.behaelterBei(x, y, z).legen(neu)) this.dropItem(neu.id, 1, ax, ay, az);
+        } else { Sfx.play('rs_aus', x + .5, y + .5, z + .5); return fertig(); }
+        Sfx.play('platsch', fx + .5, fy + .5, fz + .5);
         return fertig();
       }
       if((st.id === ITEM.water_bucket || st.id === ITEM.lava_bucket) && frei){
