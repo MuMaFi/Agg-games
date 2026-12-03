@@ -285,6 +285,9 @@ function initRecipesMehr(){
   formlos('redstone', B.FALLENTRUHE, 1, [B.CHEST, RS]);
   // Kampf: Windkugeln aus der Windrute, der Streitkolben aus Kern und Rute, Speere und Wurfscheiben
   formlos('kampf', ITEM.windkugel, 4, [ITEM.windrute]);
+  // Kessel und Glasflaschen
+  geformt('bauen', B.KESSEL, 1, ['I I','I I','III'], {I:ITEM.iron});
+  geformt('stoffe', ITEM.glasflasche, 3, ['G G',' G '], {G:B.GLASS});
   geformt('kampf', ITEM.streitkolben, 1, ['K','R'], {K:ITEM.schwerer_kern, R:ITEM.windrute});
   for(const [m, mat] of [['wood',P],['stone',B.COBBLE],['iron',ITEM.iron],['gold',ITEM.gold],['diamond',ITEM.diamond]])
     geformt('kampf', ITEM[m + '_speer'], 1, ['  M',' | ','|  '], {M:mat, '|':S});
@@ -431,13 +434,43 @@ function beschreibung(s){
   return t.join(' · ');
 }
 
+/* ── Pixel-Symbole für Herzen, Hunger, Rüstung und Luft ──────────────
+   9 × 9 Pixel wie beim Vorbild, als SVG in CSS-Variablen (--px-…). Mit dem
+   Minecraft-Paket zeigen die Anzeigen dessen eigene Bilder (--mc-…). */
+const PIXEL_FARBEN = { k:'#000', r:'#e01818', d:'#9c0c0c', w:'#ffb0b0', e:'#3a1212', m:'#b86a30', n:'#7c4218', h:'#e0a060',
+  b:'#e8e2d0', g:'#3c3c3c', a:'#dcdfe6', s:'#8f939c', c:'#7ac8ff', o:'#ffffff', u:'#3a7ac0' };
+const PIXEL_BILDER = {
+  herz:      ['.kkk.kkk.', 'kwrrkrrrk', 'kwrrrrrrk', 'krrrrrrdk', '.krrrrdk.', '..krrdk..', '...krk...', '....k....'],
+  herzLeer:  ['.kkk.kkk.', 'keeekeeek', 'keeeeeeek', 'keeeeeeek', '.keeeeek.', '..keeek..', '...kek...', '....k....'],
+  essen:     ['....kkk..', '...khmmk.', '..khmmmnk', '..kmmmmnk', '..kmmmnk.', '.kbkkkk..', 'kbbk.....', 'kbk......', '.k.......'],
+  essenLeer: ['....kkk..', '...kgggk.', '..kgggggk', '..kgggggk', '..kggggk.', '.kgkkkk..', 'kggk.....', 'kgk......', '.k.......'],
+  ruest:     ['kkk...kkk', 'kaakkkask', 'kaaaaaask', '.kaaaask.', '.kaaaask.', '.kaaaask.', '.kaassk..', '.kkkkkkk.'],
+  ruestLeer: ['kkk...kkk', 'kggkkkggk', 'kggggggk.', '.kggggk..', '.kggggk..', '.kggggk..', '.kggggk..', '.kkkkkkk.'],
+  luft:      ['..kkkkk..', '.kcccccu.', 'kcoccccuk', 'kcoccccuk', 'kccccccuk', 'kcccccuuk', '.kccuuuk.', '..kkkkk..'],
+};
+function pixelSymbole(){
+  if(pixelSymbole.fertig) return;
+  pixelSymbole.fertig = true;
+  const root = document.documentElement.style;
+  for(const [name, zeilen] of Object.entries(PIXEL_BILDER)){
+    let r = '';
+    zeilen.forEach((z, y) => [...z].forEach((c, x) => { if(PIXEL_FARBEN[c]) r += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + PIXEL_FARBEN[c] + '"/>'; }));
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" shape-rendering="crispEdges">' + r + '</svg>';
+    root.setProperty('--px-' + name, 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+  }
+}
+
 /* ── HUD ───────────────────────────────────────────────────────────── */
 const HUD = {
   lastHot: '',
   build(){
-    const hb = $('#hotbar'); hb.innerHTML = '';
+    const hb = $('#hotbar'), vitals = this._vitals || (this._vitals = $('#vitals'));
+    hb.innerHTML = '';
     for(let i=0;i<9;i++){ const s = el('div', 'slot'); s.dataset.i = i; hb.appendChild(s); }
     { const m = el('div', 'slot mehr'); m.textContent = '…'; m.setAttribute('aria-label', 'Inventar'); hb.appendChild(m); }
+    // Herzen und Hunger sitzen wie beim Vorbild über der Schnellleiste
+    hb.appendChild(vitals);
+    pixelSymbole();
     for(const [id, cls, n] of [['#hp','',10], ['#food','food',10], ['#airbar','air',10], ['#armor','arm',10]]){
       const c = $(id); c.innerHTML = '';
       for(let i=0;i<n;i++){ const p = el('i', 'pip' + (cls ? ' ' + cls : '')); c.appendChild(p); }
@@ -555,7 +588,7 @@ const Screens = {
   /** Name des offenen Behälters: Truhe, Spender, Werfer, Trichter … */
   behaelterName(){
     const [x, y, z] = String(this.truheKey).split(',').map(Number), id = Game.world.getBlock(x, y, z);
-    return id === B.CHEST || !blocks[id] ? TITEL.truhe : blocks[id].name;
+    return id === B.CHEST || !behaelterGroesse(id) ? TITEL.truhe : blocks[id].name;
   },
   hide(){
     if(this.open === 'beh'){
@@ -587,6 +620,20 @@ const Screens = {
     const root = $('#beh');
     if(!root.firstChild){
       root.innerHTML =
+        // Kreativ: eigener Bildschirm wie bei den Konsolen-Ausgaben (Legacy Console Edition)
+        '<div class="kreativ" id="kreativ" style="display:none">' +
+          '<div class="kTabs" id="kTabs" role="tablist"></div>' +
+          '<div class="kPanel">' +
+            '<div class="kKopf"><h2 id="kTitel"></h2><span class="luecke"></span>' +
+            '<button class="kZu" id="kZu" aria-label="Schließen">✕</button></div>' +
+            '<div class="kMitte"><div id="kGrid"></div>' +
+              '<div class="kLeiste"><button id="kHoch" aria-label="Nach oben">▲</button><div class="kSpur" id="kSpur"><i id="kDaumen"></i></div>' +
+              '<button id="kRunter" aria-label="Nach unten">▼</button></div></div>' +
+            '<div class="kUnten"><div class="reihe9" id="kGuertel"></div><div id="kMuell"></div></div>' +
+            '<p class="kHilfe">Antippen: in die Hand · lang drücken: gleich in die Schnellleiste</p>' +
+          '</div>' +
+          '<div id="kTip" role="tooltip"></div>' +
+        '</div>' +
         '<div class="sheet beh" id="behSheet">' +
           '<div class="behKopf"><h2 id="behTitel"></h2><span class="luecke"></span>' +
           '<button class="btn ghost" id="behZu" aria-label="Schließen">Schließen</button></div>' +
@@ -599,6 +646,7 @@ const Screens = {
             '</section>' +
             '<section class="lager">' +
               '<div id="behOben"></div>' +
+              '<p class="lbl lagerTitel" id="lagerTitel">Inventar</p>' +
               '<div class="reihe9" id="behHaupt"></div>' +
               '<div class="reihe9 guertel" id="behGuertel"></div>' +
               '<p id="behInfo"></p>' +
@@ -621,9 +669,34 @@ const Screens = {
         if(performance.now() - this._offenSeit < 450){ e.stopPropagation(); e.preventDefault(); }
       }, true);
       Geste.init(root);
+      // Kreativ: Reiter, Bildlauf, Schließen
+      const kTabs = $('#kTabs');
+      for(const g of KREATIV_GRUPPEN){
+        const b = el('button', 'kTab'); b.dataset.g = g.key; b.setAttribute('role', 'tab'); b.title = g.name;
+        const ic = el('i', 'ic'); b.appendChild(ic); b._icon = g.icon;
+        b.addEventListener('click', () => { this.kGruppe = g.key; $('#kGrid').scrollTop = 0; this.renderKreativ(true); });
+        kTabs.appendChild(b);
+      }
+      $('#kZu').addEventListener('click', () => this.hide());
+      const reihe = () => $('#kGrid').firstElementChild ? $('#kGrid').firstElementChild.offsetHeight + 2 : 40;
+      $('#kHoch').addEventListener('click', () => { $('#kGrid').scrollBy({ top: -reihe()*2, behavior:'smooth' }); });
+      $('#kRunter').addEventListener('click', () => { $('#kGrid').scrollBy({ top: reihe()*2, behavior:'smooth' }); });
+      $('#kGrid').addEventListener('scroll', () => this.kDaumen(), { passive:true });
     }
-    // Slots für diesen Modus neu anlegen
+    // Kreativ: statt Inventar und Rezeptbuch der Katalog in Reitern, darunter die Schnellleiste
+    this.kreativ = !!(Game.player && Game.player.creative && this.modus === 'inv');
+    $('#kreativ').style.display = this.kreativ ? '' : 'none';
+    $('#behSheet').style.display = this.kreativ ? 'none' : '';
     this.slots = [];
+    if(this.kreativ){
+      const g = $('#kGuertel'); g.innerHTML = '';
+      for(let i=0; i<9; i++) g.appendChild(this.mk(this.invRef(i, 'guertel')));
+      const m = $('#kMuell'); m.innerHTML = '';
+      m.appendChild(this.mk({ gruppe:'muell', art:'muell', get:() => null, set:() => {}, passt:() => true, leer:'crack7' }, 'muell'));
+      for(const b of $('#kTabs').children) if(b._icon && !b._gemalt){ b.firstChild.style.backgroundImage = 'url(' + iconFor(b._icon()) + ')'; b._gemalt = true; }
+      this._kSig = '';
+      return;
+    }
     const oben = $('#behOben'); oben.innerHTML = ''; oben.className = 'oben-' + this.modus;
     const haupt = $('#behHaupt'); haupt.innerHTML = '';
     const guertel = $('#behGuertel'); guertel.innerHTML = '';
@@ -684,6 +757,8 @@ const Screens = {
       oben.appendChild(liste);
     }
     $('#behBuch').classList.toggle('aus', this.modus === 'truhe' || this.modus === 'ofen' || this.modus === 'handel');
+    // wie beim Vorbild steht über den eigenen Fächern »Inventar«, wenn oben ein Behälter ist
+    $('#lagerTitel').style.display = this.modus === 'inv' || this.modus === 'werkbank' ? 'none' : '';
     this._buchSig = '';
   },
   /** ein Gegenstand mit Anzahl, wie im Fach */
@@ -720,6 +795,13 @@ const Screens = {
   masse(){
     if(this.open !== 'beh') return;
     const W = window.innerWidth, H = window.innerHeight;
+    if(this.kreativ){
+      // zehn Fächer und die Leiste in der Breite; Reiter, Kopf, fünf Reihen, Schnellleiste und Hilfe in der Höhe
+      const s = clamp(Math.floor(Math.min((Math.min(W, 1100) - 40)/11.9, (H - 30)/9.6)), 26, 64);
+      $('#kreativ').style.setProperty('--s', s + 'px');
+      requestAnimationFrame(() => this.kDaumen());
+      return;
+    }
     const breit = W >= 600 && W > H*1.15;
     const buch = !$('#behBuch').classList.contains('aus');
     const reihen = { inv:6, werkbank:7, truhe:7, ofen:6.4, handel: 4.4 + (this.angebote ? this.angebote.length : 5)*0.9 }[this.modus] || 6;
@@ -963,7 +1045,50 @@ const Screens = {
     this.drag(Inv.cursor);
     HUD.refreshHotbar();
   },
+  /* — Kreativ wie auf der Konsole: acht Reiter, zehn Fächer breit, darunter die Schnellleiste — */
+  kGruppe: 'bau',
+  renderKreativ(neu){
+    const g = KREATIV_GRUPPEN.find(x => x.key === this.kGruppe) || KREATIV_GRUPPEN[0];
+    for(const b of $('#kTabs').children) b.setAttribute('aria-selected', b.dataset.g === g.key);
+    if(!neu && this._kSig === g.key) return;
+    this._kSig = g.key;
+    $('#kTitel').textContent = g.name;
+    const grid = $('#kGrid');
+    grid.innerHTML = '';
+    for(const id of kreativListe(g.key)){
+      let url = '';
+      try{ url = iconFor(id); }catch(_){}
+      const b = el('button', 'rz kItem'); b._katalog = id;
+      const ic = el('i', 'ic'); if(url) ic.style.backgroundImage = 'url(' + url + ')'; b.appendChild(ic);
+      b.setAttribute('aria-label', nameOf(id));
+      grid.appendChild(b);
+    }
+    // die letzte Reihe auffüllen, damit das Raster wie auf der Konsole ganz aus Fächern besteht
+    const n = grid.children.length, ziel = Math.max(50, Math.ceil(n/10)*10);
+    for(let i = n; i < ziel; i++) grid.appendChild(el('div', 'kLeer'));
+    this.kDaumen();
+  },
+  /** der Schieber der Bildlaufleiste: so groß wie der sichtbare Teil, dort, wo man gerade ist */
+  kDaumen(){
+    const grid = $('#kGrid'), spur = $('#kSpur'), d = $('#kDaumen');
+    if(!grid || !spur) return;
+    const h = grid.scrollHeight, v = grid.clientHeight, frei = h - v;
+    const anteil = h ? Math.min(1, v/h) : 1, sh = spur.clientHeight;
+    d.style.height = Math.max(14, sh*anteil) + 'px';
+    d.style.top = (frei > 0 ? (grid.scrollTop/frei)*(sh - Math.max(14, sh*anteil)) : 0) + 'px';
+    d.parentElement.parentElement.classList.toggle('still', frei <= 0);
+  },
+  /** Name als Tooltip über einem Fach, wie in Minecraft */
+  kTip(b){
+    const t = $('#kTip'); if(!t || !b || b._katalog === undefined) return;
+    t.textContent = nameOf(b._katalog);
+    const r = b.getBoundingClientRect();
+    t.style.left = Math.round(r.left + r.width/2) + 'px'; t.style.top = Math.round(r.top - 6) + 'px';
+    t.classList.add('on');
+    clearTimeout(this._tipT); this._tipT = setTimeout(() => t.classList.remove('on'), 1400);
+  },
   renderBuch(neu){
+    if(this.kreativ) return this.renderKreativ(neu);
     const buch = $('#behBuch');
     if(buch.classList.contains('aus')){ $('#behZahl').textContent = ''; return; }
     const kreativ = Game.player.creative;
@@ -1047,6 +1172,53 @@ const Screens = {
   }
 };
 
+/* Die Reiter des Kreativ-Menüs wie bei den Konsolen-Ausgaben; icon: Symbol des Reiters */
+const KREATIV_GRUPPEN = [
+  { key:'bau',      name:'Bausteine',              icon:() => B.STONEBRICK },
+  { key:'deko',     name:'Dekoration',             icon:() => B.ROSE },
+  { key:'redstone', name:'Redstone & Transport',   icon:() => ITEM.redstone },
+  { key:'material', name:'Materialien',            icon:() => ITEM.gold },
+  { key:'essen',    name:'Essen',                  icon:() => ITEM.apple },
+  { key:'werkzeug', name:'Werkzeuge, Waffen & Rüstung', icon:() => ITEM.iron_sword },
+  { key:'brauen',   name:'Brauen',                 icon:() => ITEM.wasserflasche || B.BRAUSTAND },
+  { key:'sonst',    name:'Verschiedenes',          icon:() => ITEM.lava_bucket },
+];
+/** in welchen Reiter gehört etwas? */
+function kreativGruppe(id){
+  if(!isBlockId(id)){
+    const it = items[id], k = it.key;
+    if(it.food) return 'essen';
+    if(it.armor || ['pickaxe','axe','shovel','sword','hoe','bow','shears','speer','scheibe','streitkolben'].includes(it.tool)
+       || ['arrow','feuerzeug','windkugel','bucket'].includes(k)) return 'werkzeug';
+    if(['lohenrute','lohenstaub','glasflasche','wasserflasche'].includes(k)) return 'brauen';
+    if(k === 'redstone') return 'redstone';
+    if(['platte','egg','enderperle','enderauge','water_bucket','lava_bucket','milk_bucket'].includes(k)) return 'sonst';
+    return 'material';
+  }
+  const b = blocks[id];
+  if(id === B.BRAUSTAND || (typeof isKessel === 'function' && isKessel(id))) return 'brauen';
+  if(b.rs || isDoor(id) || isKolben(id) || isFalltuer(id) || id === B.TNT || id === B.SCHLEIMBLOCK || id === B.HONIGBLOCK) return 'redstone';
+  if(id === B.SPAWNER || id === B.DRACHENEI || id === B.ENDRAHMEN) return 'sonst';
+  if(b.model === 'cross' || b.model === 'torch' || isBett(id) || isLadder(id) || isGlasF(id) || isGeschnitzt(id)
+     || [B.LEAVES, B.FICHTENNADELN, B.SCHNEEDECKE, B.CHEST, B.TABLE, B.FURNACE, B.JUKEBOX, B.KUERBIS, B.PILZLICHT].includes(id)) return 'deko';
+  return 'bau';
+}
+/** Reihenfolge im Reiter: wie beim Vorbild Verwandtes beisammen, die Farben nach Farbe */
+function kreativRang(id){
+  if(isWool(id)) return 10000 + FARBEN.findIndex(f => f.wolle === id);
+  if(isBeton(id)) return 10100 + id - B.BETON;
+  if(id === B.KERAMIK) return 10199;
+  if(isKeramik(id)) return 10200 + id - B.KERAMIK_F;
+  if(isGlasF(id)) return 10300 + id - B.GLAS_F;
+  if(!isBlockId(id) && items[id].key.startsWith('farbe_')) return 20000 + FARBEN.findIndex(f => 'farbe_' + f.key === items[id].key);
+  return id;
+}
+const _kreativListen = {};
+function kreativListe(g){
+  if(!_kreativListen[g]) _kreativListen[g] = katalog().filter(id => kreativGruppe(id) === g).sort((a, b) => kreativRang(a) - kreativRang(b));
+  return _kreativListen[g];
+}
+
 /** Kreativ-Katalog: alles, was man in der Hand halten kann */
 let _katalog = null;
 function katalog(){
@@ -1078,7 +1250,7 @@ const Geste = {
       if(s && s._ref){ const st = s._ref.get(); if(st) Screens.info(beschreibung(st)); }
       const b = e.target.closest && e.target.closest('.rz');
       if(b && b._rezept) Screens.info(nameOf(b._rezept.out) + ' — ' + zutatenText(b._rezept) + (b.classList.contains('bank') ? ' · braucht eine Werkbank' : ''));
-      if(b && b._katalog !== undefined) Screens.info(nameOf(b._katalog));
+      if(b && b._katalog !== undefined){ Screens.info(nameOf(b._katalog)); if(Screens.kreativ) Screens.kTip(b); }
     });
   },
   zeigeHand(e){
@@ -1102,7 +1274,8 @@ const Geste = {
     const t = e.target;
     this.zeigeHand(e);
     // Hintergrund: Hand wegwerfen oder schließen
-    if(t.id === 'beh'){ e.preventDefault(); if(Inv.cursor){ Screens.werfen(); Screens.render(); } else Screens.hide(); return; }
+    if(t.id === 'beh' || t.id === 'kreativ'){ e.preventDefault(); if(Inv.cursor){ Screens.werfen(); Screens.render(); } else Screens.hide(); return; }
+    if(t.closest && t.closest('.kItem')) Screens.kTip(t.closest('.kItem'));
     const rz = t.closest && t.closest('.rz');
     if(rz){ this.g = { rz, t0: e.timeStamp, timer: setTimeout(() => this.halten(), LANG_MS), erledigt:false }; return; }
     const s = t.closest && t.closest('.slot');
@@ -1173,6 +1346,8 @@ const Geste = {
   rezept(b, alle){
     if(b._katalog !== undefined){
       const id = b._katalog, c = Inv.cursor;
+      // lang gedrückt: gleich ein voller Stapel ins gewählte Fach der Schnellleiste
+      if(alle && Screens.kreativ){ Inv.slots[Inv.sel] = Inv.make(id, stackOf(id)); Inv.bekannt.add(id); Sfx.play('pickup'); Screens.info(nameOf(id)); return; }
       if(c && c.id === id) c.n = stackOf(id); else Inv.cursor = Inv.make(id, stackOf(id));
       Screens.info(nameOf(id));
       return;

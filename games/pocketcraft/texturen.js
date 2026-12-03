@@ -2458,6 +2458,41 @@ function buildTexturenMehr(){
       L.glanz = [[9,9],[10,8],[9,10]];
     });
   }
+  /* — Kessel: dunkles Gusseisen; oben nur der Rand (die Mitte ist offen), innen dunkler — */
+  const guss = pal('#222226','#2e2e33','#3a3a40','#47474e','#56565e');
+  const gussFlaeche = (p, s, hell0) => { for(let y = 0; y < TS; y++) for(let x = 0; x < TS; x++)
+    p.quant(x, y, hell0 + (fbm(x, y, 4, 4, s, 2) - .5)*.35 + (vnoise(x, y, 16, 16, s + 1) - .5)*.12, guss, .5); };
+  addTex('kessel_seite', p => {
+    gussFlaeche(p, 651, .55);
+    for(let x = 0; x < TS; x++){ p.put(x, 0, guss[4]); p.put(x, 1, guss[3]); p.put(x, 6, guss[0]); p.put(x, 7, guss[3]); }
+    for(const x of [5, 26]) for(let y = 8; y < 32; y++){ p.put(x, y, guss[0]); p.put(x + 1, y, guss[3]); }
+    for(let y = 26; y < TS; y++) for(let x = 8; x < 24; x++) p.put(x, y, [0, 0, 0], 0);      // zwischen den Füßen offen
+  });
+  addTex('kessel_oben', p => {
+    for(let y = 0; y < TS; y++) for(let x = 0; x < TS; x++){
+      const r = Math.min(x, y, TS - 1 - x, TS - 1 - y);
+      if(r >= 4){ p.put(x, y, [0, 0, 0], 0); continue; }
+      p.quant(x, y, r === 0 ? .9 : r === 3 ? .15 : .55 + (h2(x, y, 652) - .5)*.2, guss, .4);
+    }
+  });
+  addTex('kessel_innen', p => gussFlaeche(p, 653, .25));
+  addTex('kessel_unten', p => { gussFlaeche(p, 654, .4); for(let y = 0; y < TS; y++) for(let x = 0; x < TS; x++) if(x > 7 && x < 24 || y > 7 && y < 24){ if(!(x > 3 && x < 28 && y > 3 && y < 28)) continue; p.tone(x, y, .8); } });
+  sprite('i_kessel', S => {
+    const L = S.lage(guss, { kante:true });
+    S.poly(L, [[4,6],[28,6],[27,24],[24,27],[8,27],[5,24]]);
+    S.rechteck(L, 5, 27, 4, 3); S.rechteck(L, 23, 27, 4, 3);
+    const I = S.lage(pal('#0c0c0e','#141418','#1c1c20','#24242a','#2c2c32')); S.rechteck(I, 7, 7, 18, 3);
+    L.glanz = [[6,8],[6,9],[6,10]];
+  });
+  // Glasflasche und Wasserflasche
+  const flasche = voll => S => {
+    const G = S.lage(pal('#5a6a7a','#9fb4c8','#c8dcec','#e4f0fa','#ffffff'), { kante:true });
+    S.oval(G, 16, 21, 8, 8); S.rechteck(G, 13, 6, 6, 9);
+    const K = S.lage(pal('#4a2e14','#7a5028','#9a6a38','#b88448','#d0a060')); S.rechteck(K, 13, 3, 6, 4);
+    if(voll){ const W = S.lage(pal('#14306a','#1f4a9c','#3062c8','#4f80e0','#8ab4f4')); S.oval(W, 16, 22, 6.5, 6); }
+    G.glanz = [[11,17],[11,18],[12,16]];
+  };
+  sprite('i_glasflasche', flasche(false)); sprite('i_wasserflasche', flasche(true));
   // Teilchen: Noten, Wind, Rauch
   sprite('p_note', S => {
     const L = S.lage(pal('#0a4010','#18801e','#30c030','#70e060','#c0ffb0'));

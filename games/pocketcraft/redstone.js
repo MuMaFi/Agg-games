@@ -109,6 +109,7 @@ class Schaltung{
     this.trichter = new Set();            // Orte der Trichter
     this.sensoren = new Set();            // Orte der Tageslichtsensoren
     this.skulks = new Set();              // Orte der Skulk-Sensoren
+    this.kessel = new Set();              // Orte der Kessel (Regen füllt sie)
     this._trichterT = 0; this._tagT = 0;
     this.aenderungen = 0;                 // gezählt, für Tests
     // vom Spiel gesetzt:
@@ -137,6 +138,7 @@ class Schaltung{
     const k = wKey(x, y, z);
     if(isTrichter(neu)) this.trichter.add(k); else if(isTrichter(alt)) this.trichter.delete(k);
     if(isTagessensor(neu)) this.sensoren.add(k); else if(isTagessensor(alt)) this.sensoren.delete(k);
+    if(isKessel(neu)) this.kessel.add(k); else if(isKessel(alt)) this.kessel.delete(k);
     if(neu === B.SKULK || neu === B.SKULK + 1) this.skulks.add(k); else if(alt === B.SKULK || alt === B.SKULK + 1) this.skulks.delete(k);
     if(!rsBlock(alt) && !rsBlock(neu) && OPQ[alt] === OPQ[neu]) return;
     for(let dy = -2; dy <= 2; dy++){
@@ -616,6 +618,7 @@ class Schaltung{
     if(behaelterGroesse(b) > 0){ const t = w.chests.get(bx + ',' + y + ',' + bz); hinten = !!(t && t.some(Boolean)); }
     else if(b === B.FURNACE || b === B.FURNACE_LIT){ const f = w.furnaces.get(bx + ',' + y + ',' + bz); hinten = !!(f && (f.in || f.fuel || f.out)); }
     else if(b === B.JUKEBOX_VOLL) hinten = true;
+    else if(isKessel(b)) hinten = b !== B.KESSEL;                  // ein Kessel mit Wasser oder Lava
     else hinten = this.vEingang(x, y, z, r);
     if(!hinten) return false;
     if(!kompMinus(id)) return true;

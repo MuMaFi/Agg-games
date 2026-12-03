@@ -804,6 +804,8 @@ const Game = {
       // ins Leere: ein Ei fliegt trotzdem, und Wasser schöpft man auch, wenn dahinter nichts in Reichweite ist
       const h = Inv.held();
       if(h && istScheibe(h.id)) this.scheibeWerfen();
+      else if(h && h.id === ITEM.glasflasche) this.flascheFuellen();
+      else if(h && h.id === ITEM.wasserflasche) this.trinken();
       else if(h && istWurf(h.id)) this.eiWerfen();
       else if(h && h.id === ITEM.enderauge) this.augeWerfen();
       else if(h && h.id === ITEM.bucket) this.schoepfen();
@@ -894,6 +896,8 @@ const Game = {
         return;
       }
       if(isBett(id)){ this.schlafen(t.x, t.y, t.z); return; }
+      // Kessel: Eimer und Flaschen füllen oder leeren (mehr.js)
+      if(isKessel(id) && this.kesselBenutzen(t.x, t.y, t.z, id, s)) return;
       // Plattenspieler: Schallplatte einlegen — oder die, die drin ist, herausholen
       if(id === B.JUKEBOX_VOLL){
         w.setBlock(t.x, t.y, t.z, B.JUKEBOX);
@@ -959,6 +963,8 @@ const Game = {
       return;
     }
     if(s.id === ITEM.lava_bucket){ this.lavaGiessen(t); return; }
+    if(s.id === ITEM.glasflasche){ this.flascheFuellen(); return; }
+    if(s.id === ITEM.wasserflasche){ this.trinken(); return; }
     // Redstone: auf festen Boden gestreut wird eine Leitung daraus
     if(s.id === ITEM.redstone){
       let bx = t.x + t.nx, by = t.y + t.ny, bz = t.z + t.nz;

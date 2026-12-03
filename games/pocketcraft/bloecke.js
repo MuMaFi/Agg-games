@@ -43,7 +43,8 @@ const B = { AIR:0, STONE:1, GRASS:2, DIRT:3, COBBLE:4, PLANKS:5, SAND:6, GRAVEL:
   TNT:649, EISENTUER:650 /* …665 wie DOOR */, FALLTUER:666 /* …681: Seite + 4·offen + 8·oben */, EISENFALLTUER:682 /* …697 */,
   SPENDER:698 /* …709: Richtung + 6·ausgelöst */, WERFER:710 /* …721 */, TRICHTER:722 /* …726: 0 nach unten, 1…4 zur Seite SEITE[r − 1] */,
   KOMPARATOR:727 /* …742: Richtung + 4·subtrahieren + 8·an */, KUPFERLEUCHTE:743 /* …746: an + 2·gespeist */,
-  SCHLEIMBLOCK:747, HONIGBLOCK:748, SKULK:749 /* 750 an */, FALLENTRUHE:751 /* 752 offen */ };
+  SCHLEIMBLOCK:747, HONIGBLOCK:748, SKULK:749 /* 750 an */, FALLENTRUHE:751 /* 752 offen */,
+  KESSEL:753 /* leer; 754…756 Wasser 1…3; 757 Lava */ };
 
 /* Die sechzehn Farben des Vorbilds, in seiner Reihenfolge. rgb: die Farbe
    des Farbstoffs; wolle: die Nummer der Wolle in dieser Farbe (die vier
@@ -324,6 +325,10 @@ const kupferAn = id => ((id - B.KUPFERLEUCHTE) & 1) === 1;
 const kupferGespeist = id => ((id - B.KUPFERLEUCHTE) & 2) === 2;
 const kupferId = (an, gespeist) => B.KUPFERLEUCHTE + (an ? 1 : 0) + (gespeist ? 2 : 0);
 const isFallentruhe = id => id === B.FALLENTRUHE || id === B.FALLENTRUHE + 1;
+/* Kessel wie beim Vorbild: leer, Wasser in drei Stufen, oder Lava */
+const isKessel = id => id >= B.KESSEL && id < B.KESSEL + 5;
+const kesselWasser = id => id > B.KESSEL && id < B.KESSEL + 4 ? id - B.KESSEL : 0;
+const KESSEL_LAVA = B.KESSEL + 4;
 /** Behälter mit Fächern in world.chests: wie viele */
 const behaelterGroesse = id => id === B.CHEST || isFallentruhe(id) ? 27 : isSpender(id) || isWerfer(id) ? 9 : isTrichter(id) ? 5 : 0;
 /** Richtung in RICHTUNG6, in die ein Block mit Gesicht zum Spieler zeigen soll (f: Blickrichtung) */
@@ -599,6 +604,11 @@ function initBlocksMehr(){
   for(const an of [false, true])
     defBlock(B.SKULK + (an ? 1 : 0), { name:'Skulk-Sensor', tex:['skulk_oben','skulk_unten','skulk_seite'], model:'box', box:[0,0,0,16,8,16], opaque:false,
       lichtStau:true, light:1, hardness:1.5, tool:'hoe', drop:B.SKULK, item:!an, rs:true });
+  // Kessel: hohl, auf vier Füßen; Wasser (drei Stufen) oder Lava darin
+  for(let k = 0; k < 5; k++)
+    defBlock(B.KESSEL + k, { name: k === 4 ? 'Lavakessel' : k ? 'Wasserkessel' : 'Kessel', tex:['kessel_oben','kessel_unten','kessel_seite'],
+      model:'kessel', opaque:false, hardness:2, tool:'pickaxe', tier:1, drop:B.KESSEL, item:k === 0, icon:'i_kessel', light: k === 4 ? 15 : 0,
+      rs:true, mc: k === 0 ? 'cauldron' : undefined });
   for(const an of [false, true])
     defBlock(B.FALLENTRUHE + (an ? 1 : 0), { name:'Redstone-Truhe', tex:['fallentruhe_oben','fallentruhe_oben','fallentruhe_seite'], dirFront:'fallentruhe_vorne',
       hardness:2.5, tool:'axe', drop:B.FALLENTRUHE, item:!an, rs:true });
@@ -720,6 +730,9 @@ function initItems(){
   // Wurfscheiben: fliegen durch alle Gegner hindurch, prallen an Wänden ab und kommen zurück
   for(const [mk, mn, dmg, dur] of [['iron','Eisen',5,250], ['gold','Gold',4,60], ['diamond','Diamant',7,1561]])
     defItem(mk + '_scheibe', { name: mn + 'wurfscheibe', tex:'i_' + mk + '_scheibe', stack:1, dmg:2, scheibe:dmg, dur, tool:'scheibe' });
+  // für den Kessel: Glasflasche, an Wasser gefüllt eine Wasserflasche
+  defItem('glasflasche', { name:'Glasflasche', tex:'i_glasflasche' });
+  defItem('wasserflasche', { name:'Wasserflasche', tex:'i_wasserflasche', stack:1 });
 }
 
 /* ── Hilfen für Slot-Inhalte ───────────────────────────────────────── */

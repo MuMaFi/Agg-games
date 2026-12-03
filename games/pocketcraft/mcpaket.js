@@ -94,6 +94,9 @@ Object.assign(MC_TEX, {
   skulk_oben:'block/sculk_sensor_top', skulk_unten:'block/sculk_sensor_bottom', skulk_seite:'block/sculk_sensor_side',
   i_lava_bucket:'item/lava_bucket', i_schwarzpulver:'item/gunpowder', i_windrute:'item/breeze_rod', i_windkugel:'item/wind_charge',
   i_streitkolben:'item/mace',
+  kessel_seite:'block/cauldron_side', kessel_oben:'block/cauldron_top', kessel_innen:'block/cauldron_inner', kessel_unten:'block/cauldron_bottom',
+  i_kessel:'item/cauldron', i_glasflasche:'item/glass_bottle',
+  i_wasserflasche:{ p:'item/potion_overlay', farbe:[56, 93, 198], drauf:'item/potion' },
 });
 for(const [pc, mc] of [['wood', 'wooden'], ['stone', 'stone'], ['iron', 'iron'], ['gold', 'golden'], ['diamond', 'diamond']])
   MC_TEX['i_' + pc + '_speer'] = 'item/' + mc + '_spear';
