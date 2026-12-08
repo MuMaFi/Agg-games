@@ -79,7 +79,7 @@ function gesicht(haut, art) {
       x.beginPath(); x.ellipse(cx, 118, 15, art === 'schock' ? 24 : 21, 0, 0, TAU); x.fill();
       x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + 5, 110, 5.5, 0, TAU); x.fill();
     };
-    const zu = art === 'genuss';
+    const zu = art === 'genuss' || art === 'schlaf';
     auge(90, zu); auge(166, zu);
     x.strokeStyle = '#1b1b1b'; x.lineCap = 'round'; x.lineWidth = 9;
     const braue = (cx, a) => { x.beginPath(); x.moveTo(cx - 20, 84 + a); x.lineTo(cx + 20, 84 - a); x.stroke(); };
@@ -93,6 +93,7 @@ function gesicht(haut, art) {
     else if (art === 'traurig') { x.arc(128, 205, 30, PI * 1.2, PI * 1.8); x.stroke(); }
     else if (art === 'grummel') { x.moveTo(108, 190); x.lineTo(150, 186); x.stroke(); }
     else if (art === 'schock') { x.fillStyle = '#3a1010'; x.ellipse(128, 190, 16, 22, 0, 0, TAU); x.fill(); }
+    else if (art === 'schlaf') { x.fillStyle = '#3a1010'; x.ellipse(128, 186, 9, 11, 0, 0, TAU); x.fill(); }
     else if (art === 'cool') { x.moveTo(104, 184); x.quadraticCurveTo(140, 196, 160, 172); x.stroke(); }
     if (art !== 'schock' && art !== 'grummel') { x.fillStyle = 'rgba(255,110,110,.35)'; x.beginPath(); x.ellipse(62, 160, 16, 10, 0, 0, TAU); x.ellipse(194, 160, 16, 10, 0, 0, TAU); x.fill(); }
   });
@@ -316,7 +317,7 @@ function neuesSet(name) { const g = new T.Group(); g.visible = false; scene.add(
   const p2 = new T.PointLight('#3ad7ff', 2, 40, 1.6); p2.position.set(9, 6, 0); g.add(p2);
   S.lichter = [p1, p2];
   S.leute = zuschauer(11, 16, [-13, 13, -5, 3.5], { becher: true });
-  for (const f of S.leute) g.add(f.g);
+  for (const f of S.leute) { g.add(f.g); f.heim = f.g.position.clone(); f.heimR = f.g.rotation.y; }
   S.ben = ben(); S.ben.g.position.set(1.2, .5, 8.1); g.add(S.ben.g);
   // Handy + Nachrichtenblase für Ben
   const handy = box(.55, .95, .08, '#111', 0, .1, .55); const bild = box(.47, .84, .02, glow('#7ab8ff'), 0, 0, .05, handy);
@@ -632,7 +633,7 @@ function miaGrund(S, t, party) {
 function partyRun(t, lt, p, modus) {
   const S = SETS.mia; miaGrund(S, t, true); S.keinDJ.visible = false;
   S.konfetti.visible = true; S.konfetti.zeit(t - ZP.drop);
-  const zurueck = modus === 0 ? easeOut(lt / 1.6) : 1;
+  const zurueck = modus === 0 ? easeOut(lt / .7) : 1;
   S.leute.forEach((f, i) => {
     const s = f.heim.x < 0 ? -1 : 1;
     f.g.position.set(f.heim.x + s * (1 - zurueck) * 14, 0, f.heim.z);
@@ -647,6 +648,218 @@ function partyRun(t, lt, p, modus) {
   if (modus === 0) fahrt(p, [0, 7, 24], [0, 10, 28], [0, 4, -4], [0, 4.5, -4], 50, 52);
   if (modus === 1) fahrt(p, [-6, 5, 16], [6, 5, 16], [0, 4.5, -3], [0, 4.5, -3], 50, 50);
 }
+
+
+/* =================================================================
+   NEUE STÜCKE: Autos, Roller, Geschenke, Polizei, Handys, Zzz
+   ================================================================= */
+function auto(farbe, polizei = false) {
+  const g = new T.Group();
+  box(6, 1.4, 3, polizei ? '#f2f2f2' : farbe, 0, 1.2, 0, g);
+  box(3.4, 1.25, 2.8, polizei ? '#f2f2f2' : farbe, -.3, 2.5, 0, g);
+  box(3.0, .85, 2.86, '#1d2b48', -.3, 2.6, 0, g); box(.1, .85, 2.4, '#1d2b48', 1.42, 2.6, 0, g);
+  if (polizei) { box(3.2, .5, 3.04, '#1f3a93', 0, 1.15, 0, g); }
+  for (const x of [-1.9, 1.9]) for (const z of [-1.5, 1.5]) { const r = zyl(.65, .65, .5, '#111', x, .65, z, g, 14); r.rotation.x = PI / 2; }
+  for (const z of [-.95, .95]) { box(.1, .35, .6, glow('#fff6c0'), 3.02, 1.45, z, g); box(.1, .3, .5, glow('#ff2030'), -3.02, 1.45, z, g); }
+  if (polizei) {
+    g.rot = box(.8, .32, .7, glow('#ff1a2e'), -.7, 3.3, 0, g); g.blau = box(.8, .32, .7, glow('#1a5bff'), .1, 3.3, 0, g);
+  } else {
+    const u = new T.Mesh(new T.PlaneGeometry(6.6, 3.6), new T.MeshBasicMaterial({ color: farbe, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    u.rotation.x = -PI / 2; u.position.y = .06; g.add(u);
+  }
+  return g;
+}
+function polizist() { const f = figur({ shirt: '#1f3a93', hose: '#14214f', muetze: '#14214f', gesicht: 'grummel', langarm: true, brille: true, schuh: '#111' }); return f; }
+const zTex = leinwand(128, 128, (x) => { x.font = `110px ${FONT}`; x.textAlign = 'center'; x.lineWidth = 12; x.strokeStyle = '#000'; x.strokeText('Z', 64, 108); x.fillStyle = '#bfe3ff'; x.fillText('Z', 64, 108); });
+
+/* --- Stadt: Autos, Roller --- */
+{
+  const S = SETS.stadt, g = S.g;
+  S.autos = ['#ff2bd6', '#2bd9ff', '#ffd400'].map(c => { const a = auto(c); g.add(a); return a; });
+  const r = new T.Group(); g.add(r); S.roller = r;
+  box(2.4, .2, .8, '#e0262b', 0, .45, 0, r);
+  for (const x of [-1.05, 1.05]) { const w = zyl(.3, .3, .25, '#222', x, .3, 0, r, 12); w.rotation.x = PI / 2; }
+  const st = zyl(.08, .08, 3.3, '#cfcfcf', 1.1, 2.05, 0, r, 8); st.rotation.z = -.12;
+  box(.16, .16, 1.7, '#222', 1.32, 3.65, 0, r);
+  S.alle = [...S.leute, S.ben];
+  S.reset = () => {
+    S.ben.g.visible = false; S.handy.visible = false; S.blase.visible = false; S.briefe.forEach(b => b.visible = false);
+    S.autos.forEach(a => a.visible = false); S.roller.visible = false;
+    S.leute.forEach(f => { f.g.visible = true; f.g.position.copy(f.heim); f.g.rotation.y = f.heimR; });
+  };
+}
+/* --- Park, Club, Zimmer: wer bei HUSS mitmacht --- */
+SETS.park.alle = [SETS.park.ben, ...SETS.park.paare.flatMap(([a, b]) => [a, b])];
+SETS.club.alle = [...SETS.club.leute, SETS.club.dj];
+{
+  const S = SETS.zimmer, g = S.g;
+  S.alle = [S.ben];
+  const offen = new T.Group(); offen.position.set(-4.6, 1.95, 1.6); g.add(offen); S.offen = offen;
+  box(2.2, .14, 2.2, '#c99a5f', 0, 0, 0, offen); zyl(.95, .95, .06, '#e8b04a', 0, .1, 0, offen, 24); zyl(.8, .8, .07, '#d6292d', 0, .12, 0, offen, 24);
+  const deckel = box(2.2, 2.2, .12, '#c99a5f', 0, 1.1, -1.1, offen); deckel.rotation.x = -.15;
+  const stueck = new T.Mesh(new T.ConeGeometry(.55, 1.3, 3), M('#f0b44a')); stueck.scale.z = .2; stueck.rotation.x = PI; stueck.position.set(0, -.2, .5);
+  S.ben.handR.add(stueck); S.stueck = stueck;
+  S.reset = () => { S.offen.visible = false; S.stueck.visible = false; S.ben.kh.visible = true; S.ben.g.position.set(1.4, 0, -.9); S.ben.g.rotation.y = .05; };
+}
+/* --- Mias Party: Geschenke, Handys, Polizei, Zzz --- */
+{
+  const S = SETS.mia, g = S.g;
+  const farben = ['#ff3d6e', '#3ec1d3', '#ffd23f', '#8f5cff', '#2ecc71'];
+  S.leute.forEach((f, i) => {
+    const gb = new T.Group(); gb.position.set(0, 1.0, 1.25); f.hip.add(gb);
+    box(1.3, 1.1, 1.1, farben[i % 5], 0, 0, 0, gb); box(1.34, .22, 1.14, '#ffffff', 0, 0, 0, gb); box(.22, 1.14, 1.14, '#ffffff', 0, 0, 0, gb);
+    box(.5, .3, .2, '#ffffff', -.2, .7, 0, gb).rotation.z = .5; box(.5, .3, .2, '#ffffff', .2, .7, 0, gb).rotation.z = -.5;
+    f.geschenk = gb;
+    const h = box(.55, .95, .08, '#111', 0, .2, .55); box(.47, .84, .02, glow('#bfe8ff'), 0, 0, -.05, h); f.handL.add(h); f.selfieHandy = h;
+  });
+  S.polAuto = auto('#ffffff', true); g.add(S.polAuto);
+  S.cops = [polizist(), polizist()]; S.cops.forEach(c => g.add(c.g));
+  S.rot = new T.PointLight('#ff1a2e', 0, 50, 1.3); S.blau = new T.PointLight('#1a5bff', 0, 50, 1.3); g.add(S.rot); g.add(S.blau);
+  S.zs = Array.from({ length: 12 }, () => { const z = sprite(zTex, [.9, .9], g); z.visible = false; return z; });
+  S.alle = [...S.leute, S.ben, ...S.cops];
+  S.reset = () => {
+    S.polAuto.visible = false; S.cops.forEach(c => { c.g.visible = false; c.keinTanz = false; }); S.rot.intensity = 0; S.blau.intensity = 0;
+    S.zs.forEach(z => z.visible = false);
+    S.leute.forEach(f => { f.geschenk.visible = false; f.selfieHandy.visible = false; f.schlaf = false; if (f.becher) f.becher.visible = true; });
+  };
+}
+function sirene(S, t, an = 1) {
+  const w = Math.floor(t / .16) % 2;
+  S.rot.intensity = w ? 2.6 * an : 0; S.blau.intensity = w ? 0 : 2.6 * an;
+  S.rot.position.set(-8, 7, 6); S.blau.position.set(8, 7, 6);
+  S.polAuto.rot.material = SIRENE[w ? 0 : 1]; S.polAuto.blau.material = SIRENE[w ? 2 : 3];
+}
+const SIRENE = [glow('#ff1a2e'), glow('#40070c'), glow('#0a1640'), glow('#1a5bff')];
+
+/* 6-7: Unterarme nach vorn, Handflächen hoch, abwechselnd hoch und runter */
+function hussFenster(t) {
+  for (let i = 0; i < ZP.huss.length; i += 3) {
+    const a = ZP.huss[i] - .04, b = ZP.huss[i + 2] + .6;
+    if (t >= a && t <= b) return Math.min(1, (t - a) / .06, (b - t) / .1);
+  }
+  return 0;
+}
+function sechsSieben(f, t, k) {
+  const s = Math.sin(t * TAU * 3.6);
+  const mix = (o, w) => o + (w - o) * k;
+  f.armL.rotation.x = mix(f.armL.rotation.x, -(1.25 + .55 * s)); f.armR.rotation.x = mix(f.armR.rotation.x, -(1.25 - .55 * s));
+  f.armL.rotation.z = mix(f.armL.rotation.z, .12); f.armR.rotation.z = mix(f.armR.rotation.z, -.12);
+  f.kopf.rotation.z = mix(f.kopf.rotation.z, -.12 * s); f.hip.rotation.y = mix(f.hip.rotation.y, .12 * s);
+  if (f.becher) f.becher.rotation.set(-f.armL.rotation.x, 0, -f.armL.rotation.z);
+}
+
+Object.assign(SHOTS, {
+  kleider: { set: 'stadt', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.stadt; kettenFunkeln(S.kette, t);
+    S.leute.forEach(f => tanz(f, t, f.seed, f.stil));
+    const laeufer = S.leute.slice(-4);
+    laeufer.forEach((f, i) => { gehen(f, t * 1.15 + i * .4); f.g.rotation.y = 0; f.g.position.set(-4.8 + i * 3.2, 0, 4 + lt * 2.4); f.gesicht('cool'); f.kopf.rotation.y = Math.sin(t * 3 + i) * .15; f.armL.rotation.z = .25; f.armR.rotation.z = -.25; });
+    fahrt(p, [0, 3.6, 21], [0, 3.8, 19], [0, 4.2, 4], [0, 4.2, 5], 50, 48);
+  } },
+  benkleid: { set: 'stadt', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.stadt; kettenFunkeln(S.kette, t);
+    S.leute.forEach(f => tanz(f, t, f.seed, f.stil));
+    const b = S.ben; grund(b); b.g.position.set(4.6, .5, 9.6); b.g.rotation.y = 0; b.brille.visible = false;
+    b.kopf.rotation.x = .42; seit(b, true, .35); seit(b, false, .35); b.gesicht('traurig');
+    fahrt(p, [5.4, 5.2, 20.5], [5, 5, 19], [4.6, 4.1, 9], [4.6, 4.1, 9], 46, 44);
+  } },
+  autos: { set: 'stadt', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.stadt; kettenFunkeln(S.kette, t); S.leute.forEach(f => f.g.visible = false);
+    S.autos.forEach((a, i) => { a.visible = true; a.position.set(-26 + lt * 16 + i * 9 - (i === 1 ? 4 : 0), hop(t + i * .2) * .35, -2.5 + i * 2.6); a.rotation.z = Math.sin(beat(t) * PI + i) * .04; });
+    fahrt(p, [0, 4.5, 22], [0, 4.2, 21], [0, 2.6, 0], [0, 2.6, 0], 50, 50);
+  } },
+  roller: { set: 'stadt', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.stadt; kettenFunkeln(S.kette, t);
+    S.leute.forEach(f => tanz(f, t, f.seed, f.stil));
+    const a = S.autos[0]; a.visible = true; a.position.set(-5, hop(t) * .35, -1); a.rotation.z = 0;
+    const x = -1.5 + lt * .9, b = S.ben, r = S.roller;
+    r.visible = true; r.position.set(x, .5, 9.4);
+    grund(b); b.g.position.set(x - .2, .75, 9.4); b.g.rotation.y = PI / 2; b.gesicht('grummel'); b.brille.visible = false;
+    vor(b, true, 1.25); vor(b, false, 1.25); b.beinL.rotation.x = -.08; b.beinR.rotation.x = .08;
+    fahrt(p, [x + 1.5, 4.6, 21], [x + 1.2, 4.4, 19.5], [x, 3.9, 9], [x, 3.9, 9], 46, 44);
+  } },
+  geschenke: { set: 'mia', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.mia; miaGrund(S, t, true); S.ben.g.visible = false; S.keinDJ.visible = false;
+    S.leute.forEach((f, i) => {
+      f.g.position.copy(f.heim); f.g.rotation.y = 0; grund(f); f.gesicht('lachen');
+      f.hip.position.y = 2 + Math.abs(Math.sin(beat(t) * PI + f.seed)) * .3;
+      if (f === S.mia) { seit(f, true, 2.7); seit(f, false, 2.7); return; }
+      f.geschenk.visible = true; if (f.becher) f.becher.visible = false; vor(f, true, 1.15); vor(f, false, 1.15);
+    });
+    fahrt(p, [0, 9, 25], [0, 8, 22], [0, 4, 0], [0, 4, 0], 50, 48);
+  } },
+  pizza: { set: 'zimmer', bg: 'zimmer', run(t, lt, p) {
+    const S = SETS.zimmer, b = S.ben; S.offen.visible = true; S.stueck.visible = true; b.kh.visible = false;
+    b.g.position.set(-6, 1.9, 2.6); b.g.rotation.y = .15; sitzen(b, t, 'gerade'); b.gesicht('traurig');
+    vor(b, false, lerp(1.6, 2.5, .5 + .5 * Math.sin(lt * 5))); b.armR.rotation.z = -.35; b.kopf.rotation.x = .12;
+    S.fensterLicht.intensity = .6 + hop(t) * .7;
+    fahrt(p, [-2.4, 5.6, 14], [-3, 5.4, 12.5], [-5.6, 3.9, 2.6], [-5.6, 3.9, 2.6], 46, 44);
+  } },
+  warten: { set: 'mia', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.mia; miaGrund(S, t, true); S.ben.g.visible = false; S.keinDJ.visible = false;
+    S.leute.forEach(f => { f.g.position.copy(f.heim); tanz(f, t, f.seed, 1, .7); schauZu(f, [0, 0, -11]); f.gesicht('lachen'); });
+    fahrt(p, [0, 8.5, 17], [0, 8, 14.5], [0, 4.2, -9], [0, 4.2, -9], 50, 48);
+  } },
+  stopp: { set: 'mia', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.mia; miaGrund(S, t, false); S.ben.g.visible = false; S.keinDJ.visible = true;
+    S.hemi.intensity = .3; S.lichter.forEach(l => l.intensity = .35);
+    S.leute.forEach(f => { f.g.position.copy(f.heim); stehen(f, t, f.seed); f.g.rotation.y = 0; f.gesicht('schock'); seit(f, true, .5); seit(f, false, .5); });
+    fahrt(p, [0, 6.2, 19], [0, 5.8, 16.5], [0, 4.2, 1], [0, 4.2, 1], 50, 46);
+  } },
+  selfie: { set: 'mia', bg: 'nacht', run(t, lt, p) {
+    partyRun(t, lt, p, 1);
+    const S = SETS.mia, b = S.ben; seit(b, true, 2.7); seit(b, false, .3); b.hip.position.y = 2; b.gesicht('cool');
+    S.leute.forEach((f, i) => { if (f === S.mia) return; f.selfieHandy.visible = true; if (f.becher) f.becher.visible = false; grund(f); f.gesicht('lachen'); vor(f, true, 2.35); f.armL.rotation.z = .2; seit(f, false, i % 2 ? 2.7 : .2); f.kopf.rotation.z = (i % 2 ? .15 : -.15); f.hip.position.y = 2 + Math.abs(Math.sin(beat(t) * PI + f.seed)) * .15; });
+    fahrt(p, [0, 7, 23], [0, 6.8, 21], [0, 4.6, -4], [0, 4.6, -4], 50, 48);
+  }, nach(t, lt) { const k = Math.floor(lt * 6); if ([2, 9, 16].includes(k)) { X._blitz = .28; } } },
+  polizei: { set: 'mia', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.mia; miaGrund(S, t, true); S.keinDJ.visible = false;
+    const an = easeOut(lt / .8), x = lerp(-34, -7, an);
+    S.polAuto.visible = true; S.polAuto.position.set(x, 0, 9); S.polAuto.rotation.y = 0; sirene(S, t);
+    S.leute.forEach(f => { f.g.position.copy(f.heim); if (lt < .5) tanz(f, t, f.seed, f.stil); else { stehen(f, t, f.seed); schauZu(f, [x, 0, 9]); f.gesicht('schock'); seit(f, true, .6); seit(f, false, .6); } });
+    S.cops.forEach((c, i) => { c.g.visible = lt > .85; stehen(c, t, i); c.g.position.set(-8.5 + i * 3.2, 0, 12); c.g.rotation.y = .4; c.armL.rotation.z = .5; c.armR.rotation.z = -.5; });
+    const b = S.ben; b.g.visible = true; grund(b); b.g.position.set(0, 1.2, -11); b.brille.visible = true; b.brille.position.set(0, .86, .78); b.gesicht('cool'); vor(b, false, 1.45);
+    fahrt(p, [2, 9, 30], [2, 8.5, 28], [-2, 3.5, 2], [-2, 3.5, 2], 50, 50);
+  } },
+  rennen: { set: 'mia', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.mia; miaGrund(S, t, false); S.keinDJ.visible = false; sirene(S, t);
+    S.polAuto.visible = true; S.polAuto.position.set(-7, 0, 9);
+    S.leute.forEach((f, i) => { const s = f.heim.x < 0 ? -1 : 1, w = Math.max(0, lt - (i % 4) * .05); gehen(f, t * 2.2 + i, 1); f.gesicht('schock'); seit(f, true, 2.6); seit(f, false, 2.6); f.g.rotation.y = s * PI / 2 + .3 * s; f.g.position.set(f.heim.x + s * w * 12, 0, f.heim.z - w * 3); });
+    S.cops.forEach((c, i) => { c.g.visible = true; stehen(c, t, i); c.g.position.set(-8.5 + i * 3.2, 0, 12); c.g.rotation.y = .4; });
+    const b = S.ben; b.g.visible = true; grund(b); b.g.position.set(0, 1.2, -11); b.brille.visible = true; b.brille.position.set(0, .86, .78); b.gesicht('cool'); vor(b, false, 1.45); b.armR.rotation.z = Math.sin(beat(t) * TAU) * .3;
+    fahrt(p, [0, 10, 30], [0, 10.5, 31], [0, 4, -2], [0, 4, -2], 52, 52);
+  } },
+  weiter: { set: 'mia', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.mia; miaGrund(S, t, true); S.keinDJ.visible = false; sirene(S, t, .8); S.leute.forEach(f => f.g.visible = false);
+    const b = S.ben; grund(b); b.g.position.set(0, 1.2, -11); b.brille.visible = true; b.brille.position.set(0, .86, .78); b.gesicht('cool');
+    vor(b, false, 1.45); b.armR.rotation.z = Math.sin(beat(t) * TAU) * .3; seit(b, true, 2.6); b.kopf.rotation.x = Math.abs(Math.sin(beat(t) * PI)) * .2;
+    S.cops.forEach((c, i) => { c.g.visible = true; c.keinTanz = true; stehen(c, t, i); c.g.position.set(-1.8 + i * 3.6, 0, -3.2); c.g.rotation.y = PI; c.armL.rotation.z = .5; c.armR.rotation.z = -.5; });
+    fahrt(p, [-2.2, 7, 5], [-1.8, 6.8, 3.6], [0, 5, -11], [0, 5.1, -11], 48, 46);
+  } },
+  polparty: { set: 'mia', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.mia; miaGrund(S, t, true); S.keinDJ.visible = false; sirene(S, t, .9); S.leute.forEach(f => f.g.visible = false);
+    S.konfetti.visible = true; S.konfetti.zeit(t - ZP.drop);
+    S.polAuto.visible = true; S.polAuto.position.set(-7, hop(t) * .3, 9);
+    S.cops.forEach((c, i) => { c.g.visible = true; tanz(c, t, i * 1.3, 3); c.gesicht('lachen'); c.g.position.set(-2 + i * 4, 0, 3); c.g.rotation.y = 0; });
+    const b = S.ben; b.g.visible = true; grund(b); b.g.position.set(0, 1.2, -11); b.brille.visible = true; b.brille.position.set(0, .86, .78); b.gesicht('lachen'); seit(b, true, 2.8); seit(b, false, 2.8);
+    fahrt(p, [0, 6.4, 22], [0, 6.2, 20], [0, 4.2, 0], [0, 4.2, 0], 50, 48);
+  } },
+  muede: { set: 'mia', bg: 'nacht', run(t, lt, p) {
+    const S = SETS.mia; miaGrund(S, t, false); S.keinDJ.visible = false; S.hemi.intensity = .3; S.lichter.forEach(l => l.intensity = .4);
+    S.leute.forEach((f, i) => { f.g.position.copy(f.heim); f.g.position.y = -.45; f.g.rotation.y = (f.seed - 5) * .2; sitzen(f, t, 'gerade'); f.schlaf = true; f.gesicht('schlaf'); f.kopf.rotation.z = (i % 2 ? .35 : -.35); f.kopf.rotation.x = .2; if (f.becher) f.becher.visible = false; });
+    S.zs.forEach((z, i) => { const f = S.leute[i * 2 % S.leute.length], u = (lt * .7 + i * .37) % 1; z.visible = true; z.position.set(f.g.position.x + .8 + u * .8, 5.4 + u * 2.5, f.g.position.z); z.material.opacity = 1 - u; z.scale.setScalar(.6 + u * .6); });
+    const b = S.ben; b.g.visible = true; grund(b); b.g.position.set(0, 1.2, -11); b.brille.visible = true; b.brille.position.set(0, .86, .78); b.gesicht('cool'); vor(b, false, 1.45); b.armR.rotation.z = Math.sin(beat(t) * TAU) * .3;
+    fahrt(p, [0, 9, 25], [0, 8.6, 23], [0, 3, 0], [0, 3, 0], 50, 48);
+  } },
+  wach: { set: 'mia', bg: 'nacht', run(t, lt, p) {
+    SHOTS.muede.run(t, lt, 1);
+    const S = SETS.mia, b = S.ben; S.lichter.forEach((l, i) => l.intensity = i === 2 ? .35 : .5 + .6 * Math.abs(Math.sin((beat(t) + i / 3) * PI)));
+    tanz(b, t, 0, 3); b.gesicht('lachen'); b.brille.visible = true;
+    S.pflanze.g.visible = true; S.pflanze.brille.visible = true; S.pflanze.g.position.y = 2.4 + Math.abs(Math.sin(beat(t) * PI)) * .25;
+    S.pflanze.blaetter.forEach((bl, i) => { bl.rotation.z = Math.sin(beat(t) * PI * 2 + i) * .35; });
+    fahrt(p, [2.6, 7.4, 1.5], [2.2, 7.2, .2], [.6, 5.2, -11], [.6, 5.2, -11], 50, 48);
+  } },
+});
 
 /* =================================================================
    TEXT-EBENE
@@ -699,16 +912,16 @@ function untertitel(t) {
 function hussText(t) {
   const H3 = []; for (let i = 0; i < ZP.huss.length; i += 3) H3.push(ZP.huss.slice(i, i + 3));
   for (const grp of H3) {
-    if (t < grp[0] - .02 || t > grp[2] + BEAT_S * 2.2) continue;
+    if (t < grp[0] - .02 || t > grp[2] + .75) continue;
     const farben = ['#ffffff', '#ff2020', '#ffffff'];
     X.save(); X.textBaseline = 'middle'; X.lineJoin = 'round'; X.font = `176px ${FONT}`;
     const breiten = ['HUSS', 'HUSS', 'HUSS'].map(w => X.measureText(w).width), sp = 34, gesamt = breiten.reduce((a, b) => a + b) + sp * 2;
-    const sc = Math.min(1, (W - 60) / gesamt);
+    const sc = Math.min(1, (W - 150) / gesamt);
     let x = W / 2 - gesamt * sc / 2;
     grp.forEach((h, i) => {
       const age = t - h;
       if (age >= 0) {
-        const pop = 1 + .7 * Math.exp(-age * 16);
+        const pop = 1 + .35 * Math.exp(-age * 18);
         X.save(); X.translate(x + breiten[i] * sc / 2, 1560 + (i === 1 ? 30 : 0)); X.rotate(-.08); X.transform(1, 0, -.18, 1, 0, 0); X.scale(sc * pop, sc * pop);
         X.lineWidth = 30; X.strokeStyle = '#000'; X.strokeText('HUSS', -breiten[i] / 2, 0);
         X.fillStyle = farben[i]; X.fillText('HUSS', -breiten[i] / 2, 0);
@@ -727,14 +940,18 @@ function letzteHuss(t) { let l = -99; for (const h of ZP.huss) if (h <= t) l = h
    ================================================================= */
 let SHOT = ZP.shots[0];
 const vign = (() => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); const g = x.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); x.fillStyle = g; x.fillRect(0, 0, W, H); return c; })();
-const oben = (() => { const c = document.createElement('canvas'); c.width = W; c.height = 700; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 700); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 700); return c; })();
+const oben = (() => { const c = document.createElement('canvas'); c.width = W; c.height = 700; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 700); g.addColorStop(0, 'rgba(0,0,0,.72)'); g.addColorStop(.6, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 700); return c; })();
 function zeichne(t) {
   t = clamp(t, 0, ZP.dauer - 1e-3);
   SHOT = ZP.shots.find(s => t >= s.t0 && t < s.t1) || ZP.shots[ZP.shots.length - 1];
   const def = SHOTS[SHOT.id], lt = t - SHOT.t0, p = clamp(lt / (SHOT.t1 - SHOT.t0));
   for (const k in SETS) SETS[k].g.visible = k === def.set;
   const bg = himmel[def.bg]; scene.background = bg; scene.fog = null;
+  if (SETS[def.set].reset) SETS[def.set].reset();
   def.run(t, lt, p);
+  const hw = hussFenster(t);
+  if (hw > 0) for (const f of (SETS[def.set].alle || [])) if (f.g.visible && !f.schlaf && !f.keinTanz && !(def.ohne && def.ohne(f))) sechsSieben(f, t, hw);
+  if (def.nach) def.nach(t, lt, p);
   // HUSS: Kamera-Stoß und Wackeln
   const seit = letzteHuss(t), stoss = seit < .5 ? Math.exp(-seit * 9) : 0;
   cam.fov -= stoss * 7;
@@ -747,6 +964,7 @@ function zeichne(t) {
   if (stoss) { X.fillStyle = `rgba(255,255,255,${stoss * .22})`; X.fillRect(0, 0, W, H); }
   // Blitz beim Drop
   const dd = t - ZP.drop; if (dd >= 0 && dd < .4) { X.fillStyle = `rgba(255,255,255,${(1 - dd / .4) * .8})`; X.fillRect(0, 0, W, H); }
+  if (X._blitz) { X.fillStyle = `rgba(255,255,255,${X._blitz})`; X.fillRect(0, 0, W, H); X._blitz = 0; }
   untertitel(t); hussText(t);
   if (SHOT.id === 'ende') {
     const k = easeOut((t - SHOT.t0) / .5);

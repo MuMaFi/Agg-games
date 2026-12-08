@@ -38,43 +38,42 @@ def sprich(text, laenge=1.0):
 
 
 ZEILEN = {
-    'party':   'In this town, everybody goes out partying...',
-    'freund':  'In this town, everybody has a best friend...',
-    'club':    'In this town, everybody dances at the club...',
-    'einlad':  "In this town, everybody got invited to Mia's party...",
-    'samstag': 'So on Saturday, everybody went to the party.',
-    'nodj':    'But the DJ never showed up.',
-    'heim':    'Everybody went home...',
-    'ichdj':   "I'm the DJ now.",
-    'jetzt':   'Now, in this town, everybody parties...',
-    'mitmir':  'with me!',
-    'ausser':  'except me.',
-    'bester':  'And my best friend?',
-    'immer':   'Still the plant.',
-    'huss':    'Huss!',
+    'party':    'In this town, everybody goes out partying...',
+    'kleider':  'Everybody has cool clothes...',
+    'freund':   'Everybody has a best friend...',
+    'geschenk': 'Everybody brings a gift for Mia...',
+    'auto':     'Everybody has a cool car...',
+    'club':     'Everybody can dance...',
+    'heute':    "Tonight is Mia's party.",
+    'einlad':   'Everybody got invited...',
+    'warten':   'Everybody is waiting for the DJ...',
+    'nodj':     "But the DJ doesn't show up.",
+    'stopp':    'The music stops.',
+    'heim':     'Everybody goes home...',
+    'ichdj':    "I'm the DJ now.",
+    'jetzt':    'Now everybody is partying...',
+    'selfie':   'Everybody wants a selfie...',
+    'polizei':  'Then the police shows up.',
+    'renn':     'Everybody runs...',
+    'polparty': 'Now even the police is partying...',
+    'muede':    'Everybody is tired...',
+    'bester':   'And my best friend?',
+    'immer':    'Still the plant.',
+    'mitmir':   'with me!',
+    'ausser':   'except me.',
+    'huss':     'Huss!',
 }
 print('Stimme wird erzeugt …')
-STIMME = {k: sprich(v, 1.08 if k not in ('huss', 'ausser') else 1.0) for k, v in ZEILEN.items()}
+STIMME = {k: sprich(v, 0.92 if k != 'huss' else 0.85) for k, v in ZEILEN.items()}
 for k, v in STIMME.items():
     print(f'  {k:8s} {len(v) / SR:5.2f} s')
 DAUER = {k: len(v) / SR for k, v in STIMME.items()}
 
-
-def naechster_schlag(t):
-    return np.ceil(t / BEAT - 1e-6) * BEAT
-
-
-def naechster_takt(t):
-    return np.ceil(t / BAR - 1e-6) * BAR
-
-
-# ---------- Zeitplan ----------
-stimme_ev = []   # (zeit, schlüssel, lautstärke, chor)
-shots = []       # {id, t0, t1}
-texte = []       # {t0, t1, text, hl}
-huss = []        # zeiten
-musik = []       # (t0, t1, art) art: voll | dumpf | still | aufbau
-kicks = []       # Extra-Kicks auf den HUSS
+# ---------- Zeitplan: alles direkt hintereinander, ohne Pausen ----------
+LUECKE = 0.05                       # zwischen zwei Sätzen
+HS = float(sys.argv[3]) if len(sys.argv) > 3 else 0.36     # Abstand der drei HUSS
+NACH = float(sys.argv[4]) if len(sys.argv) > 4 else 0.45   # 6-7-Hände nach dem dritten HUSS
+stimme_ev, shots, texte, huss, kicks, musik_wechsel = [], [], [], [], [], []
 
 
 def sag(t, k, vol=1.0, chor=False):
@@ -82,96 +81,97 @@ def sag(t, k, vol=1.0, chor=False):
     return t + DAUER[k]
 
 
-def refrain(t, zeile, shot_a, shot_b, text, hl):
-    s = t
-    a_end = sag(s + VORLAUF, zeile)
-    x0 = a_end + 0.22
-    x_end = sag(x0, 'ausser')
-    h = naechster_schlag(x_end + 0.2)
-    for i in range(3):
-        sag(h + i * BEAT, 'huss', 0.9 + 0.1 * i)
-        huss.append(h + i * BEAT)
-        kicks.append(h + i * BEAT)
-    ende = naechster_takt(h + 2 * BEAT + BEAT * NACHLAUF)
-    cut = x0 - 0.06
-    shots.append(dict(id=shot_a, t0=s, t1=cut))
-    shots.append(dict(id=shot_b, t0=cut, t1=ende))
-    texte.append(dict(t0=s + 0.05, t1=cut, text=text, hl=hl))
-    texte.append(dict(t0=x0 - 0.03, t1=h - 0.02, text='…EXCEPT ME 💀', hl=['EXCEPT', 'ME']))
-    musik.append((s, cut, 'voll'))
-    musik.append((cut, ende, 'dumpf'))
-    return ende
+def schnitt(t, sid):
+    if shots:
+        shots[-1]['t1'] = t
+    shots.append(dict(id=sid, t0=t, t1=None))
 
 
-VORLAUF, NACHLAUF = float(sys.argv[3]) if len(sys.argv) > 3 else 0.12, float(sys.argv[4]) if len(sys.argv) > 4 else 1.4
+def text(t, txt, hl):
+    if texte and texte[-1]['t1'] is None:
+        texte[-1]['t1'] = t
+    texte.append(dict(t0=t, t1=None, text=txt, hl=hl))
+
+
+def textende(t):
+    if texte and texte[-1]['t1'] is None:
+        texte[-1]['t1'] = t
+
+
+# Ablauf: (art, …)
+#   L: Satz  (schlüssel, shot oder None, text, hervorgehoben)
+#   X: „except me“ / „with me“ (shot, schlüssel)
+#   H: HUSS HUSS HUSS (chor?)
+#   M: Musik wechseln (voll | dumpf | still)
+#   D: Drop
+ABLAUF = [
+    ('M', 'voll'),
+    ('L', 'party', 'strasse', 'IN THIS TOWN… EVERYBODY GOES OUT PARTYING', ['PARTYING']), ('X', 'bordstein', 'ausser'), ('H', False),
+    ('L', 'kleider', 'kleider', 'EVERYBODY HAS COOL CLOTHES', ['COOL', 'CLOTHES']), ('X', 'benkleid', 'ausser'), ('H', False),
+    ('L', 'freund', 'freunde', 'EVERYBODY HAS A BEST FRIEND', ['BEST', 'FRIEND']), ('X', 'pflanze', 'ausser'), ('H', False),
+    ('L', 'auto', 'autos', 'EVERYBODY HAS A COOL CAR', ['COOL', 'CAR']), ('X', 'roller', 'ausser'), ('H', False),
+    ('L', 'club', 'club', 'EVERYBODY CAN DANCE', ['DANCE']), ('X', 'zimmer', 'ausser'), ('H', False),
+    ('L', 'heute', 'mia', "TONIGHT IS MIA'S PARTY", ["MIA'S", 'PARTY']),
+    ('L', 'einlad', 'einladung', 'EVERYBODY GOT INVITED', ['INVITED']), ('X', 'handy', 'ausser'), ('H', False),
+    ('L', 'geschenk', 'geschenke', 'EVERYBODY BRINGS A GIFT FOR MIA', ['GIFT']), ('X', 'pizza', 'ausser'), ('H', False),
+    ('L', 'warten', 'warten', 'EVERYBODY IS WAITING FOR THE DJ', ['DJ']),
+    ('L', 'nodj', 'keindj', "BUT THE DJ DOESN'T SHOW UP", ['DJ']),
+    ('M', 'still'),
+    ('L', 'stopp', 'stopp', 'THE MUSIC STOPS', ['STOPS']),
+    ('L', 'heim', 'heimgehen', 'EVERYBODY GOES HOME', ['HOME']), ('X', 'allein', 'ausser'), ('H', False),
+    ('L', 'ichdj', 'dj', "I'M THE DJ NOW 😎", ['DJ', 'NOW']),
+    ('D',),
+    ('L', 'jetzt', 'finale', 'NOW EVERYBODY IS PARTYING', ['PARTYING']), ('X', 'huss', 'mitmir'), ('H', True),
+    ('L', 'selfie', 'selfie', 'EVERYBODY WANTS A SELFIE', ['SELFIE']), ('X', None, 'mitmir'), ('H', True),
+    ('L', 'polizei', 'polizei', 'THEN THE POLICE SHOWS UP', ['POLICE']),
+    ('L', 'renn', 'rennen', 'EVERYBODY RUNS', ['RUNS']), ('X', 'weiter', 'ausser'), ('H', False),
+    ('L', 'polparty', 'polparty', 'NOW EVEN THE POLICE IS PARTYING', ['POLICE']), ('X', None, 'mitmir'), ('H', True),
+    ('L', 'muede', 'muede', 'EVERYBODY IS TIRED', ['TIRED']), ('X', 'wach', 'ausser'), ('H', False),
+    ('L', 'bester', 'frage', 'AND MY BEST FRIEND?', ['BEST', 'FRIEND?']),
+    ('L', 'immer', 'pflanzedj', 'STILL THE PLANT 🌱', ['PLANT']), ('H', True),
+]
 t = 0.0
-t = refrain(t, 'party', 'strasse', 'bordstein', 'IN THIS TOWN… EVERYBODY GOES OUT PARTYING', ['PARTYING'])
-t = refrain(t, 'freund', 'freunde', 'pflanze', 'IN THIS TOWN… EVERYBODY HAS A BEST FRIEND', ['BEST', 'FRIEND'])
-t = refrain(t, 'club', 'club', 'zimmer', 'IN THIS TOWN… EVERYBODY DANCES AT THE CLUB', ['CLUB'])
-t = refrain(t, 'einlad', 'einladung', 'handy', "IN THIS TOWN… EVERYBODY GOT INVITED TO MIA'S PARTY", ["MIA'S", 'PARTY'])
-
-# Samstag: die große Party
-s = t
-e = sag(s + 0.15, 'samstag')
-texte.append(dict(t0=s + 0.1, t1=e + 0.3, text='SO ON SATURDAY… EVERYBODY WENT TO THE PARTY', hl=['SATURDAY']))
-nodj = naechster_takt(e + 0.35)
-shots.append(dict(id='mia', t0=s, t1=nodj))
-musik.append((s, nodj, 'voll'))
-# Plattenkratzer, Musik weg
-e = sag(nodj + 0.35, 'nodj')
-texte.append(dict(t0=nodj + 0.3, t1=e + 0.4, text='BUT THE DJ NEVER SHOWED UP', hl=['DJ']))
-heim = e + 0.7
-shots.append(dict(id='keindj', t0=nodj, t1=heim))
-e = sag(heim + 0.1, 'heim')
-texte.append(dict(t0=heim + 0.05, t1=e + 0.9, text='EVERYBODY WENT HOME…', hl=['HOME']))
-x0 = e + 1.05
-shots.append(dict(id='heimgehen', t0=heim, t1=x0 - 0.06))
-xe = sag(x0, 'ausser')
-texte.append(dict(t0=x0 - 0.03, t1=xe + 0.6, text='…EXCEPT ME', hl=['EXCEPT', 'ME']))
-dj0 = xe + 0.9
-shots.append(dict(id='allein', t0=x0 - 0.06, t1=dj0))
-musik.append((nodj, dj0, 'still'))
-# „I'm the DJ now“ + Aufbau bis zum Takt
-e = sag(dj0 + 0.15, 'ichdj', 1.0)
-texte.append(dict(t0=dj0 + 0.1, t1=e + 0.5, text="I'M THE DJ NOW 😎", hl=['DJ', 'NOW']))
-drop = naechster_takt(e + 1.2)
-shots.append(dict(id='dj', t0=dj0, t1=drop))
-musik.append((dj0, drop, 'aufbau'))
-# Drop: alle kommen zurück
-e = sag(drop + BEAT * 0.5, 'jetzt')
-texte.append(dict(t0=drop + 0.2, t1=e + 0.15, text='NOW IN THIS TOWN… EVERYBODY PARTIES', hl=['PARTIES']))
-w0 = e + 0.18
-we = sag(w0, 'mitmir', 1.0)
-texte.append(dict(t0=w0, t1=we + 0.5, text='…WITH ME!', hl=['WITH', 'ME!']))
-h = naechster_schlag(we + 0.25)
-for i in range(3):
-    sag(h + i * BEAT, 'huss', 1.0, chor=True)
-    huss.append(h + i * BEAT)
-    kicks.append(h + i * BEAT)
-finale_ende = naechster_takt(h + 2 * BEAT + BEAT * 2.5)
-shots.append(dict(id='finale', t0=drop, t1=h - 0.02))
-shots.append(dict(id='huss', t0=h - 0.02, t1=finale_ende))
-# Nachsatz: der beste Freund ist immer noch die Pflanze
-s = finale_ende
-e = sag(s + 0.15, 'bester')
-texte.append(dict(t0=s + 0.1, t1=e + 0.35, text='AND MY BEST FRIEND?', hl=['BEST', 'FRIEND?']))
-p0 = e + 0.45
-shots.append(dict(id='frage', t0=s, t1=p0 - 0.06))
-pe = sag(p0, 'immer')
-texte.append(dict(t0=p0 - 0.03, t1=pe + 0.5, text='STILL THE PLANT 🌱', hl=['PLANT']))
-h = naechster_schlag(pe + 0.3)
-for i in range(3):
-    sag(h + i * BEAT, 'huss', 1.0, chor=True)
-    huss.append(h + i * BEAT)
-    kicks.append(h + i * BEAT)
-ende_bild = 60.0
-shots.append(dict(id='pflanzedj', t0=p0 - 0.06, t1=h + 3 * BEAT + 0.6))
-shots.append(dict(id='ende', t0=h + 3 * BEAT + 0.6, t1=ende_bild))
-musik.append((drop, ende_bild, 'voll'))
-GESAMT = ende_bild
-print(f'Länge: {GESAMT:.2f} s (Drop bei {drop:.2f} s, letztes HUSS bei {huss[-1]:.2f} s)')
-assert huss[-1] < GESAMT - 2, 'zu lang'
-
+musik = []          # (t0, t1, art)
+modus, m0 = 'voll', 0.0
+drop = None
+for e in ABLAUF:
+    art = e[0]
+    if art == 'M':
+        if t > m0: musik.append((m0, t, modus))
+        modus, m0 = e[1], t
+    elif art == 'D':
+        if t > m0: musik.append((m0, t, modus))
+        drop, modus, m0 = t, 'voll', t
+    elif art == 'L':
+        _, k, sid, txt, hl = e
+        if sid: schnitt(t, sid)
+        text(t, txt, hl)
+        t = sag(t, k) + LUECKE
+    elif art == 'X':
+        _, sid, k = e
+        if sid: schnitt(t - 0.04, sid)
+        if k == 'ausser':
+            text(t, '…EXCEPT ME', ['EXCEPT', 'ME'])
+            if modus == 'voll':
+                musik.append((m0, t, 'voll')); modus, m0 = 'dumpf', t
+        else:
+            text(t, '…WITH ME!', ['WITH', 'ME!'])
+        t = sag(t, k) + 0.04
+    elif art == 'H':
+        for i in range(3):
+            sag(t + i * HS, 'huss', 0.92 + 0.06 * i, chor=e[1])
+            huss.append(t + i * HS); kicks.append(t + i * HS)
+        t = t + 2 * HS + DAUER['huss'] + NACH
+        textende(t)
+        if modus == 'dumpf':
+            musik.append((m0, t, 'dumpf')); modus, m0 = 'voll', t
+GESAMT = 60.0
+print(f'Geschichte vorbei bei {t:.2f} s (Drop bei {drop:.2f} s)')
+assert t < GESAMT - 1.5, 'zu lang'
+schnitt(t, 'ende')
+shots[-1]['t1'] = GESAMT
+textende(t)
+musik.append((m0, GESAMT, modus))
 # ---------- Musik ----------
 N = int(GESAMT * SR)
 tt = np.arange(N) / SR
