@@ -1,0 +1,9 @@
+HUSS HUSS HUSS: was hier von anderen stammt
+
+- three.js (lib/three.min.js): MIT-Lizenz, siehe LICENSE-three.txt
+- mp4-muxer (lib/mp4-muxer.js): MIT-Lizenz, siehe LICENSE-mp4-muxer.txt
+- Schrift „Luckiest Guy“ von Astigmatic (lib/luckiest-guy.woff2): SIL Open Font License 1.1
+- Stimme in ton.mp3: erzeugt mit Piper (rhasspy/piper), Stimme „en_US-ryan-high“.
+  Die Stimme wurde mit dem Datensatz „RyanSpeech“ trainiert (CC BY-NC-SA 4.0):
+  für eigene, nicht kommerzielle Videos in Ordnung, nicht für Werbung oder bezahlte Inhalte.
+- Musik, Figuren, Orte und Geschichte: selbst gemacht (werkzeug/huss-ton.py, games/huss/film.js)

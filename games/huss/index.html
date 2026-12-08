@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HUSS HUSS HUSS — Die Geschichte aus Husshausen</title>
+<meta name="theme-color" content="#0b0716">
+<style>
+  @font-face { font-family: "Luckiest Guy"; src: url(lib/luckiest-guy.woff2) format("woff2"); font-display: block; }
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0716; color: #f3efff; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  .buehne { position: fixed; inset: 0 0 76px 0; display: grid; place-items: center; }
+  #bild { height: 100%; max-width: 100vw; aspect-ratio: 9 / 16; object-fit: contain; background: #000; border-radius: 10px; box-shadow: 0 10px 60px #0008; cursor: pointer; }
+  .leiste { position: fixed; left: 0; right: 0; bottom: 0; height: 76px; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: #140e24; border-top: 1px solid #2a2140; }
+  button { font: 600 15px/1 system-ui, sans-serif; color: #fff; background: #2a2140; border: 0; border-radius: 10px; padding: 12px 14px; cursor: pointer; white-space: nowrap; }
+  button:hover { background: #3a2d5a; }
+  button.haupt { background: #e0262b; }
+  button.haupt:hover { background: #f23a3f; }
+  button:disabled { opacity: .5; cursor: default; }
+  #spur { flex: 1; min-width: 60px; accent-color: #e0262b; }
+  #zeit { font-variant-numeric: tabular-nums; color: #b9b0d6; min-width: 76px; text-align: right; }
+  .start { position: fixed; inset: 0 0 76px 0; display: grid; place-items: center; background: #0b0716cc; z-index: 2; }
+  .start button { font-size: 22px; padding: 20px 30px; border-radius: 16px; background: #e0262b; }
+  .start p { margin: 14px 0 0; text-align: center; color: #b9b0d6; }
+  .hinweis { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); background: #2a2140; padding: 12px 16px; border-radius: 12px; max-width: min(92vw, 520px); z-index: 3; text-align: center; }
+  .hinweis[hidden], .start[hidden] { display: none; }
+  .balken { height: 6px; background: #0b0716; border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .balken i { display: block; height: 100%; width: 0; background: #e0262b; }
+  @media (max-width: 520px) { .leiste { gap: 6px; padding: 0 8px; } button { padding: 11px 10px; font-size: 14px; } #zeit { display: none; } }
+</style>
+</head>
+<body>
+<div class="buehne"><canvas id="bild" aria-label="Animation: HUSS HUSS HUSS"></canvas></div>
+<div class="start" id="start">
+  <div><button type="button" id="los">▶ Abspielen (mit Ton)</button><p>60 Sekunden · Hochformat für TikTok und Reels</p></div>
+</div>
+<div class="leiste">
+  <button type="button" id="play" aria-label="Abspielen">▶</button>
+  <input type="range" id="spur" min="0" max="60" step="0.01" value="0" aria-label="Zeit">
+  <span id="zeit">0:00 / 1:00</span>
+  <button type="button" class="haupt" id="export">⬇ Als Video (MP4)</button>
+</div>
+<div class="hinweis" id="hinweis" hidden><div id="htext"></div><div class="balken"><i id="hbalken"></i></div></div>
+<audio id="ton" src="ton.mp3" preload="auto"></audio>
+<script src="lib/three.min.js"></script>
+<script src="lib/mp4-muxer.js"></script>
+<script src="zeitplan.js"></script>
+<script>
+'use strict';
+(async () => {
+  /* Erst die Schrift laden, dann den Film bauen: die Schilder in der 3D-Welt werden beim Bauen gemalt */
+  try { await document.fonts.load('100px "Luckiest Guy"'); } catch {}
+  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'film.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const $ = s => document.getElementById(s), ton = $('ton'), spur = $('spur'), D = HUSS.dauer;
+  let spielt = false, exportiert = false;
+  const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  function bild(t) { HUSS.zeichne(t); spur.value = t; $('zeit').textContent = fmt(t) + ' / ' + fmt(D); }
+  function schleife() { if (!exportiert) { if (spielt && ton.ended) { spielt = false; $('play').textContent = '▶'; } bild(ton.currentTime || 0); } requestAnimationFrame(schleife); }
+  async function abspielen() { $('start').hidden = true; if (ton.ended || ton.currentTime >= D - .05) ton.currentTime = 0; try { await ton.play(); spielt = true; $('play').textContent = '❚❚'; } catch (e) { hinweis('Ton konnte nicht starten: ' + e.message); } }
+  function pause() { ton.pause(); spielt = false; $('play').textContent = '▶'; }
+  $('los').onclick = abspielen;
+  $('play').onclick = () => spielt ? pause() : abspielen();
+  $('bild').onclick = () => spielt ? pause() : abspielen();
+  spur.oninput = () => { $('start').hidden = true; ton.currentTime = +spur.value; };
+  addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); spielt ? pause() : abspielen(); } });
+  bild(1.2); requestAnimationFrame(schleife);
+
+  function hinweis(text, anteil) { $('hinweis').hidden = !text; $('htext').textContent = text || ''; $('hbalken').style.width = ((anteil || 0) * 100) + '%'; }
+
+  /* Export: Bild für Bild rendern (30 fps, 1080×1920) und mit dem Ton als MP4 speichern */
+  async function tonKodierer() {
+    if (!window.AudioEncoder) return null;
+    for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
+      try { if ((await AudioEncoder.isConfigSupported({ codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 })).supported) return { codec, mux }; } catch {}
+    }
+    return null;
+  }
+  async function bildKodierer() {
+    for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.4d0033', 'avc1.42003e']) {
+      for (const hw of ['no-preference', 'prefer-software']) {
+        const cfg = { codec, width: HUSS.W, height: HUSS.H, bitrate: 12e6, framerate: 30, hardwareAcceleration: hw };
+        try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) return cfg; } catch {}
+      }
+    }
+    return null;
+  }
+  $('export').onclick = async () => {
+    if (exportiert) return;
+    if (!window.VideoEncoder || !window.VideoFrame) { hinweis('Dieser Browser kann hier keine Videos erstellen. Nimm ein aktuelles Chrome oder Edge (am Computer oder Handy).'); setTimeout(() => hinweis(''), 7000); return; }
+    pause(); exportiert = true; $('export').disabled = true;
+    try {
+      const vcfg = await bildKodierer(); if (!vcfg) throw new Error('kein passender Video-Kodierer');
+      const acod = await tonKodierer();
+      hinweis('Ton wird vorbereitet …', 0);
+      const roh = await (await fetch('ton.mp3')).arrayBuffer();
+      const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const puffer = await new AC(2, 48000, 48000).decodeAudioData(roh);
+      const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: HUSS.W, height: HUSS.H, frameRate: 30 },
+        ...(acod ? { audio: { codec: acod.mux, sampleRate: 48000, numberOfChannels: 2 } } : {}), fastStart: 'in-memory' });
+      let fehler = null;
+      const ve = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => fehler = e });
+      ve.configure(vcfg);
+      HUSS.aufloesung(1);
+      const N = Math.round(D * 30), cv = $('bild');
+      for (let i = 0; i < N; i++) {
+        if (fehler) throw fehler;
+        HUSS.zeichne(i / 30);
+        const f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / 30), duration: Math.round(1e6 / 30) });
+        ve.encode(f, { keyFrame: i % 60 === 0 }); f.close();
+        while (ve.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 5));
+        if (i % 5 === 0) { hinweis('Video wird erstellt … ' + Math.round(i / N * 100) + ' %', i / N); await new Promise(r => setTimeout(r, 0)); }
+      }
+      await ve.flush(); ve.close();
+      if (acod) {
+        hinweis('Ton wird eingefügt …', 1);
+        const ae = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => fehler = e });
+        ae.configure({ codec: acod.codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 });
+        const L = puffer.getChannelData(0), Rr = puffer.numberOfChannels > 1 ? puffer.getChannelData(1) : L, n = Math.min(L.length, Math.round(D * 48000)), S = 4800;
+        for (let a = 0; a < n; a += S) {
+          const len = Math.min(S, n - a), d = new Float32Array(len * 2); d.set(L.subarray(a, a + len), 0); d.set(Rr.subarray(a, a + len), len);
+          const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: len, numberOfChannels: 2, timestamp: Math.round(a / 48000 * 1e6), data: d });
+          ae.encode(ad); ad.close();
+        }
+        await ae.flush(); ae.close(); if (fehler) throw fehler;
+      }
+      muxer.finalize();
+      const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'huss-huss-huss.mp4'; document.body.append(a); a.click(); a.remove();
+      hinweis(acod ? 'Fertig! Das Video wurde gespeichert.' : 'Fertig! (Dieser Browser kann keinen Ton kodieren, das Video ist stumm.)', 1);
+    } catch (e) { console.error(e); hinweis('Export hat nicht geklappt: ' + (e && e.message || e)); }
+    HUSS.aufloesung(.5); exportiert = false; $('export').disabled = false; setTimeout(() => hinweis(''), 6000);
+  };
+})();
+</script>
+</body>
+</html>
