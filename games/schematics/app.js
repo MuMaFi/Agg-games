@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ── Sammlung (sammlung.json: nur Verweise und Fakten, keine Dateien) ── */
-const KAT = { haus: 'Häuser', bau: 'Bauwerke', statue: 'Statuen', falle: 'Fallen & PvP', farm: 'Farmen', redstone: 'Redstone', deko: 'Deko', fahrzeug: 'Fahrzeuge', sonst: 'Sonstiges' };
+const KAT = { trapper: 'YouTuber-Fallen', haus: 'Häuser', bau: 'Bauwerke', statue: 'Statuen', falle: 'Fallen & PvP', farm: 'Farmen', redstone: 'Redstone', deko: 'Deko', fahrzeug: 'Fahrzeuge', sonst: 'Sonstiges' };
 const MCMOD_SEITE = slug => `https://www.mc-mod.net/schematics/${slug}/`;
 const MCMOD_DL = datei => `https://dl2.mc-mod.net/dl2.php?file=${datei}`;
 let SAMMLUNG = [], kat = 'alle', suche = '', sortierung = 'name', zeigeBis = 60, gewaehlt = null;
@@ -22,8 +22,8 @@ function passt(e, w){
 function gefiltert(){
   const w = norm(suche).split(' ').filter(Boolean);
   const r = SAMMLUNG.filter(e => (kat === 'alle' || e.kat === kat) && (!w.length || passt(e, w)));
-  if(sortierung === 'klein') r.sort((a, b) => a.bloecke - b.bloecke);
-  else if(sortierung === 'gross') r.sort((a, b) => b.bloecke - a.bloecke);
+  if(sortierung === 'klein') r.sort((a, b) => (a.bloecke || 1e9) - (b.bloecke || 1e9));
+  else if(sortierung === 'gross') r.sort((a, b) => (b.bloecke || 0) - (a.bloecke || 0));
   else if(sortierung === 'neu') r.sort((a, b) => vers(b.version) < vers(a.version) ? -1 : vers(b.version) > vers(a.version) ? 1 : a.name.localeCompare(b.name));
   return r;
 }
@@ -44,8 +44,8 @@ function liste(){
   $('liste').innerHTML = r.slice(0, zeigeBis).map(e => `
     <button class="karte" data-i="${e.i}" aria-current="${e === gewaehlt}">
       <b>${esc(e.name)}</b>
-      <div class="von">von <em>${esc(e.autor || 'unbekannt')}</em> · mc-mod.net</div>
-      <div class="fuss"><span class="tag">${KAT[e.kat]}</span><span class="tag">${e.w} × ${e.l} × ${e.h}</span><span class="tag"><b>${zahl(e.bloecke)}</b> Blöcke</span><span class="tag">.${esc(e.format)}</span></div>
+      <div class="von">${e.youtuber ? `Falle von <em>${esc(e.youtuber)}</em> · nachgebaut von ${e.autor ? esc(e.autor) : 'einem Fan'}` : `von <em>${esc(e.autor || 'unbekannt')}</em>`} · ${esc(e.quelle)}</div>
+      <div class="fuss"><span class="tag">${KAT[e.kat]}</span>${e.groesse ? `<span class="tag">${esc(e.groesse)}</span>` : ''}${e.bloecke ? `<span class="tag"><b>${zahl(e.bloecke)}</b> Blöcke</span>` : ''}<span class="tag">.${esc(e.format)}</span></div>
     </button>`).join('') || '<p class="klein">Nichts gefunden. Probier ein anderes Wort, auch Englisch hilft (die Namen sind englisch).</p>';
   $('mehr').hidden = r.length <= zeigeBis;
   $('mehr').textContent = `Mehr zeigen (${zahl(r.length - zeigeBis)} weitere)`;
@@ -62,10 +62,17 @@ fetch('sammlung.json?v=202612161400').then(r => { if(!r.ok) throw new Error(r.st
     const e = { i };
     F.forEach((f, k) => { e[f] = z[k]; });
     e.mat = e.mat ? e.mat.split(' ').map(t => { const p = t.lastIndexOf(':'); return { id: t.slice(0, p), n: +t.slice(p + 1) }; }) : [];
+    e.quelle = 'mc-mod.net'; e.seite = MCMOD_SEITE(e.slug); e.dl = MCMOD_DL(e.datei);
+    e.groesse = `${e.w} × ${e.l} × ${e.h}`;
     e.such = ' ' + norm(`${e.name} ${e.autor} ${KAT[e.kat]} ${e.kat}`) + ' ';
     return e;
   });
-  $('untertitel').textContent = `${zahl(SAMMLUNG.length)} kostenlose Bauten von mc-mod.net: Häuser, Burgen, Statuen, Fallen, Farmen und Redstone. Ein Klick zeigt Größe, Blockzahl und Materialliste.`;
+  /* Fan-Nachbauten der Trap-YouTuber (quellen.js) vorne dazu */
+  const extra = (SB.TRAPPER || []).map(t => Object.assign({}, t, { kat: 'trapper', mat: [], seite: t.url, dl: t.url,
+    such: ' ' + norm(`${t.name} ${t.youtuber} ${t.autor} trap falle trapper youtuber`) + ' ' }));
+  SAMMLUNG = extra.concat(SAMMLUNG);
+  SAMMLUNG.forEach((e, i) => { e.i = i; });
+  $('untertitel').textContent = `${zahl(SAMMLUNG.length)} kostenlose Bauten: Fallen von Trap-YouTubern, Häuser, Burgen, Statuen, Farmen und Redstone. Ein Klick zeigt Größe, Blockzahl und Materialliste.`;
   chips(); liste();
 }).catch(e => { $('liste').innerHTML = `<p class="klein">Die Sammlung konnte nicht geladen werden (${esc(e.message || e)}).</p>`; });
 
@@ -77,13 +84,16 @@ function waehle(e){
   $('steck').hidden = false; $('info').hidden = true; $('ohne').hidden = true;
   $('s-zurueck').hidden = !s;
   $('s-name').textContent = e.name;
-  $('s-autor').textContent = `von ${e.autor || 'unbekannt'} · auf mc-mod.net`;
-  $('s-gr').innerHTML = `${e.w}×<wbr>${e.l}×<wbr>${e.h}`;
-  $('s-bl').textContent = zahl(e.bloecke);
-  $('s-ar').textContent = zahl(e.arten);
-  $('s-meta').textContent = `${KAT[e.kat]} · .${e.format}${e.version ? ' · ab Minecraft ' + e.version : ''} · ${e.w} breit, ${e.l} lang, ${e.h} hoch`;
-  $('s-dl').href = MCMOD_DL(e.datei);
-  $('s-seite').href = MCMOD_SEITE(e.slug);
+  $('s-autor').textContent = e.youtuber ? `Falle von ${e.youtuber}, nachgebaut${e.autor ? ' von ' + e.autor : ' von einem Fan'} · auf ${e.quelle}` : `von ${e.autor || 'unbekannt'} · auf ${e.quelle}`;
+  $('s-gr').innerHTML = e.groesse ? esc(e.groesse).replace(/ × /g, '×<wbr>') : '–';
+  $('s-bl').textContent = e.bloecke ? zahl(e.bloecke) : '–';
+  $('s-ar').textContent = e.arten ? zahl(e.arten) : '–';
+  $('s-meta').textContent = e.w ? `${KAT[e.kat]} · .${e.format}${e.version ? ' · ab Minecraft ' + e.version : ''} · ${e.w} breit, ${e.l} lang, ${e.h} hoch`
+    : `${KAT[e.kat]} · .${e.format} · Nachbau aus einem Video, nicht offiziell vom YouTuber`;
+  $('s-quelle').textContent = `Die Datei kommt von ${e.quelle}.`;
+  $('s-dl').href = e.dl; $('s-dl').hidden = !!e.youtuber;
+  $('s-seite').href = e.seite; $('s-seite').textContent = e.youtuber ? `Zur Seite auf ${e.quelle} ↗` : '3D-Vorschau auf mc-mod.net ↗';
+  $('s-seite').classList.toggle('haupt', !!e.youtuber);
   const stapel = n => n >= 64 ? `${Math.floor(n / 64)} Stapel${n % 64 ? ' + ' + n % 64 : ''}` : '';
   /* Wie bei geöffneten Dateien: Blöcke in das umrechnen, was man zum Bauen
      wirklich braucht (Redstone-Leitung → Redstone-Staub, Wandfackel → Fackel …) */
@@ -103,12 +113,12 @@ function waehle(e){
       if(b && (b.oben || b.seite)) bild = kachelCanvas(b, true).toDataURL();
     } catch(x){ /* dann ohne Bild */ }
     return `<li>${bild ? `<img alt="" src="${bild}">` : '<i class="ohnebild"></i>'}<span>${esc(m.name)}</span><span class="n">${zahl(m.n)}${stapel(m.n) ? `<small>${stapel(m.n)}</small>` : ''}</span></li>`;
-  }).join('') || '<li>Keine Angaben</li>';
-  steckText = `${e.name} (von ${e.autor}, mc-mod.net)\n` + reihen.map(m => `${m.n}× ${m.name}${stapel(m.n) ? ' (' + stapel(m.n) + ')' : ''}`).join('\n');
+  }).join('') || `<li>${e.youtuber ? 'Die Seite nennt keine Materialliste. Öffne die Datei hier, dann rechnet der Betrachter sie aus.' : 'Keine Angaben'}</li>`;
+  steckText = `${e.name} (${e.quelle})\n` + reihen.map(m => `${m.n}× ${m.name}${stapel(m.n) ? ' (' + stapel(m.n) + ')' : ''}`).join('\n');
   if(!s){
     $('leer').querySelector('h3').textContent = e.name;
-    $('leer').querySelector('p').innerHTML = `${e.w} × ${e.l} × ${e.h} Blöcke groß, ${zahl(e.bloecke)} Blöcke. Hol dir die Datei bei mc-mod.net und zieh sie hierher: dann siehst du den Bau in 3D und Ebene für Ebene.`;
-    $('leerDl').href = MCMOD_DL(e.datei); $('leerDl').hidden = false;
+    $('leer').querySelector('p').textContent = `${e.groesse ? e.groesse + ' Blöcke groß' : 'Größe unbekannt'}${e.bloecke ? ', ' + zahl(e.bloecke) + ' Blöcke' : ''}. Hol dir die Datei bei ${e.quelle} und zieh sie hierher: dann siehst du den Bau in 3D und Ebene für Ebene.`;
+    $('leerDl').href = e.youtuber ? e.seite : e.dl; $('leerDl').textContent = `Download bei ${e.quelle} ↗`; $('leerDl').hidden = false;
   }
   if(window.matchMedia('(max-width:980px)').matches) $('steck').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
