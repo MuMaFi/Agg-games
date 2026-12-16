@@ -38,6 +38,17 @@ h2{font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:upper
 .karte .fuss{display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; align-items:center}
 .tag{font-size:11px; padding:1px 8px; border-radius:999px; color:var(--tinte-faint); background:var(--papier); border:1px solid var(--linie)}
 .karte .los{margin-left:auto; font-size:12px; font-weight:700; color:var(--gruen)}
+.suche{width:100%; height:36px; margin:12px 0 0; padding:0 12px; border:1px solid var(--linie); border-radius:8px; background:var(--weiss); font-size:14px}
+.suche:focus{outline:2px solid var(--gruen); outline-offset:-1px; border-color:var(--gruen)}
+.sortier{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 10px; font-size:12.5px; color:var(--tinte-dim)}
+.sortier select{border:1px solid var(--linie); border-radius:6px; background:var(--weiss); padding:3px 6px; font-size:12.5px}
+.chip small{font-weight:500; opacity:.7}
+button.karte{width:100%; text-align:left; cursor:pointer; font:inherit; color:inherit}
+.karte[aria-current="true"]{border-color:var(--gruen); box-shadow:0 0 0 2px var(--gruen-hell)}
+.karte .fuss b{display:inline; font-size:11px}
+.mehr{width:100%; justify-content:center}
+.knoepfe2{display:grid; gap:6px; margin-top:10px}
+.knoepfe2 .knopf{justify-content:center; height:38px}
 .seite{display:block; text-decoration:none; padding:8px 0; border-bottom:1px solid var(--linie)}
 .seite b{font-size:13.5px; color:var(--tinte); border-bottom:1px solid var(--gruen)}
 .seite span{display:block; font-size:12px; color:var(--tinte-dim)}
@@ -68,9 +79,10 @@ h2{font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:upper
 .lade{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(238,241,238,.8); font-weight:600}
 .fehler{margin:12px; padding:10px 12px; border-radius:8px; background:#fdecec; color:#8a1f1f; font-size:13px}
 
-.zahlen{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0}
+.zahlen{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0}
 .zahl{background:var(--papier); border:1px solid var(--linie); border-radius:8px; padding:8px 10px}
-.zahl b{display:block; font-size:16px}
+.zahl b{display:block; font-size:16px; overflow-wrap:anywhere; line-height:1.25}
+.mat .ohnebild{width:20px; height:20px; flex:none; border-radius:2px; background:var(--papier); border:1px solid var(--linie)}
 .zahl span{font-size:11px; color:var(--tinte-faint); text-transform:uppercase; letter-spacing:.08em}
 .export{display:grid; grid-template-columns:repeat(3,1fr); gap:6px}
 .export .knopf{justify-content:center; padding:0 6px}
@@ -137,17 +149,22 @@ body:not(.bereit) .app{visibility:hidden}
 
   <aside class="spalte links">
     <h1>Schematics</h1>
-    <p class="klein">Kostenlose Fallen, Redstone und Farmen von anderen Seiten. Lade die Datei beim Ersteller herunter und öffne sie hier: in 3D, Ebene für Ebene, mit Materialliste.</p>
-    <div class="chips" id="chips" role="group" aria-label="Art">
-      <button class="chip" data-kat="alle" aria-pressed="true">Alle</button>
-      <button class="chip" data-kat="falle" aria-pressed="false">Fallen</button>
-      <button class="chip" data-kat="redstone" aria-pressed="false">Redstone</button>
-      <button class="chip" data-kat="farm" aria-pressed="false">Farmen</button>
+    <p class="klein" id="untertitel">Kostenlose Bauten von mc-mod.net: Häuser, Burgen, Statuen, Fallen, Farmen und Redstone. Ein Klick zeigt Größe, Blockzahl und Materialliste.</p>
+    <input type="search" class="suche" id="suche" placeholder="Suchen, z. B. Burg, Drache, Eisenfarm …" aria-label="Sammlung durchsuchen">
+    <div class="chips" id="chips" role="group" aria-label="Art"></div>
+    <div class="sortier"><span id="anzahl"></span>
+      <select id="sort" aria-label="Sortieren">
+        <option value="name">A–Z</option>
+        <option value="klein">Wenigste Blöcke</option>
+        <option value="gross">Meiste Blöcke</option>
+        <option value="neu">Neueste Version</option>
+      </select>
     </div>
-    <div id="liste"></div>
+    <div id="liste"><p class="klein">Sammlung wird geladen …</p></div>
+    <button class="knopf mehr" id="mehr" hidden>Mehr zeigen</button>
     <h2>Mehr finden</h2>
     <div id="seiten"></div>
-    <p class="hinweis">Alle Designs gehören ihren Erstellern. Hier liegen keine fremden Dateien, nur Links zur Originalseite. Wer seinen Eintrag entfernt haben möchte, meldet sich über das GitHub-Projekt.</p>
+    <p class="hinweis">Alle Bauten gehören ihren Erstellern. Hier liegen keine fremden Dateien und Bilder, nur Links zur Originalseite und Angaben wie Größe, Blockzahl und Materialien von dort. Wer seinen Eintrag entfernt haben möchte, meldet sich über das GitHub-Projekt.</p>
   </aside>
 
   <section class="mitte">
@@ -172,7 +189,10 @@ body:not(.bereit) .app{visibility:hidden}
         <div class="box">
           <h3>Schematic öffnen</h3>
           <p>Zieh eine <b>.litematic</b>-, <b>.schem</b>- oder <b>.nbt</b>-Datei hierher oder wähle sie aus. Sie bleibt auf deinem Gerät, nichts wird hochgeladen.</p>
-          <button class="knopf haupt" id="oeffnen2">Datei auswählen</button>
+          <div class="knoepfe2" style="max-width:280px;margin:0 auto">
+            <a class="knopf haupt" id="leerDl" target="_blank" rel="noopener nofollow" hidden>Download bei mc-mod.net ↗</a>
+            <button class="knopf" id="oeffnen2">Datei auswählen</button>
+          </div>
         </div>
       </div>
       <div class="lade" id="lade" hidden>Wird gelesen …</div>
@@ -181,6 +201,24 @@ body:not(.bereit) .app{visibility:hidden}
   </section>
 
   <aside class="spalte rechts">
+    <div id="steck" hidden>
+      <h1 id="s-name">—</h1>
+      <p class="klein" id="s-autor"></p>
+      <div class="zahlen">
+        <div class="zahl"><b id="s-gr">–</b><span>Größe</span></div>
+        <div class="zahl"><b id="s-bl">–</b><span>Blöcke</span></div>
+        <div class="zahl"><b id="s-ar">–</b><span>Arten</span></div>
+      </div>
+      <p class="klein" id="s-meta"></p>
+      <div class="knoepfe2">
+        <a class="knopf haupt" id="s-dl" target="_blank" rel="noopener nofollow">Download beim Original ↗</a>
+        <a class="knopf" id="s-seite" target="_blank" rel="noopener">3D-Vorschau auf mc-mod.net ↗</a>
+      </div>
+      <p class="hinweis" style="margin-top:8px">Die Datei kommt von mc-mod.net. Danach hier mit „Datei öffnen“ laden: dann siehst du sie in 3D und Ebene für Ebene.</p>
+      <h2>Materialliste <button class="knopf" id="s-kopieren" style="height:24px;padding:0 8px;font-size:11.5px;float:right;margin-top:-4px">Kopieren</button></h2>
+      <ul class="mat" id="s-mat"></ul>
+      <button class="knopf" id="s-zurueck" hidden style="margin-top:14px">← Zur geöffneten Datei</button>
+    </div>
     <div id="info" hidden>
       <h1 id="name">—</h1>
       <p class="klein" id="autor"></p>
@@ -201,7 +239,7 @@ body:not(.bereit) .app{visibility:hidden}
     </div>
     <div id="ohne">
       <h2 style="margin-top:0">So geht’s</h2>
-      <p class="klein">1. Links ein Design aussuchen und auf der Seite des Erstellers herunterladen.<br>2. Hier mit „Datei öffnen“ laden.<br>3. Drehen mit einem Finger oder der Maus, zoomen mit zwei Fingern oder dem Mausrad. Unter „Ebenen“ siehst du den Bauplan Schicht für Schicht.</p>
+      <p class="klein">1. Links einen Bau anklicken: Hier stehen dann Größe, Blockzahl und Materialliste.<br>2. Mit „Download beim Original“ die Datei bei mc-mod.net holen.<br>3. Hier mit „Datei öffnen“ laden.<br>4. Drehen mit einem Finger oder der Maus, zoomen mit zwei Fingern oder dem Mausrad. Unter „Ebenen“ siehst du den Bauplan Schicht für Schicht.</p>
     </div>
     <div class="zuletzt" id="zuletztBox" hidden>
       <h2>Zuletzt geöffnet</h2>
@@ -213,13 +251,13 @@ body:not(.bereit) .app{visibility:hidden}
 
 <script src="../rendernail/lib/three.min.js"></script>
 <script src="../rendernail/lib/OrbitControls.js"></script>
-<script src="bloecke.js?v=202612161200"></script>
-<script src="formate.js?v=202612161200"></script>
-<script src="mc.js?v=202612161200"></script>
-<script src="modell.js?v=202612161200"></script>
-<script src="quellen.js?v=202612161200"></script>
-<script src="ansicht.js?v=202612161200"></script>
-<script src="ansicht2d.js?v=202612161200"></script>
-<script src="app.js?v=202612161200"></script>
+<script src="bloecke.js?v=202612161400"></script>
+<script src="formate.js?v=202612161400"></script>
+<script src="mc.js?v=202612161400"></script>
+<script src="modell.js?v=202612161400"></script>
+<script src="quellen.js?v=202612161400"></script>
+<script src="ansicht.js?v=202612161400"></script>
+<script src="ansicht2d.js?v=202612161400"></script>
+<script src="app.js?v=202612161400"></script>
 </body>
 </html>

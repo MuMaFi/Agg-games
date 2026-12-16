@@ -4,27 +4,121 @@
 const SB = window.SB;
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const KAT = { falle: 'Falle', redstone: 'Redstone', farm: 'Farm' };
 
-/* ── Sammlung ───────────────────────────────────────────────────── */
-let kat = 'alle';
-function liste(){
-  const html = SB.DESIGNS.filter(d => kat === 'alle' || d.kat === kat).map(d => `
-    <a class="karte" href="${esc(d.url)}" target="_blank" rel="noopener">
-      <b>${esc(d.name)}</b>
-      <div class="von">von <em>${esc(d.autor)}</em> · ${esc(d.quelle)}</div>
-      <p>${esc(d.kurz)}</p>
-      <div class="fuss"><span class="tag">${KAT[d.kat] || d.kat}</span><span class="tag">${esc(d.format)}</span>${d.groesse ? `<span class="tag">${esc(d.groesse)}</span>` : ''}<span class="los">Zur Seite ↗</span></div>
-    </a>`).join('');
-  $('liste').innerHTML = html;
+/* ── Sammlung (sammlung.json: nur Verweise und Fakten, keine Dateien) ── */
+const KAT = { haus: 'Häuser', bau: 'Bauwerke', statue: 'Statuen', falle: 'Fallen & PvP', farm: 'Farmen', redstone: 'Redstone', deko: 'Deko', fahrzeug: 'Fahrzeuge', sonst: 'Sonstiges' };
+const MCMOD_SEITE = slug => `https://www.mc-mod.net/schematics/${slug}/`;
+const MCMOD_DL = datei => `https://dl2.mc-mod.net/dl2.php?file=${datei}`;
+let SAMMLUNG = [], kat = 'alle', suche = '', sortierung = 'name', zeigeBis = 60, gewaehlt = null;
+const zahl = n => n.toLocaleString('de-DE');
+const vers = v => (v || '').split('.').map(x => x.padStart(4, '0')).join('.');
+/* Suche ohne Rücksicht auf Groß/klein, Umlaute und Bindestriche */
+const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ');
+/* Ein paar deutsche Suchwörter, damit „Burg“ auch „Castle“ findet */
+const WOERTER = { burg: 'castle', schloss: 'castle palace', haus: 'house', haeuser: 'house', hauser: 'house', turm: 'tower', kirche: 'church', tempel: 'temple', statue: 'statue', drache: 'dragon', falle: 'trap', farm: 'farm', eisen: 'iron', gold: 'gold', schiff: 'ship', boot: 'boat', bruecke: 'bridge', brucke: 'bridge', baum: 'tree', garten: 'garden', brunnen: 'fountain', muehle: 'mill', muhle: 'mill', mittelalter: 'medieval', modern: 'modern', zug: 'train', auto: 'car', tuer: 'door', tur: 'door', lager: 'storage', dorf: 'village', insel: 'island', weihnachten: 'christmas', leuchtturm: 'lighthouse', zucker: 'sugar', kuerbis: 'pumpkin', kurbis: 'pumpkin', melone: 'melon' };
+function passt(e, w){
+  return w.every(x => e.such.includes(x) || (WOERTER[x] && WOERTER[x].split(' ').some(y => e.such.includes(y))));
 }
-for(const c of document.querySelectorAll('#chips .chip')) c.addEventListener('click', () => {
-  kat = c.dataset.kat;
-  for(const o of document.querySelectorAll('#chips .chip')) o.setAttribute('aria-pressed', String(o === c));
-  liste();
-});
+function gefiltert(){
+  const w = norm(suche).split(' ').filter(Boolean);
+  const r = SAMMLUNG.filter(e => (kat === 'alle' || e.kat === kat) && (!w.length || passt(e, w)));
+  if(sortierung === 'klein') r.sort((a, b) => a.bloecke - b.bloecke);
+  else if(sortierung === 'gross') r.sort((a, b) => b.bloecke - a.bloecke);
+  else if(sortierung === 'neu') r.sort((a, b) => vers(b.version) < vers(a.version) ? -1 : vers(b.version) > vers(a.version) ? 1 : a.name.localeCompare(b.name));
+  return r;
+}
+function chips(){
+  const n = { alle: SAMMLUNG.length };
+  for(const e of SAMMLUNG) n[e.kat] = (n[e.kat] || 0) + 1;
+  $('chips').innerHTML = ['alle', ...Object.keys(KAT)].filter(k => n[k]).map(k =>
+    `<button class="chip" data-kat="${k}" aria-pressed="${k === kat}">${k === 'alle' ? 'Alle' : KAT[k]} <small>${n[k]}</small></button>`).join('');
+  for(const c of $('chips').querySelectorAll('.chip')) c.addEventListener('click', () => {
+    kat = c.dataset.kat; zeigeBis = 60;
+    for(const o of $('chips').querySelectorAll('.chip')) o.setAttribute('aria-pressed', String(o === c));
+    liste();
+  });
+}
+function liste(){
+  const r = gefiltert();
+  $('anzahl').textContent = r.length === 1 ? '1 Bau' : `${zahl(r.length)} Bauten`;
+  $('liste').innerHTML = r.slice(0, zeigeBis).map(e => `
+    <button class="karte" data-i="${e.i}" aria-current="${e === gewaehlt}">
+      <b>${esc(e.name)}</b>
+      <div class="von">von <em>${esc(e.autor || 'unbekannt')}</em> · mc-mod.net</div>
+      <div class="fuss"><span class="tag">${KAT[e.kat]}</span><span class="tag">${e.w} × ${e.l} × ${e.h}</span><span class="tag"><b>${zahl(e.bloecke)}</b> Blöcke</span><span class="tag">.${esc(e.format)}</span></div>
+    </button>`).join('') || '<p class="klein">Nichts gefunden. Probier ein anderes Wort, auch Englisch hilft (die Namen sind englisch).</p>';
+  $('mehr').hidden = r.length <= zeigeBis;
+  $('mehr').textContent = `Mehr zeigen (${zahl(r.length - zeigeBis)} weitere)`;
+  for(const k of $('liste').querySelectorAll('.karte')) k.addEventListener('click', () => waehle(SAMMLUNG[+k.dataset.i]));
+}
+$('mehr').addEventListener('click', () => { zeigeBis += 120; liste(); });
+let suchZeit = 0;
+$('suche').addEventListener('input', e => { clearTimeout(suchZeit); suchZeit = setTimeout(() => { suche = e.target.value; zeigeBis = 60; liste(); }, 120); });
+$('sort').addEventListener('change', e => { sortierung = e.target.value; liste(); });
 $('seiten').innerHTML = SB.SEITEN.map(s => `<a class="seite" href="${esc(s.url)}" target="_blank" rel="noopener"><b>${esc(s.name)}</b><span>${esc(s.text)}</span></a>`).join('');
-liste();
+fetch('sammlung.json?v=202612161400').then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
+  const F = j.felder;
+  SAMMLUNG = j.eintraege.map((z, i) => {
+    const e = { i };
+    F.forEach((f, k) => { e[f] = z[k]; });
+    e.mat = e.mat ? e.mat.split(' ').map(t => { const p = t.lastIndexOf(':'); return { id: t.slice(0, p), n: +t.slice(p + 1) }; }) : [];
+    e.such = ' ' + norm(`${e.name} ${e.autor} ${KAT[e.kat]} ${e.kat}`) + ' ';
+    return e;
+  });
+  $('untertitel').textContent = `${zahl(SAMMLUNG.length)} kostenlose Bauten von mc-mod.net: Häuser, Burgen, Statuen, Fallen, Farmen und Redstone. Ein Klick zeigt Größe, Blockzahl und Materialliste.`;
+  chips(); liste();
+}).catch(e => { $('liste').innerHTML = `<p class="klein">Die Sammlung konnte nicht geladen werden (${esc(e.message || e)}).</p>`; });
+
+/* Steckbrief eines Baus: alles, was die Originalseite an Fakten nennt */
+let steckText = '';
+function waehle(e){
+  gewaehlt = e;
+  for(const k of $('liste').querySelectorAll('.karte')) k.setAttribute('aria-current', String(+k.dataset.i === e.i));
+  $('steck').hidden = false; $('info').hidden = true; $('ohne').hidden = true;
+  $('s-zurueck').hidden = !s;
+  $('s-name').textContent = e.name;
+  $('s-autor').textContent = `von ${e.autor || 'unbekannt'} · auf mc-mod.net`;
+  $('s-gr').innerHTML = `${e.w}×<wbr>${e.l}×<wbr>${e.h}`;
+  $('s-bl').textContent = zahl(e.bloecke);
+  $('s-ar').textContent = zahl(e.arten);
+  $('s-meta').textContent = `${KAT[e.kat]} · .${e.format}${e.version ? ' · ab Minecraft ' + e.version : ''} · ${e.w} breit, ${e.l} lang, ${e.h} hoch`;
+  $('s-dl').href = MCMOD_DL(e.datei);
+  $('s-seite').href = MCMOD_SEITE(e.slug);
+  const stapel = n => n >= 64 ? `${Math.floor(n / 64)} Stapel${n % 64 ? ' + ' + n % 64 : ''}` : '';
+  /* Wie bei geöffneten Dateien: Blöcke in das umrechnen, was man zum Bauen
+     wirklich braucht (Redstone-Leitung → Redstone-Staub, Wandfackel → Fackel …) */
+  const zeilen = new Map();
+  for(const m of e.mat){
+    let it = null;
+    try { it = SB.itemFuer(SB.zerlege('minecraft:' + m.id)); } catch(x){ it = { id: m.id, name: SB.name(m.id), n: 1 }; }
+    if(!it || !it.n) continue;
+    const alt = zeilen.get(it.id) || { id: it.id, block: m.id, name: it.name, n: 0 };
+    alt.n += m.n * it.n; zeilen.set(it.id, alt);
+  }
+  const reihen = [...zeilen.values()].sort((a, b) => b.n - a.n);
+  $('s-mat').innerHTML = reihen.map(m => {
+    let bild = '';
+    try {
+      const b = modelle && modelle.fuer('minecraft:' + m.block);
+      if(b && (b.oben || b.seite)) bild = kachelCanvas(b, true).toDataURL();
+    } catch(x){ /* dann ohne Bild */ }
+    return `<li>${bild ? `<img alt="" src="${bild}">` : '<i class="ohnebild"></i>'}<span>${esc(m.name)}</span><span class="n">${zahl(m.n)}${stapel(m.n) ? `<small>${stapel(m.n)}</small>` : ''}</span></li>`;
+  }).join('') || '<li>Keine Angaben</li>';
+  steckText = `${e.name} (von ${e.autor}, mc-mod.net)\n` + reihen.map(m => `${m.n}× ${m.name}${stapel(m.n) ? ' (' + stapel(m.n) + ')' : ''}`).join('\n');
+  if(!s){
+    $('leer').querySelector('h3').textContent = e.name;
+    $('leer').querySelector('p').innerHTML = `${e.w} × ${e.l} × ${e.h} Blöcke groß, ${zahl(e.bloecke)} Blöcke. Hol dir die Datei bei mc-mod.net und zieh sie hierher: dann siehst du den Bau in 3D und Ebene für Ebene.`;
+    $('leerDl').href = MCMOD_DL(e.datei); $('leerDl').hidden = false;
+  }
+  if(window.matchMedia('(max-width:980px)').matches) $('steck').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('s-kopieren').addEventListener('click', async () => {
+  const k = $('s-kopieren');
+  try { await navigator.clipboard.writeText(steckText); k.textContent = 'Kopiert ✓'; }
+  catch(e){ k.textContent = 'Geht nicht'; }
+  setTimeout(() => { k.textContent = 'Kopieren'; }, 1600);
+});
+$('s-zurueck').addEventListener('click', () => { $('steck').hidden = true; $('info').hidden = !s; });
 
 /* ── Betrachter ─────────────────────────────────────────────────── */
 let ansicht = null, s = null, modus = '3d', ebeneY = 0, nur = false;
@@ -93,7 +187,7 @@ $('mcNeu').addEventListener('click', async ev => {
 function zeigen(neu){
   s = neu;
   $('leer').hidden = true;
-  $('info').hidden = false; $('ohne').hidden = true;
+  $('info').hidden = false; $('ohne').hidden = true; $('steck').hidden = true;
   $('modus').hidden = false; $('ebenen').hidden = false; $('kamera').hidden = modus !== '3d';
   $('name').textContent = s.name || 'Schematic';
   $('autor').textContent = s.autor ? 'von ' + s.autor : '';
@@ -262,7 +356,7 @@ function material(){
   $('mat').innerHTML = reihen.map(r => {
     const b = modelle.fuer(r.state);
     const bildUrl = (b.oben || b.seite) ? kachelCanvas(b, true).toDataURL() : '';
-    return `<li><img alt="" src="${bildUrl}"><span>${esc(r.name)}</span><span class="n">${r.n.toLocaleString('de-DE')}${stapel(r.n) ? `<small>${stapel(r.n)}</small>` : ''}</span></li>`;
+    return `<li>${bildUrl ? `<img alt="" src="${bildUrl}">` : '<i class="ohnebild"></i>'}<span>${esc(r.name)}</span><span class="n">${r.n.toLocaleString('de-DE')}${stapel(r.n) ? `<small>${stapel(r.n)}</small>` : ''}</span></li>`;
   }).join('') || '<li>Leer</li>';
   materialText = `${s.name}\n` + reihen.map(r => `${r.n}× ${r.name}${stapel(r.n) ? ' (' + stapel(r.n) + ')' : ''}`).join('\n');
 }
