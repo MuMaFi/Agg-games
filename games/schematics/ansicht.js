@@ -109,10 +109,75 @@ function ersatzBoxen(i, id, p){
 }
 SB.ersatzBoxen = ersatzBoxen;
 
+/* ── Gemeinsam für WebGL- und Canvas-Ansicht ───────────────────── */
+/* Palette vorbereiten: Modell, Tönung, deckend */
+function bereitePalette(modelle, atlas, palette){
+  return palette.map(st => {
+    const e = modelle.fuer(st);
+    const farbe = getoent(e.id) ? SB.toenung(e.id, e.p) : null;
+    const deckend = e.voll && e.flaechen.every(f => atlas.art.get(f.tex) === 'fest');
+    return Object.assign({}, e, { farbe, deckend });
+  });
+}
+
+/* Alle sichtbaren Flächen der Ebenen yMin…yMax. Für jede Fläche ruft
+   aus(art, ecken, uv, tex, farbe) — ecken in Blockeinheiten, Mitte bei 0. */
+function sammle(s, pal, atlas, yMin, yMax, aus){
+  const { w, l, daten } = s;
+  const ox = -w / 2, oz = -l / 2;
+  const at = (x, y, z) => (x < 0 || y < yMin || z < 0 || x >= w || y > yMax || z >= l) ? null : pal[daten[x + z * w + y * w * l]];
+  const weiter = (f, X, Y, Z, farbe, hell, art) => {
+    const c = f.tint && farbe ? farbe : [1, 1, 1];
+    aus(art, f.pos.map(p => [X + p[0] / 16, Y + p[1] / 16, Z + p[2] / 16]), f.uv, f.tex, [c[0] * hell, c[1] * hell, c[2] * hell]);
+  };
+  for(let y = yMin; y <= yMax; y++) for(let z = 0; z < l; z++) for(let x = 0; x < w; x++){
+    const e = pal[daten[x + z * w + y * w * l]];
+    if(!e || e.luft) continue;
+    const nb = {};
+    for(const d in RICHT){ const r = RICHT[d]; nb[d] = at(x + r[0], y + r[1], z + r[2]); }
+    if(e.fluessig){
+      /* Flüssigkeiten haben kein Modell: Quader, oben etwas tiefer */
+      const oben = nb.up && nb.up.id === e.id ? 16 : 14;
+      const box = { north: [[16, oben, 0], [0, oben, 0], [0, 0, 0], [16, 0, 0]], south: [[0, oben, 16], [16, oben, 16], [16, 0, 16], [0, 0, 16]], west: [[0, oben, 0], [0, oben, 16], [0, 0, 16], [0, 0, 0]], east: [[16, oben, 16], [16, oben, 0], [16, 0, 0], [16, 0, 16]], up: [[0, oben, 0], [16, oben, 0], [16, oben, 16], [0, oben, 16]], down: [[0, 0, 16], [16, 0, 16], [16, 0, 0], [0, 0, 0]] };
+      for(const d in box){
+        const n = nb[d];
+        if(n && (n.id === e.id || n.deckend)) continue;
+        weiter({ pos: box[d], uv: [[0, 0], [16, 0], [16, 16], [0, 16]], tex: e.fluessig, tint: true }, ox + x, y, oz + z, e.farbe, HELL[d], e.id === 'lava' ? 'fest' : 'durch');
+      }
+    }
+    for(const f of e.flaechen){
+      if(f.cull){
+        const n = nb[f.cull];
+        if(n && (n.deckend || (n.id === e.id && n.voll))) continue;
+      }
+      weiter(f, ox + x, y, oz + z, e.farbe, f.licht ? 1 : HELL[f.dir] || 1, atlas.art.get(f.tex) || 'fest');
+    }
+  }
+}
+
 function Gruppe(){ return { pos: [], uv: [], col: [], idx: [] }; }
 
+/* WebGL starten: erst mit Kantenglättung, dann schlichter, dann WebGL 1.
+   Scheitert alles, kommt ein echter Fehler zurück (die App nimmt dann
+   die Canvas-Ansicht). */
+function webgl(leinwand){
+  if(typeof THREE === 'undefined') throw new Error('three.js wurde nicht geladen');
+  const versuche = [{ antialias: true }, { antialias: false }, { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false, precision: 'mediump' }];
+  let fehler = null;
+  for(const o of versuche){
+    try {
+      const r = new THREE.WebGLRenderer(Object.assign({ canvas: leinwand }, o));
+      if(r.getContext() && !r.getContext().isContextLost()) return r;
+    } catch(e){ fehler = e; }
+  }
+  if(THREE.WebGL1Renderer){
+    try { return new THREE.WebGL1Renderer({ canvas: leinwand }); } catch(e){ fehler = e; }
+  }
+  throw fehler || new Error('WebGL ist nicht verfügbar');
+}
+
 function Ansicht(leinwand, paket, atlasDaten){
-  const renderer = new THREE.WebGLRenderer({ canvas: leinwand, antialias: true });
+  const renderer = webgl(leinwand);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const szene = new THREE.Scene();
   szene.background = new THREE.Color(0xeef1ee);
@@ -145,63 +210,26 @@ function Ansicht(leinwand, paket, atlasDaten){
   }
   function leeren(){ for(const m of inhalt.children.slice()){ inhalt.remove(m); m.geometry.dispose(); } }
 
-  /* Palette vorbereiten: Modell, Tönung, deckend */
-  function bereite(palette){
-    return palette.map(st => {
-      const e = modelle.fuer(st);
-      const farbe = getoent(e.id) ? SB.toenung(e.id, e.p) : null;
-      const deckend = e.voll && e.flaechen.every(f => atlas.art.get(f.tex) === 'fest');
-      return Object.assign({}, e, { farbe, deckend });
-    });
-  }
-
-  function flaeche(g, f, ox, oy, oz, farbe, hell){
+  const bereite = palette => bereitePalette(modelle, atlas, palette);
+  function flaeche(g, ecken, uv, texName, c){
     const n = g.pos.length / 3;
     for(let k = 0; k < 4; k++){
-      const p = f.pos[k];
-      g.pos.push(ox + p[0] / 16, oy + p[1] / 16, oz + p[2] / 16);
-      const t = atlas.uv(f.tex, f.uv[k][0], f.uv[k][1]);
+      const p = ecken[k];
+      g.pos.push(p[0], p[1], p[2]);
+      const t = atlas.uv(texName, uv[k][0], uv[k][1]);
       g.uv.push(t[0], t[1]);
-      const c = f.tint && farbe ? farbe : [1, 1, 1];
-      g.col.push(c[0] * hell, c[1] * hell, c[2] * hell);
+      g.col.push(c[0], c[1], c[2]);
     }
     g.idx.push(n, n + 3, n + 2, n, n + 2, n + 1);
-  }
-
-  /* Flüssigkeiten haben kein Modell: Quader, oben etwas tiefer */
-  function fluessig(e, g, ox, oy, oz, nb){
-    const oben = nb.up && nb.up.id === e.id ? 16 : 14;
-    const box = { north: [[16, oben, 0], [0, oben, 0], [0, 0, 0], [16, 0, 0]], south: [[0, oben, 16], [16, oben, 16], [16, 0, 16], [0, 0, 16]], west: [[0, oben, 0], [0, oben, 16], [0, 0, 16], [0, 0, 0]], east: [[16, oben, 16], [16, oben, 0], [16, 0, 0], [16, 0, 16]], up: [[0, oben, 0], [16, oben, 0], [16, oben, 16], [0, oben, 16]], down: [[0, 0, 16], [16, 0, 16], [16, 0, 0], [0, 0, 0]] };
-    for(const d in box){
-      const n = nb[d];
-      if(n && (n.id === e.id || n.deckend)) continue;
-      flaeche(g, { pos: box[d], uv: [[0, 0], [16, 0], [16, 16], [0, 16]], tex: e.fluessig, tint: true }, ox, oy, oz, e.farbe, HELL[d]);
-    }
   }
 
   function bauen(){
     leeren();
     if(!s) return;
-    const { w, h, l, daten } = s;
+    const { w, h, l } = s;
     const yMax = Math.min(h - 1, bisY), yMin = nurEbene ? yMax : 0;
     const G = { fest: Gruppe(), schnitt: Gruppe(), durch: Gruppe() };
-    const ox = -w / 2, oz = -l / 2;
-    const at = (x, y, z) => (x < 0 || y < yMin || z < 0 || x >= w || y > yMax || z >= l) ? null : pal[daten[x + z * w + y * w * l]];
-    for(let y = yMin; y <= yMax; y++) for(let z = 0; z < l; z++) for(let x = 0; x < w; x++){
-      const e = pal[daten[x + z * w + y * w * l]];
-      if(!e || e.luft) continue;
-      const nb = {};
-      for(const d in RICHT){ const r = RICHT[d]; nb[d] = at(x + r[0], y + r[1], z + r[2]); }
-      if(e.fluessig){ fluessig(e, e.id === 'lava' ? G.fest : G.durch, ox + x, y, oz + z, nb); }
-      for(const f of e.flaechen){
-        if(f.cull){
-          const n = nb[f.cull];
-          if(n && (n.deckend || (n.id === e.id && n.voll))) continue;
-        }
-        const art = atlas.art.get(f.tex) || 'fest';
-        flaeche(G[art], f, ox + x, y, oz + z, e.farbe, f.licht ? 1 : HELL[f.dir] || 1);
-      }
-    }
+    sammle(s, pal, atlas, yMin, yMax, (art, ecken, uv, texName, farbe) => flaeche(G[art], ecken, uv, texName, farbe));
     mesh(G.fest, mFest, 0); mesh(G.schnitt, mSchnitt, 1); mesh(G.durch, mDurch, 2);
     if(ebenenRahmen){ szene.remove(ebenenRahmen); ebenenRahmen.geometry.dispose(); ebenenRahmen = null; }
     if(bisY < h - 1 || nurEbene){
@@ -244,12 +272,15 @@ function Ansicht(leinwand, paket, atlasDaten){
   if(window.ResizeObserver) new ResizeObserver(groesse).observe(leinwand);
   window.addEventListener('resize', groesse);
   steuer.addEventListener('change', () => { schmutzig = true; });
+  groesse();
+  renderer.render(szene, kamera); // Probelauf: scheitert er, fliegt der Fehler noch hier
+  const gl = renderer.getContext();
+  if(gl.getError && gl.getError() === gl.CONTEXT_LOST_WEBGL) throw new Error('WebGL-Kontext verloren');
   (function schleife(){
     requestAnimationFrame(schleife);
     if(steuer.update()) schmutzig = true;
     if(schmutzig){ renderer.render(szene, kamera); schmutzig = false; }
   })();
-  groesse();
 
   return {
     setze, zuruecksetzen, groesse,
@@ -259,6 +290,8 @@ function Ansicht(leinwand, paket, atlasDaten){
 }
 
 SB.baueAtlas = baueAtlas;
+SB.sammleFlaechen = sammle;
+SB.bereitePalette = bereitePalette;
 SB.Ansicht = Ansicht;
 SB.getoent = getoent;
 })();

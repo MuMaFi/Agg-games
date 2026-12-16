@@ -61,11 +61,17 @@ async function start(p){
   $('tor').hidden = false;
   torStatus('Texturen werden vorbereitet …', 0);
   atlas = await SB.baueAtlas(paket, f => torStatus('Texturen werden vorbereitet …', f));
-  try { ansicht = SB.Ansicht($('gl'), paket, atlas); modelle = ansicht.modelle; }
+  try { ansicht = SB.Ansicht($('gl'), paket, atlas); }
   catch(e){
-    modelle = SB.Modelle(paket);
-    $('buehne').insertAdjacentHTML('afterbegin', '<div class="fehler">3D geht in diesem Browser nicht (WebGL fehlt). Die Ebenen-Ansicht funktioniert trotzdem.</div>');
+    /* Kein WebGL (abgeschaltet, Sperrmodus, Treiber …): dann zeichnet die
+       Canvas-Ansicht. Sie braucht ein frisches Canvas, denn eines, das
+       schon WebGL versucht hat, gibt keinen 2D-Kontext mehr her. */
+    console.warn('WebGL nicht nutzbar, nehme Canvas-Ansicht:', e);
+    const alt = $('gl'), neu = document.createElement('canvas');
+    neu.id = 'gl'; alt.replaceWith(neu);
+    ansicht = SB.Ansicht2D(neu, paket, atlas);
   }
+  modelle = ansicht.modelle;
   $('mcVersion').textContent = 'Minecraft ' + paket.version;
   $('tor').hidden = true;
   document.body.classList.add('bereit');
