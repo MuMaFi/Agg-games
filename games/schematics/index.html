@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schematics — AGG Games</title>
+<meta name="description" content="Minecraft-Schematics (.litematic, .schem, .nbt) im Browser ansehen: in 3D, Ebene für Ebene, mit Materialliste. Läuft auch auf Safari und dem iPhone.">
+<link rel="icon" href="../../bilder/app/symbol-192.png">
+<style>
+:root{
+  --weiss:#fff; --papier:#f7f8f7; --linie:#e2e5e2; --tinte:#111; --tinte-dim:#5a615a; --tinte-faint:#8b918b;
+  --gruen:#12a04e; --gruen-dunkel:#0c7a3b; --gruen-hell:#eaf6ee;
+  --ui:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0; height:100%}
+body{background:var(--weiss); color:var(--tinte); font:14px/1.5 var(--ui); -webkit-font-smoothing:antialiased}
+button,input,select{font:inherit; color:inherit}
+a{color:inherit}
+.app{display:grid; grid-template-columns:300px minmax(0,1fr) 320px; height:100%}
+.spalte{overflow:auto; -webkit-overflow-scrolling:touch; padding:18px 18px 28px}
+.links{border-right:1px solid var(--linie); background:var(--papier)}
+.rechts{border-left:1px solid var(--linie)}
+h1{font-size:19px; margin:0 0 4px; letter-spacing:-.01em}
+h2{font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--tinte-faint); margin:22px 0 10px}
+.klein{font-size:12.5px; color:var(--tinte-dim); margin:0}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 4px}
+.chip{font-size:13px; font-weight:600; padding:5px 12px; border:1px solid var(--linie); background:var(--weiss); border-radius:999px; cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--gruen); border-color:var(--gruen); color:#fff}
+.karte{display:block; text-decoration:none; background:var(--weiss); border:1px solid var(--linie); border-radius:9px; padding:11px 13px; margin-bottom:9px; transition:border-color .12s, transform .12s}
+.karte:hover{border-color:var(--gruen); transform:translateY(-1px)}
+.karte b{display:block; font-size:14.5px; line-height:1.3}
+.karte .von{font-size:12px; color:var(--tinte-dim); margin:2px 0 5px}
+.karte .von em{font-style:normal; color:var(--gruen-dunkel); font-weight:600}
+.karte p{margin:0; font-size:12.5px; color:var(--tinte-dim); line-height:1.45}
+.karte .fuss{display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; align-items:center}
+.tag{font-size:11px; padding:1px 8px; border-radius:999px; color:var(--tinte-faint); background:var(--papier); border:1px solid var(--linie)}
+.karte .los{margin-left:auto; font-size:12px; font-weight:700; color:var(--gruen)}
+.seite{display:block; text-decoration:none; padding:8px 0; border-bottom:1px solid var(--linie)}
+.seite b{font-size:13.5px; color:var(--tinte); border-bottom:1px solid var(--gruen)}
+.seite span{display:block; font-size:12px; color:var(--tinte-dim)}
+.hinweis{font-size:11.5px; color:var(--tinte-faint); margin-top:14px; line-height:1.5}
+
+.mitte{position:relative; display:flex; flex-direction:column; min-height:0; background:#eef1ee}
+.leiste{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:9px 12px; background:var(--weiss); border-bottom:1px solid var(--linie)}
+.knopf{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 13px; border-radius:7px; border:1px solid var(--linie); background:var(--weiss); font-weight:600; font-size:13px; cursor:pointer; text-decoration:none; white-space:nowrap}
+.knopf:hover{border-color:var(--tinte)}
+.knopf.haupt{background:var(--gruen); border-color:var(--gruen); color:#fff}
+.knopf.haupt:hover{background:var(--gruen-dunkel)}
+.knopf:disabled{opacity:.45; cursor:default}
+.umschalt{display:inline-flex; border:1px solid var(--linie); border-radius:7px; overflow:hidden}
+.umschalt button{border:0; background:var(--weiss); padding:6px 12px; font-weight:600; font-size:13px; cursor:pointer}
+.umschalt button[aria-pressed="true"]{background:var(--tinte); color:#fff}
+.ebene{display:flex; align-items:center; gap:8px; font-size:13px; flex:1; min-width:220px}
+.ebene input[type=range]{flex:1; accent-color:var(--gruen)}
+.ebene label{display:flex; align-items:center; gap:4px; white-space:nowrap; color:var(--tinte-dim)}
+.buehne{position:relative; flex:1; min-height:0}
+#gl,#plan{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none}
+#plan{background:#f4f6f4}
+.leer{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center}
+.leer .box{max-width:440px; border:2px dashed #c9cfc9; border-radius:14px; padding:30px 26px; background:var(--weiss)}
+.leer.ziehen .box{border-color:var(--gruen); background:var(--gruen-hell)}
+.leer h3{margin:0 0 8px; font-size:19px}
+.leer p{margin:0 0 16px; color:var(--tinte-dim); font-size:14px}
+.tipp{position:absolute; pointer-events:none; background:rgba(17,17,17,.88); color:#fff; font-size:12px; padding:5px 8px; border-radius:6px; max-width:280px; transform:translate(12px,12px); white-space:pre-line}
+.lade{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(238,241,238,.8); font-weight:600}
+.fehler{margin:12px; padding:10px 12px; border-radius:8px; background:#fdecec; color:#8a1f1f; font-size:13px}
+
+.zahlen{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0}
+.zahl{background:var(--papier); border:1px solid var(--linie); border-radius:8px; padding:8px 10px}
+.zahl b{display:block; font-size:16px}
+.zahl span{font-size:11px; color:var(--tinte-faint); text-transform:uppercase; letter-spacing:.08em}
+.export{display:grid; grid-template-columns:repeat(3,1fr); gap:6px}
+.export .knopf{justify-content:center; padding:0 6px}
+.mat{list-style:none; margin:0; padding:0}
+.mat li{display:flex; align-items:center; gap:9px; padding:5px 0; border-bottom:1px solid var(--linie); font-size:13px}
+.mat img{width:20px; height:20px; image-rendering:pixelated; flex:none; border-radius:2px; background:var(--papier)}
+.mat .n{margin-left:auto; font-variant-numeric:tabular-nums; font-weight:700; text-align:right}
+.mat .n small{display:block; font-weight:400; color:var(--tinte-faint); font-size:11px}
+.zuletzt button{display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--linie); padding:7px 0; cursor:pointer; font-size:13px}
+.zuletzt button:hover{color:var(--gruen-dunkel)}
+.zuletzt small{color:var(--tinte-faint)}
+
+/* Sperre bis die Minecraft-Texturen da sind */
+.tor{position:fixed; inset:0; z-index:50; display:flex; padding:20px; background:var(--papier); overflow:auto}
+.tor .karte2{margin:auto; max-width:520px; width:100%; background:var(--weiss); border:1px solid var(--linie); border-radius:16px; padding:30px 28px; box-shadow:0 12px 40px rgba(17,17,17,.08)}
+.tor h1{font-size:23px; margin:0 0 10px}
+.tor p{color:var(--tinte-dim); margin:0 0 12px}
+.tor ul{margin:0 0 18px; padding-left:20px; color:var(--tinte-dim); font-size:13.5px}
+.tor .knoepfe{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.tor .knopf.haupt{height:42px; padding:0 18px; font-size:15px}
+.balken{height:8px; border-radius:99px; background:var(--linie); overflow:hidden; margin:18px 0 6px}
+.balken div{height:100%; width:0; background:var(--gruen); transition:width .2s}
+#torText{font-size:13px; color:var(--tinte-dim); min-height:20px}
+.tor .fehler{margin:14px 0 0}
+.tor .klein a{color:var(--gruen-dunkel)}
+body:not(.bereit) .app{visibility:hidden}
+
+/* Handy und Tablet: alles untereinander, die Ansicht zuerst */
+@media (max-width:980px){
+  html,body{height:auto}
+  .app{display:flex; flex-direction:column; height:auto}
+  .mitte{order:1; height:72vh; min-height:380px}
+  .rechts{order:2; border-left:0; border-top:1px solid var(--linie)}
+  .links{order:3; border-right:0; border-top:1px solid var(--linie)}
+  .spalte{overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="tor" id="tor" hidden>
+  <div class="karte2">
+    <h1>Minecraft-Texturen installieren</h1>
+    <p>Schematics zeigt jeden Block genau so wie im Spiel, mit Minecrafts eigenen Texturen und Modellen. Die liefert diese Seite nicht mit: Dein Browser holt sie einmalig selbst von Mojang.</p>
+    <ul>
+      <li>Geladen wird die aktuelle <b>client.jar</b> direkt von Mojangs Servern (rund 41&nbsp;MB, einmalig).</li>
+      <li>Behalten werden nur Blocktexturen, Blockmodelle und die deutschen Namen (rund 3&nbsp;MB).</li>
+      <li>Alles bleibt in diesem Browser auf deinem Gerät.</li>
+    </ul>
+    <div id="torWahl" hidden>
+      <div class="knoepfe">
+        <button class="knopf haupt" id="torLos">Von Mojang installieren</button>
+        <button class="knopf" id="torDatei">client.jar auswählen</button>
+      </div>
+      <p class="klein" style="margin-top:12px">Klappt der Download nicht? Die client.jar findest du im Minecraft-Ordner unter <i>versions/&lt;Version&gt;/</i>.</p>
+    </div>
+    <div class="balken" id="torBalken" hidden><div></div></div>
+    <div id="torText"></div>
+    <div class="fehler" id="torFehler" hidden></div>
+    <input type="file" id="jar" hidden>
+  </div>
+</div>
+
+<div class="app">
+
+  <aside class="spalte links">
+    <h1>Schematics</h1>
+    <p class="klein">Kostenlose Fallen, Redstone und Farmen von anderen Seiten. Lade die Datei beim Ersteller herunter und öffne sie hier: in 3D, Ebene für Ebene, mit Materialliste.</p>
+    <div class="chips" id="chips" role="group" aria-label="Art">
+      <button class="chip" data-kat="alle" aria-pressed="true">Alle</button>
+      <button class="chip" data-kat="falle" aria-pressed="false">Fallen</button>
+      <button class="chip" data-kat="redstone" aria-pressed="false">Redstone</button>
+      <button class="chip" data-kat="farm" aria-pressed="false">Farmen</button>
+    </div>
+    <div id="liste"></div>
+    <h2>Mehr finden</h2>
+    <div id="seiten"></div>
+    <p class="hinweis">Alle Designs gehören ihren Erstellern. Hier liegen keine fremden Dateien, nur Links zur Originalseite. Wer seinen Eintrag entfernt haben möchte, meldet sich über das GitHub-Projekt.</p>
+  </aside>
+
+  <section class="mitte">
+    <div class="leiste">
+      <button class="knopf haupt" id="oeffnen">Datei öffnen</button>
+      <span class="umschalt" id="modus" hidden>
+        <button data-m="3d" aria-pressed="true">3D</button>
+        <button data-m="plan" aria-pressed="false">Ebenen</button>
+      </span>
+      <div class="ebene" id="ebenen" hidden>
+        <span id="ebeneText">Ebene</span>
+        <input type="range" id="ebene" min="0" max="0" value="0" aria-label="Ebene">
+        <label><input type="checkbox" id="nur"> nur diese</label>
+      </div>
+      <button class="knopf" id="kamera" hidden title="Kamera zurücksetzen">⟲</button>
+    </div>
+    <div class="buehne" id="buehne">
+      <canvas id="gl"></canvas>
+      <canvas id="plan" hidden></canvas>
+      <div class="tipp" id="tipp" hidden></div>
+      <div class="leer" id="leer">
+        <div class="box">
+          <h3>Schematic öffnen</h3>
+          <p>Zieh eine <b>.litematic</b>-, <b>.schem</b>- oder <b>.nbt</b>-Datei hierher oder wähle sie aus. Sie bleibt auf deinem Gerät, nichts wird hochgeladen.</p>
+          <button class="knopf haupt" id="oeffnen2">Datei auswählen</button>
+        </div>
+      </div>
+      <div class="lade" id="lade" hidden>Wird gelesen …</div>
+    </div>
+    <input type="file" id="datei" hidden>
+  </section>
+
+  <aside class="spalte rechts">
+    <div id="info" hidden>
+      <h1 id="name">—</h1>
+      <p class="klein" id="autor"></p>
+      <div class="zahlen">
+        <div class="zahl"><b id="z-gr">–</b><span>Größe</span></div>
+        <div class="zahl"><b id="z-bl">–</b><span>Blöcke</span></div>
+        <div class="zahl"><b id="z-eb">–</b><span>Ebenen</span></div>
+      </div>
+      <h2>Speichern als</h2>
+      <div class="export">
+        <button class="knopf" data-fmt="litematic" title="Litematica">.litematic</button>
+        <button class="knopf" data-fmt="schem" title="WorldEdit, FAWE, Axiom">.schem</button>
+        <button class="knopf" data-fmt="nbt" title="Konstruktionsblock, ohne Mods">.nbt</button>
+      </div>
+      <p class="hinweis" style="margin-top:8px">Umwandeln zwischen den Formaten. Inhalte von Truhen und Werfern werden dabei nicht mitgenommen.</p>
+      <h2>Materialliste <button class="knopf" id="kopieren" style="height:24px;padding:0 8px;font-size:11.5px;float:right;margin-top:-4px">Kopieren</button></h2>
+      <ul class="mat" id="mat"></ul>
+    </div>
+    <div id="ohne">
+      <h2 style="margin-top:0">So geht’s</h2>
+      <p class="klein">1. Links ein Design aussuchen und auf der Seite des Erstellers herunterladen.<br>2. Hier mit „Datei öffnen“ laden.<br>3. Drehen mit einem Finger oder der Maus, zoomen mit zwei Fingern oder dem Mausrad. Unter „Ebenen“ siehst du den Bauplan Schicht für Schicht.</p>
+    </div>
+    <div class="zuletzt" id="zuletztBox" hidden>
+      <h2>Zuletzt geöffnet</h2>
+      <div id="zuletzt"></div>
+    </div>
+    <p class="hinweis">Texturen: <span id="mcVersion">–</span> von Mojang · <a href="#" id="mcNeu">neu laden</a><br>Minecraft ist eine Marke von Mojang Studios. Diese Seite gehört nicht zu Mojang oder Microsoft.</p>
+  </aside>
+</div>
+
+<script src="../rendernail/lib/three.min.js"></script>
+<script src="../rendernail/lib/OrbitControls.js"></script>
+<script src="bloecke.js"></script>
+<script src="formate.js"></script>
+<script src="mc.js"></script>
+<script src="modell.js"></script>
+<script src="quellen.js"></script>
+<script src="ansicht.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

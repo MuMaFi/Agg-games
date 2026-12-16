@@ -15,6 +15,7 @@ gleich mit. Kein Server, kein Build, keine Installation: `index.html` im Browser
 | **Mario — Mini Jump ’n’ Run** | Jump ’n’ Run, 2D | `games/mario.html` |
 | **KernClicker** | Idle / Clicker | `games/kernclicker.html` |
 | **Rendernail** | Werkzeug: Thumbnails, 3D-Posen & Animationen (eigener Tab auf der Startseite) | `games/rendernail/` |
+| **Schematics** | Werkzeug: Minecraft-Schematics (.litematic, .schem, .nbt) in 3D und Ebene für Ebene ansehen, Materialliste, Formate umwandeln. Läuft auch auf Safari. Dazu eine Linksammlung kostenloser Designs mit Credits (eigener Tab) | `games/schematics/` |
 
 Jede Datei ist für sich vollständig und läuft auch einzeln weitergegeben.
 `games/foundtape.html` ist mit rund 8 MB die größte — dort stecken three.js,
@@ -57,3 +58,16 @@ Taschenwelt wohnt direkt hier; ein eigenes Heimat-Projekt gibt es dafür nicht.
 
 Die Filter arbeiten über `data-cat`; mehrere Kategorien werden mit Leerzeichen
 getrennt (`data-cat="3d horror"`).
+
+## Schematics-Sammlung erweitern
+
+Die Sammlung in `games/schematics/quellen.js` enthält **keine fremden Dateien**,
+nur Name, Ersteller und Link zur Originalseite. Neue Einträge dort als Objekt
+ergänzen (Ersteller immer angeben). Die Dateien öffnet der Betrachter direkt
+auf dem Gerät, hochgeladen wird nichts.
+
+Auch Minecraft-Texturen liegen nicht im Projekt: Beim ersten Öffnen lädt der
+Browser die aktuelle `client.jar` und die deutsche Sprachdatei direkt von Mojang
+(`mc.js`) und behält daraus Blocktexturen, Blockzustände und Blockmodelle
+(rund 3 MB, IndexedDB). Erst danach geht der Betrachter auf. `modell.js` wertet
+Minecrafts eigene Blockmodelle aus, deshalb sieht jeder Block aus wie im Spiel.
