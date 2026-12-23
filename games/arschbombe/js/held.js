@@ -1,0 +1,51 @@
+// Spielfigur: Skelett aus starren Teilen (wie damals) und rechnerische Animation
+const HPAR = { head: 'torso', oaL: 'torso', oaR: 'torso', uaL: 'oaL', uaR: 'oaR', obL: 'body', obR: 'body', usL: 'obL', usR: 'obR', torso: 'body' };
+const heroCache = {};
+// Silhouette: nur sichtbar, wo etwas mindestens .7 m vor der Figur steht (Gegnerpulk, Schirm, Wand). Wird vor der Figur gezeichnet, damit sie sich nicht selbst verdeckt.
+const SCHEMEN = new THREE.ShaderMaterial({ depthFunc: THREE.GreaterDepth, depthWrite: false, uniforms: { a: { value: new THREE.Color(0x9ff6ff) }, b: { value: new THREE.Color(0x14407c) } },
+  vertexShader: 'void main() { vec4 m = modelViewMatrix * vec4(position, 1.); vec4 p = projectionMatrix * m, q = projectionMatrix * vec4(m.xy, min(m.z + .7, -.2), 1.); gl_Position = vec4(p.xy, q.z / q.w * p.w, p.w); }',
+  fragmentShader: 'uniform vec3 a, b; void main() { vec2 g = mod(floor(gl_FragCoord.xy / 2.), 2.); gl_FragColor = vec4(g.x == g.y ? a : b, 1.);\n#include <colorspace_fragment>\n}' });
+// Waffe in der rechten Hand: [Modell, Lage, Drehung, Größe, Farbe]. Die Längsachse +z zeigt bei angewinkeltem Arm nach oben
+const HAND = { uwe: ['stab', [0, 0, 0], [0, -.22, 0], [1, 1, 1]], gerda: ['nudel', [.1, 0, -.3], [0, -.4, 0], [.92, .92, 1.45], 0xff78b4], kalle: ['schale', [0, -.03, .07], [PI / 2, 0, 0], [.95, .95, .95]], ronny: ['hantel', [0, 0, .01], [0, 0, 0], [1, 1, 1]], mia: ['band', [0, 0, 0], [0, -.35, 0], [1, 1, 1]], dieter: ['beil', [0, 0, .03], [0, -.62, -PI / 2], [1.1, 1.1, 1.1]], schorsch: ['gewehr', [0, 0, 0], [PI / 2, 0, 0], [1, 1, 1]], olga: ['eis', [-.4, 0, .74], [0, -.5, PI / 2], [1.9, 1.9, 1.9]] };
+class Hero {
+  constructor(id) {
+    const d = M_HELDEN[id], C = heroCache[id] = heroCache[id] || { tex: pixTex(d.tex), g: Object.fromEntries(Object.entries(d.parts).map(([k, p]) => [k, unpackMesh(p)])) };
+    this.id = id; this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.tilt); this.tilt.add(this.body); this.body.position.y = .6; this.root.scale.setScalar(d.scale); this.scale = d.scale;
+    this.mat = lambert({ map: C.tex }); this.j = { body: this.body }; const o = { body: [0, .6, 0] };
+    for (const k of ['torso', 'head', 'oaL', 'oaR', 'uaL', 'uaR', 'obL', 'obR', 'usL', 'usR']) { const m = new THREE.Mesh(C.g[k].clone(), this.mat), p = HPAR[k]; m.geometry.faces = C.g[k].faces; o[k] = d.parts[k].o; m.position.set(o[k][0] - o[p][0], o[k][1] - o[p][1], o[k][2] - o[p][2]); this.j[p].add(m); this.j[k] = m; m.frustumCulled = false; m.renderOrder = 2; const z = new THREE.Mesh(m.geometry, SCHEMEN); z.frustumCulled = false; z.renderOrder = 1; m.add(z); }
+    const H = HAND[id]; if (H) { const w = this.hand = new THREE.Mesh(unpackMesh(M_KLEIN.m[H[0]]), lambert({ map: KLTEX, alphaTest: .5, color: H[4] || 0xffffff })); w.position.set(H[1][0] - .01, H[1][1] - .275, H[1][2] + .03); w.rotation.set(...H[2]); w.scale.set(...H[3]); w.frustumCulled = false; w.renderOrder = 2; this.j.uaR.add(w); }
+    this.hieb = 0; this.hs = 1; this.flex = 0; this.c = {}; this.ph = 0; this.t = rnd(9); this.sq = 0; this.sv = 0; this.faceT = 0; this.blink = 2; this.hurt = 0; this.spin = 0;
+  }
+  face(k, dur = 0) { this.want = k; this.faceT = dur; }
+  squash(v) { this.sv += v; }
+  _face(k) { if (this.cur === k) return; this.cur = k; const g = this.j.head.geometry; g.setAttribute('uv', g.faces[k] || g.faces.n); }
+  /* s: { mode, sp (m/s), run 0..1, vy, dance, lean } */
+  pose(s, dt) {
+    this.t += dt; const t = this.t, m = s.mode, T = { by: 0, brx: 0, bry: 0, brz: 0, trx: 0, try: 0, trz: 0, hrx: 0, hry: 0, hrz: 0, aLx: 0, aLz: .16, aRx: 0, aRz: -.16, eL: -.3, eR: -.3, fL: 0, fR: 0, tLx: 0, tLz: .03, tRx: 0, tRz: -.03, kL: .05, kR: .05 }; let k = 16;
+    if (m === 'ground') {
+      const r = clamp(s.run, 0, 1.25), i = 1 - Math.min(1, r * 2.2); this.ph += dt * (3.5 + s.sp * 1.22) / this.scale; const f = this.ph, S = Math.sin(f), C = Math.cos(f), A = .55 + .5 * Math.min(1, r), q = Math.min(1, r * 1.6);
+      T.tLx = (-A * S - .14) * q; T.tRx = (A * S - .14) * q; T.kL = lerp(.05, .22 + 1.45 * Math.max(0, C) ** 1.3, q); T.kR = lerp(.05, .22 + 1.45 * Math.max(0, -C) ** 1.3, q);
+      T.aLx = S * 1.05 * q; T.aRx = -S * 1.05 * q; T.eL = lerp(-.3, -1.35 + .35 * S, q); T.eR = lerp(-.3, -1.35 - .35 * S, q); T.aLz = lerp(.16, .22, q); T.aRz = -T.aLz; T.by = (.055 * Math.cos(2 * f) - .02) * q; T.brz = .07 * S * q; T.bry = -.16 * S * q; T.try = .36 * S * q; T.hry = -.18 * S * q; T.trx = .2 * q + (s.lean || 0); T.hrx = -.12 * q; T.trz = (s.turn || 0) * .35 * q; T.brz += (s.turn || 0) * .2 * q; k = lerp(14, 34, q);
+      if (i > 0) { const b = Math.sin(t * 2.4); T.trx += b * .025 * i; T.by += (b * .008 - .004) * i; T.aLz += (.03 * b + .04) * i; T.aRz -= (.03 * b + .04) * i; T.brz += Math.sin(t * .9) * .035 * i; T.trz -= Math.sin(t * .9) * .05 * i; T.hry += Math.sin(t * .55) * .35 * i * (Math.sin(t * .23) > 0 ? 1 : .2); }
+      if (this.hand) { T.aRx = T.aRx * .4 + .1; T.eR = lerp(-1.28 + .04 * Math.sin(t * 2.4), -1.5 - .14 * S, q); T.aRz -= .1; } // bewaffneter Arm bleibt angewinkelt
+    } else if (m === 'air') {
+      const up = clamp(s.vy / 12, -1, 1), fl = Math.sin(t * 24), g = up > 0 ? up : 0, d = up < 0 ? -up : 0; T.tLx = -1.25 * g - .55 * (1 - g) + d * .25 * fl; T.kL = 1.5 * g + .8 * (1 - g); T.tRx = .35 * g - .15 * (1 - g) - d * .25 * fl; T.kR = .75 + .2 * d; T.aLz = 1.1 + d * (.9 + .25 * fl); T.aRz = -1.1 - d * (.9 - .25 * fl); T.aLx = -.5 * g; T.aRx = -.9 * g; T.eL = T.eR = -.5 + .2 * d; T.trx = .12 - .2 * d; T.hrx = .2 * d - .1; k = 13;
+    } else if (m === 'slide') { // Bauchrutscher
+      const w = Math.sin(t * 13), v = Math.sin(t * 3); T.brx = 1.44; T.by = -.29 + .012 * w; T.trx = -.12; T.hrx = -1.02; T.hrz = v * .08; T.aLx = -2.85; T.aRx = -2.85; T.aLz = .22; T.aRz = -.22; T.eL = T.eR = -.12; T.tLx = .16 + .12 * w; T.tRx = .16 - .12 * w; T.tLz = .16; T.tRz = -.16; T.kL = .2 - .1 * w; T.kR = .2 + .1 * w; T.brz = (s.turn || 0) * .5; k = 20;
+    } else if (m === 'bomb') { T.brx = -.5; T.trx = .62; T.hrx = .22; T.tLx = T.tRx = -2.05; T.tLz = .16; T.tRz = -.16; T.kL = T.kR = 2.15; T.aLx = T.aRx = -1.22; T.aLz = -.1; T.aRz = .1; T.eL = T.eR = -1.15; k = 30;
+    } else if (m === 'rail') { const w = Math.sin(t * 7), v = Math.sin(t * 4.3); T.bry = 1.25; T.by = -.17; T.tLx = -.75; T.tRx = -.55; T.tLz = .5; T.tRz = -.5; T.kL = 1.05; T.kR = .95; T.trx = .25; T.trz = .1 * w; T.brz = .07 * v; T.aLz = 1.35 + .25 * w; T.aRz = -1.35 + .25 * w; T.eL = T.eR = -.35; T.try = -.35; T.hry = -.85; k = 16;
+    } else if (m === 'swim') { this.ph += dt * 7; const f = this.ph, w = Math.sin(f * 2.2); T.brx = .95 * Math.min(1, s.run + .25); T.by = -.05 + .03 * Math.sin(t * 3); T.hrx = -.7 * Math.min(1, s.run + .2); T.aLx = -1.5 + 1.4 * Math.sin(f); T.aRx = -1.5 - 1.4 * Math.sin(f); T.aLz = .5; T.aRz = -.5; T.eL = T.eR = -.5; T.tLx = .3 * w; T.tRx = -.3 * w; T.kL = T.kR = .4; T.try = .25 * Math.sin(f); k = 14;
+    } else if (m === 'dead') { T.brx = -1.5; T.by = -.36; T.aLz = 1.5; T.aRz = -1.5; T.tLz = .35; T.tRz = -.35; T.kL = .3; T.hrx = -.15; k = 9;
+    } else if (m === 'dance') { const b = t * 7.6, S = Math.sin(b), C = Math.cos(b / 2), H = Math.abs(S), n = 'uwe gerda kalle mia dieter schorsch olga ronny'.split(' ').indexOf(this.id); T.by = H * .07 - .03; T.kL = .25 + .2 * S; T.kR = .25 - .2 * S; T.tLx = -T.kL * .5; T.tRx = -T.kR * .5;
+      if (n % 3 === 0) { T.aLz = 2.5 + .3 * S; T.aRz = -2.5 + .3 * S; T.eL = T.eR = -.5; T.brz = .16 * C; T.trz = -.24 * C; T.hrz = .15 * C; } else if (n % 3 === 1) { T.aLx = -1.5 + .5 * S; T.aRx = -1.5 - .5 * S; T.eL = T.eR = -1.3; T.bry = .5 * C; T.try = -.7 * C; T.brz = .13 * S; } else { T.aLx = -2.9; T.eL = -.2 + .25 * S; T.aRz = -.7; T.eR = -1.9; T.trz = .2 * C; T.brz = -.14 * C; T.hry = .3 * C; } k = 18; }
+    if (this.hurt > 0) { this.hurt -= dt; const h = clamp(this.hurt * 4, 0, 1); T.trx -= .55 * h; T.hrx -= .3 * h; T.aLz += .8 * h; T.aRz -= .8 * h; }
+    if (this.wurf > 0) { this.wurf -= dt; const h = clamp(this.wurf / .2, 0, 1); T.aRx = lerp(.9, -2.7, h); T.eR = -.25; T.try += lerp(-.35, .45, h); k = Math.max(k, 34); }
+    if (this.hieb > 0) { this.hieb -= dt; const h = 1 - clamp(this.hieb / .24, 0, 1); T.aRx = -1.35; T.eR = -.15; T.aRz = lerp(-.9, .5, h) * this.hs; T.try += this.hs * lerp(-.8, .8, h); k = 40; }
+    if (this.flex > 0 || (m === 'dance' && this.id === 'ronny')) { this.flex -= dt; const w = Math.sin(t * 15) * .07; T.aLx = T.aRx = 0; T.eL = T.eR = 0; T.aLz = 1.5 + w; T.aRz = -1.5 + w; T.fL = 1.85 + w; T.fR = -1.85 + w; T.trx = -.14; T.hry = Math.sin(t * 5) * .5; T.try = Math.sin(t * 5) * .22; k = Math.max(k, 26); }
+    const c = this.c, q = 1 - Math.exp(-k * dt); for (const n in T) c[n] = c[n] === undefined ? T[n] : c[n] + (T[n] - c[n]) * q;
+    this.sv += (-this.sq * 420 - this.sv * 21) * dt; this.sq += this.sv * dt; this.sq = clamp(this.sq, -.45, .4); const sy = 1 + this.sq, sx = 1 - this.sq * .55, j = this.j, R = (o, x, y, z) => o.rotation.set(x, y, z);
+    this.tilt.scale.set(sx, sy, sx); this.body.position.y = .6 + c.by; if (s.flip > 0) this.spin = s.flip * TAU; else this.spin = m === 'bomb' ? this.spin * .85 : 0;
+    R(this.body, c.brx + this.spin, c.bry, c.brz); R(j.torso, c.trx, c.try, c.trz); R(j.head, c.hrx, c.hry, c.hrz); R(j.oaL, c.aLx, 0, c.aLz); R(j.oaR, c.aRx, 0, c.aRz); R(j.uaL, c.eL, 0, c.fL); R(j.uaR, c.eR, 0, c.fR); R(j.obL, c.tLx, 0, c.tLz); R(j.obR, c.tRx, 0, c.tRz); R(j.usL, c.kL, 0, 0); R(j.usR, c.kR, 0, 0);
+    this.blink -= dt; if (this.blink < -.12) this.blink = rnd(1.5, 4.5); this.faceT -= dt; this._face(this.faceT > 0 ? this.want : this.hurt > 0 || m === 'dead' ? 'aua' : m === 'dance' || m === 'bomb' || m === 'rail' ? 'yeah' : this.blink < 0 ? 'zu' : 'n');
+  }
+}
