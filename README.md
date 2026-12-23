@@ -9,6 +9,7 @@ gleich mit. Kein Server, kein Build, keine Installation: `index.html` im Browser
 | Spiel | Art | Datei |
 |---|---|---|
 | **Illegal Autostehlen VI** | Open World, Küstenstadt, 3D | `games/autostehlen/` |
+| **Pino Galaxy** | Weltraum-Abenteuer mit Bowling, 3D | `games/pino/` |
 | **ARSON** | Ego-Parkour, 3D | `games/arson/` |
 | **Arschbombe** | Horden überleben im Freibad, 3D | `games/arschbombe/` |
 | **Taschenwelt** | Survival-Voxelspiel, 3D | `games/taschenwelt.html` |
