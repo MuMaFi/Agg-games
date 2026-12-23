@@ -13,7 +13,7 @@ function geschafft() { S.fertig = true; const alt = STAND.best[S.nr], neuer = !a
 const sichern = () => { try { localStorage.arson3 = JSON.stringify(STAND); } catch (e) {} };
 // Zeitkammer: Zeit läuft nur so schnell, wie du dich bewegst
 function kammerZeit(p) { const t = S.tasten, r = Math.min(1, Math.hypot((t.d ? 1 : 0) - (t.a ? 1 : 0) + S.stick[0], (t.w ? 1 : 0) - (t.s ? 1 : 0) - S.stick[1])); return Math.max(.05, r, p.boden ? 0 : .35, p.seil ? .9 : 0, KATANA.t < .28 || WAFFE.t > .05 ? .6 : 0); }
-function losGehts() { S.an = true; S.zeigt = false; karte(S.nr + 1 + '  ' + LV.name, LV.motto || ''); if (!S.touch) { const v = feld.requestPointerLock(); if (v && v.catch) v.catch(() => {}); } }
+function losGehts() { S.an = true; S.zeigt = false; karte(S.nr + 1 + '  ' + LV.name, LV.motto || ''); mausFangen(); }
 const auswahl = () => menueLevel();
 const blick = () => { const c = Math.cos(S.pitch); return [-Math.sin(S.yaw) * c, Math.sin(S.pitch), -Math.cos(S.yaw) * c]; }, auge = () => [S.p.x, S.p.y + S.augen, S.p.z];
 // Haken: Gegner und Ventil mit Zielhilfe, Ringe schon bei grober Richtung, sonst jede feste Fläche
@@ -60,30 +60,41 @@ function weiter(echt) {
   if ((seil.visible = !!p.seil)) { const a = new THREE.Vector3(-.3, -.2, -.75).applyEuler(kam.rotation).add(kam.position), b = new THREE.Vector3(p.seil.x, p.seil.y, p.seil.z); seil.position.copy(a).lerp(b, .5); seil.scale.y = a.distanceTo(b); seil.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize()); }
   el('uhr').textContent = S.zeit.toFixed(2).replace('.', ','); el('tempo').textContent = Math.round(tempo * 3.6) + ' km/h'; const s = strahl(auge(), blick(), 34); el('kreuz').className = hakenZiel() || (s && s.k.stoff === 'holz') ? 'nah' : ''; if (sieg) { seil.visible = false; siegKamera(echt); } male();
 }
-const TA = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd', ShiftLeft: 'ducken', KeyC: 'ducken', KeyQ: 'zeit' };
-addEventListener('keydown', e => { if (TA[e.code]) S.tasten[TA[e.code]] = true; if (e.code === 'Space' && !e.repeat) { S.sprung = true; e.preventDefault(); } if (e.code === 'KeyR') neu(); if (e.code === 'KeyF') { waffeNimm('katana'); angriff(); } if (e.code === 'KeyG' && !e.repeat) rumpelPack(); if (e.code === 'KeyE' && !e.repeat) haken(true); });
-addEventListener('keyup', e => { if (TA[e.code]) S.tasten[TA[e.code]] = false; if (e.code === 'KeyE') haken(false); if (e.code === 'KeyG') rumpelWurf(); }); addEventListener('blur', () => { S.tasten = {}; S.stick = [0, 0]; });
+const TA = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd', ShiftLeft: 'ducken', KeyQ: 'zeit' };
+addEventListener('keydown', e => { if (TA[e.code]) S.tasten[TA[e.code]] = true; if (e.code === 'Space' && !e.repeat) { S.sprung = true; e.preventDefault(); } if (e.code === 'KeyR') neu(); if (e.code === 'KeyG' && !e.repeat) rumpelPack(); if (e.code === 'KeyH' && !e.repeat) hilfeZeigen(); });
+addEventListener('keyup', e => { if (TA[e.code]) S.tasten[TA[e.code]] = false; if (e.code === 'KeyG') rumpelWurf(); }); addEventListener('blur', () => { S.tasten = {}; S.stick = [0, 0]; });
 const dreh = (x, y) => { S.yaw -= x; S.pitch = Math.max(-1.5, Math.min(1.5, S.pitch - y)); }, feld = el('feld'); addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('mousemove', e => { if (document.pointerLockElement) dreh(e.movementX * .0022, e.movementY * .0022); });
-feld.addEventListener('mousedown', e => { if (!S.an) return; if (!document.pointerLockElement && !S.touch) { const v = feld.requestPointerLock(); if (v && v.catch) v.catch(() => {}); return; } if (e.button === 0) angriff(); if (e.button === 2) haken(true); }); addEventListener('mouseup', e => { if (e.button === 2) haken(false); });
+/* Rechner oder Finger: entscheidet, was zuletzt wirklich benutzt wurde. Laptops mit Touchscreen melden sich sonst als Handy. */
+const MAUS = { x: .5, frei: false };
+function geraet(pc) { if (S.touch === !pc) return; S.touch = !pc; document.body.classList.toggle('pc', pc); document.body.classList.toggle('finger-da', !pc); el('tasten').hidden = pc; if (pc) { S.stick = [0, 0]; lauf = kopf = null; el('stick').style.opacity = 0; } }
+// Maus fangen; klappt das nicht (MAUS.frei), dreht die freie Maus genauso, am Bildrand dreht es weiter
+function mausFangen() { if (S.touch || document.pointerLockElement) return; const weg = () => { MAUS.frei = true; }; if (!feld.requestPointerLock) { weg(); return; } try { const v = feld.requestPointerLock(); if (v && v.catch) v.catch(weg); } catch (e) { weg(); } }
+function mausRand(dt) { if (!S.an || S.touch || !MAUS.frei || document.pointerLockElement) return; const r = MAUS.x < .07 ? MAUS.x / .07 - 1 : MAUS.x > .93 ? (MAUS.x - .93) / .07 : 0; if (r) dreh(r * 2.6 * dt * S.sens, 0); }
+document.addEventListener('pointerlockerror', () => { MAUS.frei = true; });
+for (const n of ['pointermove', 'pointerdown']) addEventListener(n, e => { if (e.pointerType === 'mouse') { if (n === 'pointerdown' || e.movementX || e.movementY) geraet(true); } else if (n === 'pointerdown') geraet(false); }, true);
+addEventListener('mousemove', e => { if (S.touch) return; MAUS.x = e.clientX / innerWidth; if (S.an) dreh(e.movementX * .0022 * S.sens, e.movementY * .0022 * S.sens); });
+function hilfeZeigen() { const aus = document.body.classList.toggle('ohnehilfe'); try { localStorage.arsonhilfe = aus ? 0 : 1; } catch (e) {} }
+try { document.body.classList.toggle('ohnehilfe', localStorage.arsonhilfe === '0'); } catch (e) {}
+feld.addEventListener('mousedown', e => { if (!S.an) return; if (!document.pointerLockElement && !S.touch) { const frei = MAUS.frei; mausFangen(); if (!frei) return; } if (e.button === 0) angriff(); if (e.button === 2) haken(true); }); addEventListener('mouseup', e => { if (e.button === 2) haken(false); });
 let lauf = null, kopf = null;
-feld.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; S.touch = true; el('tasten').hidden = false; if (e.clientX < innerWidth * .45 && !lauf) { lauf = { id: e.pointerId, x: e.clientX, y: e.clientY }; const s = el('stick'); s.style.cssText = `opacity:1;left:${e.clientX - 60}px;top:${e.clientY - 60}px`; } else if (!kopf) kopf = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+feld.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; if (e.clientX < innerWidth * .45 && !lauf) { lauf = { id: e.pointerId, x: e.clientX, y: e.clientY }; const s = el('stick'); s.style.cssText = `opacity:1;left:${e.clientX - 60}px;top:${e.clientY - 60}px`; } else if (!kopf) kopf = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 addEventListener('pointermove', e => { if (lauf && e.pointerId === lauf.id) { let x = (e.clientX - lauf.x) / 50, y = (e.clientY - lauf.y) / 50; const l = Math.max(1, Math.hypot(x, y)); S.stick = [x / l, y / l]; el('stick').firstElementChild.style.transform = `translate(${x / l * 35}px,${y / l * 35}px)`; } if (kopf && e.pointerId === kopf.id) { dreh((e.clientX - kopf.x) * .0055 * S.sens, (e.clientY - kopf.y) * .0055 * S.sens); kopf.x = e.clientX; kopf.y = e.clientY; } });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (lauf && e.pointerId === lauf.id) { lauf = null; S.stick = [0, 0]; el('stick').style.opacity = 0; } if (kopf && e.pointerId === kopf.id) kopf = null; });
 for (const b of document.querySelectorAll('#tasten button')) { const t = b.dataset.t; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (t === 'sprung') S.sprung = true; else if (t === 'hieb') angriff(); else if (t === 'wechsel') waffeWeiter(1); else if (t === 'haken') haken(true); else if (t === 'rumpel') rumpelPack(); else S.tasten[t] = true; }); if (t !== 'sprung' && t !== 'ducken') { let m = null; b.addEventListener('pointerdown', e => { m = [e.clientX, e.clientY]; }); b.addEventListener('pointermove', e => { if (m && b.hasPointerCapture(e.pointerId)) { dreh((e.clientX - m[0]) * .0055 * S.sens, (e.clientY - m[1]) * .0055 * S.sens); m = [e.clientX, e.clientY]; } }); } for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { if (t === 'haken') haken(false); else if (t === 'rumpel') rumpelWurf(); else S.tasten[t] = false; }); }
-function spielStart() { if (matchMedia('(pointer:coarse)').matches) { S.touch = true; el('tasten').hidden = false; } losGehts(); if (S.nr === 0) funk('Ich bin Funzel. Ich leuchte, du rennst!', 'start'); }
+geraet(!matchMedia('(pointer:coarse)').matches);
+function spielStart() { losGehts(); if (S.nr === 0) funk('Ich bin Funzel. Ich leuchte, du rennst!', 'start'); }
 const mitIntro = () => { el('start').hidden = true; S.nr = 0; neu(); introFilm(() => { STAND.intro = 1; sichern(); neu(); spielStart(); }); };
 el('los').addEventListener('click', () => { tonAn(); el('start').hidden = true; if (!STAND.intro && S.nr === 0) mitIntro(); else { neu(); spielStart(); } }); el('intro').addEventListener('click', () => { tonAn(); el('start').hidden = true; mitIntro(); });
 S.nr = STAND.frei; neu(); auswahl(); menueAuf(); for (const k of ['mus', 'eff', 'jim']) { el(k).value = TON[k]; el(k).addEventListener('input', () => { TON[k] = +el(k).value; lautstaerke(); }); }
 el('weiter').addEventListener('click', () => { S.zeigt = false; if (S.nr < LEVELS.length - 1) { S.nr++; neu(); losGehts(); } else { el('ende').hidden = true; endeFilm(zurWahl); } }); el('nochmal').addEventListener('click', () => { neu(); losGehts(); });
-let alt = performance.now(); (function runde(j) { const d = Math.min(.05, Math.max(0, (j - alt) / 1000)); alt = j; if (!S.halt) weiter(d); if (S.an && d > 0) { S.mittel = (S.mittel || .016) * .97 + d * .03; if ((S.warte = (S.warte || 0) + d) > 2.5) { const g = S.guete || 1, z = S.mittel > .021 ? Math.max(.5, g - .15) : S.mittel < .0172 ? Math.min(1, g + .05) : g; if (z !== g) { S.guete = z; groesse(); } S.warte = 0; } } requestAnimationFrame(runde); })(alt);
+let alt = performance.now(); (function runde(j) { const d = Math.min(.05, Math.max(0, (j - alt) / 1000)); alt = j; if (!S.halt) { mausRand(d); weiter(d); } if (S.an && d > 0) { S.mittel = (S.mittel || .016) * .97 + d * .03; if ((S.warte = (S.warte || 0) + d) > 2.5) { const g = S.guete || 1, z = S.mittel > .021 ? Math.max(.5, g - .15) : S.mittel < .0172 ? Math.min(1, g + .05) : g; if (z !== g) { S.guete = z; groesse(); } S.warte = 0; } } requestAnimationFrame(runde); })(alt);
 
 /* Pause: Knopf, Zurück-Taste der App, Esc am Rechner und jeder Wechsel in eine andere App */
 function pausiere() { if (!S.an || S.fertig || FILM.art) return; S.an = false; S.tasten = {}; S.stick = [0, 0]; haken(false); el('pause').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
-function spielAn() { el('pause').hidden = true; S.an = true; if (!S.touch) { const v = feld.requestPointerLock(); if (v && v.catch) v.catch(() => {}); } }
+function spielAn() { el('pause').hidden = true; S.an = true; mausFangen(); }
 function zurWahl() { neu(); S.an = false; el('pause').hidden = true; auswahl(); el('start').hidden = false; menueSeite('haupt'); }
 el('pauseb').addEventListener('click', pausiere); el('pweiter').addEventListener('click', spielAn); el('pneu').addEventListener('click', () => { neu(); spielAn(); }); el('pwahl').addEventListener('click', zurWahl);
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !S.touch) pausiere(); });
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) MAUS.frei = false; else if (!S.touch) pausiere(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pausiere(); if (TON.c) TON.c.suspend(); } else if (TON.c) TON.c.resume(); });
 window.appBack = () => { if (FILM.art === 'sieg') return true; if (FILM.art) { filmEnde(); return true; } if (!el('start').hidden) { if (MENUE.seite === 'haupt') return false; menueSeite('haupt'); return true; } if (!el('ende').hidden) zurWahl(); else if (!el('pause').hidden) spielAn(); else pausiere(); return true; };
 

@@ -81,3 +81,7 @@ b,h1,h2,h3{font-weight:700}h1,h2,p{margin:0}i,em{font-style:normal}u,s{text-deco
 .sts button{position:relative}.sts em{font-style:normal}
 @media(orientation:landscape) and (max-height:460px){.sts .md{display:none}.sts button{padding:0;min-width:0}.sts em{position:absolute;right:-7px;top:-9px;font-size:15px;line-height:1;color:#ffd23f;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}}
 @media(orientation:landscape) and (max-width:720px){.sts button{font-size:14px;letter-spacing:-.4px}}
+
+/* Am Rechner: Tastenhinweise statt Fingerknöpfe; der Rutschknopf bleibt als Anzeige für die Puste */
+.pcinfo{display:none;margin:0;grid-template-columns:auto auto;gap:0 14px;font-size:18px;line-height:1.2}.pcinfo dt{color:var(--gelb)}.pcinfo dd{margin:0}body.pc .pcinfo{display:grid}#hud .pcinfo{position:absolute;left:calc(14px + var(--l));bottom:calc(12px + var(--b))}#pause .pcinfo{grid-template-columns:repeat(6,auto);color:#fff}
+body.pc #bj{display:none}body.pc #bs{pointer-events:none;right:calc(20px + var(--r))}@media(max-height:460px){.pcinfo{font-size:14px}}

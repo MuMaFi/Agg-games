@@ -51,3 +51,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#dfe5e1;color:#14201b;
 #start #levels button{grid-template-columns:104px 1fr;padding:8px 12px 8px 8px}#levels b{grid-row:1/5!important;width:104px;height:78px;display:grid;place-items:center;border-radius:4px;background:#c9cfcb center/cover;color:#fff!important;text-shadow:0 2px 8px #000,0 0 3px #000}#levels i{font-style:normal;font-size:14px;white-space:pre;color:#a34a10}#levels button:disabled b{filter:grayscale(1) brightness(.8)}#levels{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))!important}
 @media(max-height:460px){#m_haupt button{min-height:36px!important;padding:3px 16px!important}#start h1{font-size:50px!important}#start #m_haupt{gap:5px}#sach{font-size:14px}#start #sachen button{min-height:44px;padding:4px 11px;font-size:15px}#sachen span{font-size:13px}#sachen{gap:6px}#ende dl{gap:18px}#sdisk{font-size:14px!important}}
 @media(orientation:portrait){#start.schrank{background:linear-gradient(#f1f3f1 0,#f1f3f1f0 56%,#f1f3f100 70%)}#sachen{width:100%}#start #sachen button{min-height:46px;padding:5px 10px}#ende dl{flex-wrap:wrap;justify-content:center;gap:10px 22px}}
+
+/* Am Rechner: Tastenhinweise statt Fingerknöpfe, egal ob der Bildschirm auch Touch kann */
+#tafel{display:none;position:absolute;left:calc(16px + var(--l));bottom:calc(16px + var(--b));margin:0;padding:10px 14px;grid-template-columns:auto auto;gap:3px 14px;border-radius:6px;background:#1e2220b8;color:#fff;font-size:14px;line-height:1.35}#tafel dt{color:#ffc36b}#tafel dd{margin:0;font-weight:500}
+body.pc #tafel{display:grid}body.ohnehilfe #tafel{display:none}@media(max-height:460px){#tafel{font-size:12px;gap:1px 10px;padding:7px 10px}}
+body.pc #pauseb{display:none}body.finger-da #pauseb{display:block}body.pc #waffe{pointer-events:none}
+body.pc dl.maus,body.finger-da dl.finger{display:grid}body.pc dl.finger,body.finger-da dl.maus{display:none}
