@@ -7,7 +7,7 @@ function plattenBild(grund, fuge, zahl) { // Platten mit Fuge und heller Kante
   g.fillStyle = grund; g.fillRect(0, 0, n, n);
   for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = `rgba(${z() < .5 ? '0,20,10' : '255,255,255'},${.02 + z() * .06})`; g.fillRect(x * 128, y * 128, 128, 128); g.strokeStyle = fuge; g.lineWidth = 3; g.strokeRect(x * 128 + 1.5, y * 128 + 1.5, 125, 125); g.strokeStyle = '#ffffff66'; g.lineWidth = 1; g.strokeRect(x * 128 + 5, y * 128 + 5, 118, 118); }
   for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(20,40,30,${z() * .05})`; g.fillRect(z() * n, z() * n, 1 + z() * 5, 1 + z() * 2); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; return t;
 }
 const STOFF = { hell: ['#eceeec', '#b3b8b5', 1], dunkel: ['#8f9592', '#6d7370', 2], lauf: ['#b4bab7', '#7e8582', 3], holz: ['#474c49', '#2b2f2d', 4] };
 for (const k in STOFF) STOFF[k] = new THREE.MeshLambertMaterial({ map: plattenBild(...STOFF[k]) });
@@ -19,7 +19,7 @@ function kasten(x0, y0, z0, x1, y1, z1, stoff = 'hell', fest = true) {
   const k = { a: [x0, y0, z0], b: [x1, y1, z1], bild: o, stoff }; if (fest) WELT.push(k); if (stoff === 'glas') GLAS.push(k); return k;
 }
 szene.add(new THREE.HemisphereLight('#ffffff', '#a3a9a6', 1.9));
-const sonne = new THREE.DirectionalLight('#fff4dc', 1.7); sonne.position.set(7, 22, 6); sonne.castShadow = true; sonne.shadow.mapSize.set(1024, 1024); Object.assign(sonne.shadow.camera, { left: -16, right: 16, top: 22, bottom: -22, far: 50 }); sonne.shadow.bias = -.002; szene.add(sonne, sonne.target);
+const sonne = new THREE.DirectionalLight('#fff4dc', 1.7); sonne.position.set(7, 22, 6); sonne.castShadow = false; sonne.shadow.mapSize.set(1024, 1024); Object.assign(sonne.shadow.camera, { left: -16, right: 16, top: 22, bottom: -22, far: 50 }); sonne.shadow.bias = -.002; szene.add(sonne, sonne.target);
 function strahl(o, d, weit) { // erster Treffer eines Strahls
   let best = null, t0 = weit;
   for (const k of WELT) { let a = 0, b = t0; for (let i = 0; i < 3 && a <= b; i++) { if (Math.abs(d[i]) < 1e-7) { if (o[i] < k.a[i] || o[i] > k.b[i]) b = -1; continue; } let p = (k.a[i] - o[i]) / d[i], q = (k.b[i] - o[i]) / d[i]; if (p > q) [p, q] = [q, p]; a = Math.max(a, p); b = Math.min(b, q); } if (a <= b && a > 0 && a < t0) { t0 = a; best = k; } }

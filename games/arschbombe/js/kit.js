@@ -1,3 +1,4 @@
+if (!Array.prototype.at) Object.defineProperty(Array.prototype, "at", { value(i) { return this[i < 0 ? this.length + i : i]; }, configurable: true, writable: true });
 // Werkzeugkasten: Mathe, PS1-Material, Modelle entpacken
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, PI = Math.PI;
 const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };

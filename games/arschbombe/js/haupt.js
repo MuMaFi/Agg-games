@@ -6,7 +6,7 @@ let VW = 1, VH = 1, resScale = 1, P, M, Z, FXS, TR, WA, BL;
 const setGrid = () => { const h = SAVE.opt.jit === 0 ? 4000 : 250; PS1.grid.value.set(h * VW / VH, h); };
 // Nach einem Ausflug in den Hintergrund kann Android den Grafikspeicher leeren: Schatten neu zeichnen
 renderer.domElement.addEventListener('webglcontextrestored', () => { renderer.shadowMap.needsUpdate = true; resize(); });
-function resize() { VW = innerWidth; VH = innerHeight; const pr = Math.min(devicePixelRatio, 2) * resScale; renderer.setPixelRatio(pr); renderer.setSize(VW, VH, false); cam.aspect = VW / VH; cam.updateProjectionMatrix(); setGrid(); if (Z) { Z.u.v.value.set(VW, VH); FXS.u.v.value.set(VW, VH); P.u.uH.value = VH * pr * .9; } }
+function resize() { VW = innerWidth; VH = innerHeight; const pr = Math.min(devicePixelRatio, 1.25) * resScale; renderer.setPixelRatio(pr); renderer.setSize(VW, VH, false); cam.aspect = VW / VH; cam.updateProjectionMatrix(); setGrid(); if (Z) { Z.u.v.value.set(VW, VH); FXS.u.v.value.set(VW, VH); P.u.uH.value = VH * pr * .9; } }
 addEventListener('resize', resize);
 
 // ---------- Effekte ----------

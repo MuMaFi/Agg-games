@@ -2,7 +2,17 @@
 /* Fünf eigene Level aus Bausteinen. Maße in Metern, gelaufen wird nach vorn in Richtung -z und in Querhallen seitlich. */
 let LV = null;
 // Hülle um alle Abschnitte: LV.hallen = [{ z1, z0, x0, x1 }], von vorn nach hinten aneinandergereiht
+function buendeln(ab) {
+  const fest = new Set(WELT.map(k => k.bild)), T = new Map();
+  for (const o of LEVELG.children.slice(ab)) { if (fest.has(o)) continue; const k = o.material.uuid + Math.floor(o.position.z / 56); if (!T.has(k)) T.set(k, []); T.get(k).push(o); }
+  for (const L of T.values()) {
+    const P = [], N = [], U = [], I = [], v = new THREE.Vector3(); let n = 0;
+    for (const o of L) { o.updateMatrix(); const g = o.geometry, p = g.attributes.position, q = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrix); P.push(v.x, v.y, v.z); v.fromBufferAttribute(q, i).transformDirection(o.matrix); N.push(v.x, v.y, v.z); U.push(u.getX(i), u.getY(i)); } for (let i = 0; i < g.index.count; i++) I.push(g.index.getX(i) + n); n += p.count; LEVELG.remove(o); g.dispose(); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); LEVELG.add(new THREE.Mesh(g, L[0].material));
+  }
+}
 function huelle(y0, y1, saat) {
+  const ab = LEVELG.children.length;
   const H = LV.hallen, zA = H[0].z1, zE = H[H.length - 1].z0; lichtHalle(zE, zA, y0, y1, H); let r = saat * 7919 + 3; const z = () => (r = r * 16807 % 2147483647) / 2147483647;
   H.forEach((h, i) => {
     kasten(h.x0 - 1, y0, h.z0, h.x0, y1, h.z1); kasten(h.x1, y0, h.z0, h.x1 + 1, y1, h.z1); kasten(h.x0, y0 - 1, h.z0, h.x1, y0, h.z1, 'dunkel', false); kasten(h.x0, y1, h.z0, h.x1, y1 + 1, h.z1, 'dunkel').bild.castShadow = false;
@@ -14,6 +24,7 @@ function huelle(y0, y1, saat) {
   for (const h of H) for (let q = h.z1 - 5, n = 0; q > h.z0 + 6; q -= 7, n++) { const s = z() < .5 ? -1 : 1, x = d => s > 0 ? [h.x1 - d, h.x1] : [h.x0, h.x0 + d], y = Math.floor((y0 + 6 + z() * (y1 - y0 - 11)) / 2) * 2, L = (d, a, b, c, e, m) => kasten(x(d)[0], a, c, x(d)[1], b, e, m, false);
     if (n % 3 === 2) { L(.12, y - .15, y + 2.15, q - 3.65, q + 3.65, 'dunkel'); L(.16, y, y + 2, q - 3.5, q + 3.5, 'fenster'); }
     else { L(.03, y, y + 2, q - 2, q + (z() < .5 ? 0 : 2), 'loch'); L(.34, y + .5, y + .68, q - 2, q, 'dunkel'); L(.28, y + 1.2, y + 1.3, q - 2, q, 'holz'); const k = L(.1, y - 1.5, y + .5, q - 2, q, 'hell'); k.bild.rotation.z = s * (.25 + z() * .3); k.bild.position.x -= s * .35; } }
+  buendeln(ab);
 }
 const feder = (x, y, z, hoch, br = 1.2) => { kasten(x - br, y, z - 1.2, x + br, y + .12, z + 1.2, 'feder').hoch = !!hoch; };
 const wandMitTuer = (x, z, br, h) => { kasten(x - br, 0, z - .2, x - 3, h, z); kasten(x + 3, 0, z - .2, x + br, h, z); kasten(x - 3, 4, z - .2, x + 3, h, z); kasten(x - 3, 0, z - .15, x + 3, 4, z - .05, 'glas'); };

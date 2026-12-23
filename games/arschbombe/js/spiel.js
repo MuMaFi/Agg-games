@@ -2,6 +2,8 @@
 const el = id => document.getElementById(id);
 const SAVE = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('arschbombe1') || '{}'); } catch { } const o = Object.assign({ mus: .35, sfx: .8, sens: 1, auto: 1, shake: 1, vib: 1, num: 1 }, s.opt); const alt = s.v !== 2 && (s.best || s.coins || (s.own || []).length > 1), z = Object.assign({ coins: 0, own: ['uwe'], perm: {}, best: 0, siege: 0, char: 'uwe', ziele: {}, sieg: {}, stat: {}, map: 'frei', tier: 0 }, s, { opt: o, v: 2 }); if (alt) z.umzug = 1; return z; })();
 const sieg = m => SAVE.sieg[m] || 0, mapOffen = m => { const b = KARTEN[m].bed; return !KARTEN[m].bald && (!b || sieg(b[0]) > b[1]); }, stufeOffen = (m, t) => mapOffen(m) && sieg(m) >= t;
+// Figuren kosten nur Marken; wer ihre Aufgabe schafft, zahlt die Hälfte
+const preis = k => Math.round(CHARS[k].cost * (SAVE.ziele[SPERRE['c:' + k]] ? .5 : 1));
 const offen = u => { const [a, k] = u.split(':'); return a === 'w' && BRINGT[k] ? SAVE.own.includes(BRINGT[k]) : !SPERRE[u] || !!SAVE.ziele[SPERRE[u]]; };
 const wahlPruefen = () => { if (!KARTEN[SAVE.map] || !mapOffen(SAVE.map)) SAVE.map = 'frei'; if (!stufeOffen(SAVE.map, SAVE.tier)) SAVE.tier = Math.min(2, sieg(SAVE.map)); };
 // Ein Spielstand der ersten Fassung: von vorn anfangen oder alles Gekaufte behalten
@@ -97,7 +99,7 @@ function fund(b) {
 let zielT = 0;
 function ziele(dt) { if ((zielT -= dt) > 0) return; zielT = .7; for (const k in ZIELE) { const z = ZIELE[k]; if (SAVE.ziele[k] || (z.z ? st_(z.z[0]) + (z.z[0] === 'kills' && !G.aus ? G.kills : 0) < z.z[1] : !z.f(G))) continue; SAVE.ziele[k] = 1; SAVE.coins += z.c; G.neu.push(k); save(); UI.ziel(z); } }
 // Was eine Aufgabe freischaltet: [Symbol, Name, Art]
-const lohn = u => { const [a, k] = u.split(':'); return a === 'w' ? [k, WEAPONS[k].n, 'Neue Waffe'] : a === 'i' ? [k, ITEMS[k].n, 'Neues Fundstück'] : ['h_' + k, CHARS[k].n, 'Neue Figur']; };
+const lohn = u => { const [a, k] = u.split(':'); return a === 'w' ? [k, WEAPONS[k].n, 'Neue Waffe'] : a === 'i' ? [k, ITEMS[k].n, 'Neues Fundstück'] : ['h_' + k, CHARS[k].n, 'Halber Preis']; };
 const TIPPS = [[5.6, () => 1, 'Lauf los!', 'Deine Waffen feuern von allein.'], [11, () => 1, 'Knopf rechts: Springen', 'In der Luft noch einmal drücken für den Salto.'], [18, () => 1, 'In der Luft: Arschbombe!', 'Je tiefer der Fall, desto größer der Einschlag.'], [28, () => 1, 'Am Boden halten: Bauchrutscher', 'Wer schnell ist, kegelt alles um.'], [42, () => 1, 'Schirme, Trampoline, Seile, Rutschen', 'Alles hier wirft dich in die Luft.']];
 function tipps() { const q = TIPPS[G.tut]; if (q && G.t > q[0] && G.stage === 0) { G.tut++; toast(q[2], q[3], 4); } }
 function step(dt) {
@@ -109,6 +111,6 @@ function step(dt) {
 }
 function over(win) {
   const q = SAVE.stat, s = ST(), K = KT(); G.win = win; G.aus = 1; q.laeufe = st_('laeufe') + 1; q.kills = st_('kills') + G.kills; if (win) { SAVE.siege++; if (sieg(G.map) <= G.tier) { SAVE.sieg[G.map] = G.tier + 1; if (G.tier < 2) G.frisch.push(['medaille', K.n + ' auf ' + STUFEN[G.tier + 1].n, 'Neue Stufe']); for (const k in KARTEN) if (KARTEN[k].bed?.[0] === G.map && KARTEN[k].bed[1] === G.tier && !KARTEN[k].bald) G.frisch.push(['karte', KARTEN[k].n, 'Neue Map']); } } else q.tode = st_('tode') + 1;
-  G.earned = Math.round((G.kills * .005 + G.t / 40 + G.bossK * 12 + (win ? 20 + 25 * G.tier : 0)) * s.lohn * K.lohn * (1 + .1 * G.scharf)); SAVE.coins += G.earned; G.rekord = G.kills > SAVE.best; SAVE.best = Math.max(SAVE.best, G.kills); zielT = 0; ziele(0); save(); Snd.play(win ? 'win' : 'dead'); Snd.wind(0);
+  G.earned = Math.round((20 + G.kills * .07 + G.t * .28 + G.bossK * 50 + (win ? 60 + 40 * G.tier : 0)) * s.lohn * K.lohn * (1 + .1 * G.scharf)); SAVE.coins += G.earned; G.rekord = G.kills > SAVE.best; SAVE.best = Math.max(SAVE.best, G.kills); zielT = 0; ziele(0); save(); Snd.play(win ? 'win' : 'dead'); Snd.wind(0);
   setMode('tot'); G.totT = 0; if (win) { G.p.face = yaw; G.p.rail = null; UI.banner('Freibad gerettet!', 'Und jetzt erst mal Pommes.', 1); hero.squash(5); FX.platsch(G.p.x, G.p.y, G.p.z, 9, 1, 12); } else { vib(200); FX.stern(G.p.x, G.p.y + 1, G.p.z, 0xffffff, 16); }
 }
