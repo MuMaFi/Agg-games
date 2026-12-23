@@ -9,7 +9,7 @@ const STUFEN = [
   { n: 'Gold', c: '#ffc928', runden: 3, hp: 1.4, dmg: 1.22, v: 1.06, mehr: 1.12, lohn: 2.2, d: 'Drei Runden, keine Gnade' }];
 const KARTEN = {
   frei: {
-    n: 'Freibad', d: 'Chlor, Pommes und viel zu viele Enten.', hp: 1, dmg: 1, lohn: 1, luft: ['wespe', 'wespe', 'moewe'],
+    n: 'Freibad', d: 'Chlor, Pommes und viel zu viele Enten.', hp: 1, dmg: 1, lohn: 1, luft: ['wespe', 'wespe', 'moewe'], wo: 'Zieh den Stöpsel im leeren Becken.', ende: ['Freibad gerettet!', 'Und jetzt erst mal Pommes.'],
     ev: { parade: ['ente', 'Entenparade!', 'Immer schön in Zweierreihen.'], kessel: [['ente', 'ente', 'ball'], 'Eingekesselt!', 'Raus hier, am besten durch die Luft.'], regen: ['ball', 'Ballregen!', 'Achte auf die Schatten.'], schwarm: ['wespe', 'Wespennest!', 'Wer hat das Eis stehen lassen?'], luft: ['moewe', 'Möwenalarm!', 'Halt die Pommes fest.'], jagd: ['hai', 'Haialarm!', 'Alle raus aus dem … egal.'], sturm: [['ente', 'ball', 'ente', 'donut'], 'Ansturm!', 'Die kommen alle von einer Seite.'] },
     runden: [
       { n: 'Hitzefrei', t: 'Überlebe. Und zieh den Stöpsel im Sportbecken.', boss: 'koenig', bs: 4.5, hp: 1, v: 1, bt: 'Herrscher der Badewanne', elite: [['ente', 'ball', 'ente'], ['qualle', 'krabbe', 'donut']], ev: ['parade', 'kessel', 'regen', 'schwarm', 'sturm'],
@@ -19,7 +19,27 @@ const KARTEN = {
       { n: 'Nachtschwimmen', t: 'Letzte Runde. Unten wartet Karl.', boss: 'karl', bs: 3.8, hp: 10, v: 1.1, bt: 'Käpt’n ohne Schiff', elite: [['hai', 'flamingo', 'qualle', 'krabbe']], ev: ['parade', 'kessel', 'regen', 'schwarm', 'luft', 'jagd', 'sturm'],
         wellen: [[0, { qualle: 2, kugel: 2, moewe: 2, ente: 3 }], [22, { hai: 1, donut: 3, wespe: 3 }], [52, { hai: 2, flamingo: 1, qualle: 3, krabbe: 2 }], [88, { hai: 3, moewe: 3, kugel: 3, donut: 2 }], [122, { hai: 3, flamingo: 3, moewe: 3, wespe: 4, kugel: 2 }]] }]
   },
-  see: { n: 'Baggersee', d: 'Zelte, Mücken und ein Bagger mit Laune.', hp: 1.3, dmg: 1.15, lohn: 1.25, bed: ['frei', 1], bald: 1, runden: [], ev: {} },
-  eis: { n: 'Winterbad', d: 'Eisbaden für Fortgeschrittene.', hp: 1.65, dmg: 1.3, lohn: 1.5, bed: ['see', 1], bald: 1, runden: [], ev: {} }
+  see: {
+    n: 'Baggersee', d: 'Zelte, Mücken und ein Bagger mit Laune.', hp: 1.2, dmg: 1.27, lohn: 1.25, bed: ['frei', 1], luft: ['muecke', 'muecke', 'frosch'], wo: 'Zieh den Stöpsel in der Kiesgrube.', ende: ['Baggersee gerettet!', 'Und jetzt Stockbrot.'],
+    ev: { parade: ['frosch', 'Froschparade!', 'Hüpf, hüpf, hüpf.'], kessel: [['frosch', 'frosch', 'gas'], 'Eingekesselt!', 'Raus hier, am besten durch die Luft.'], regen: ['frosch', 'Froschregen!', 'Achte auf die Schatten.'], schwarm: ['muecke', 'Mückenschwarm!', 'Wer hat das Licht angelassen?'], luft: ['waschbaer', 'Waschbärbande!', 'Haltet die Taschen zu.'], jagd: ['zelt', 'Camper-Aufstand!', 'Die Heringe sind los.'], sturm: [['frosch', 'gas', 'frosch', 'maulwurf'], 'Ansturm!', 'Die kommen alle von einer Seite.'] },
+    runden: [
+      { n: 'Frühschwimmen', t: 'Nebel über dem See. Der Stöpsel steckt in der Kiesgrube.', boss: 'schwan', bs: 3, hp: 1, v: 1, bt: 'Primadonna vom Schilf', elite: [['frosch', 'gas', 'frosch'], ['maulwurf', 'grill', 'waschbaer']], ev: ['parade', 'kessel', 'regen', 'schwarm', 'sturm'],
+        wellen: [[0, { frosch: 1 }], [15, { frosch: 4, muecke: 2 }], [36, { frosch: 4, muecke: 3, waschbaer: 1 }], [62, { frosch: 3, gas: 2, muecke: 2, maulwurf: 1 }], [92, { frosch: 4, grill: 1, maulwurf: 2, muecke: 3 }], [126, { frosch: 4, gas: 3, muecke: 3, grill: 1, waschbaer: 1 }]] },
+      { n: 'Grillzeit', t: 'Die Kohle glüht, die Zelte auch.', boss: 'wels', bs: 3.3, hp: 3.6, v: 1.03, bt: 'Schrecken der Angler', elite: [['maulwurf', 'grill', 'zelt', 'gas']], ev: ['parade', 'kessel', 'regen', 'schwarm', 'luft', 'sturm'],
+        wellen: [[0, { frosch: 4, muecke: 3 }], [20, { gas: 3, maulwurf: 2, frosch: 3 }], [48, { grill: 2, waschbaer: 1, frosch: 5 }], [78, { zelt: 1, gas: 2, frosch: 4, muecke: 3 }], [112, { zelt: 2, maulwurf: 2, gas: 3, grill: 2, frosch: 2 }]] },
+      { n: 'Lagerfeuer', t: 'Letzte Runde. In der Grube läuft ein Motor.', boss: 'bagger', bs: 3.5, hp: 10, v: 1.1, bt: 'Baggert jeden an', elite: [['zelt', 'grill', 'maulwurf']], ev: ['parade', 'kessel', 'regen', 'schwarm', 'luft', 'jagd', 'sturm'],
+        wellen: [[0, { gas: 2, maulwurf: 2, frosch: 4, muecke: 2 }], [22, { zelt: 1, muecke: 4, frosch: 3 }], [52, { zelt: 2, grill: 2, maulwurf: 2, frosch: 2 }], [88, { zelt: 3, gas: 3, waschbaer: 1, muecke: 3 }], [122, { zelt: 4, grill: 2, gas: 3, muecke: 4, maulwurf: 2 }]] }]
+  },
+  eis: {
+    n: 'Winterbad', d: 'Eisbaden für Fortgeschrittene.', hp: 1.26, dmg: 1.16, lohn: 1.5, bed: ['see', 1], luft: ['eule', 'pinguin', 'eule'], wo: 'Zieh den Stöpsel im leeren Außenbecken.', ende: ['Winterbad gerettet!', 'Und jetzt ab in die Sauna.'],
+    ev: { parade: ['pinguin', 'Pinguinparade!', 'Watscheln im Gleichschritt.'], kessel: [['lebkuchen', 'lebkuchen', 'pinguin'], 'Eingekesselt!', 'Raus hier, am besten durch die Luft.'], regen: ['schneeball', 'Schneeballschlacht!', 'Achte auf die Schatten.'], schwarm: ['eule', 'Eulenflug!', 'Die kommen lautlos.'], luft: ['kugler', 'Baumschmuck!', 'Nicht anfassen. Platzt.'], jagd: ['eisbaer', 'Eisbärenalarm!', 'Er will nur dein Handtuch.'], sturm: [['pinguin', 'lebkuchen', 'schneeball', 'pinguin'], 'Ansturm!', 'Die kommen alle von einer Seite.'] },
+    runden: [
+      { n: 'Anbaden', t: 'Minus acht Grad, Badehose sitzt. Der Stöpsel steckt im Außenbecken.', boss: 'moehre', bs: 3, hp: 1, v: 1, bt: 'Oberbefehl über den Schnee', elite: [['pinguin', 'lebkuchen', 'pinguin'], ['schneemann', 'tasse', 'schneeball']], ev: ['parade', 'kessel', 'regen', 'schwarm', 'sturm'],
+        wellen: [[0, { pinguin: 1 }], [15, { pinguin: 4, lebkuchen: 2 }], [36, { pinguin: 4, lebkuchen: 3, schneeball: 1 }], [62, { lebkuchen: 4, schneeball: 2, schneemann: 1, pinguin: 2 }], [92, { pinguin: 4, tasse: 2, schneemann: 1, eule: 1, lebkuchen: 3 }], [126, { schneeball: 3, kugler: 2, tasse: 1, pinguin: 4, lebkuchen: 3 }]] },
+      { n: 'Schneesturm', t: 'Man sieht die eigene Hand kaum. Die Pinguine sehen dich.', boss: 'kaiser', bs: 3.1, hp: 3.6, v: 1.03, bt: 'Majestät auf glattem Parkett', elite: [['schneemann', 'tasse', 'eisbaer', 'kugler']], ev: ['parade', 'kessel', 'regen', 'schwarm', 'luft', 'sturm'],
+        wellen: [[0, { pinguin: 4, lebkuchen: 3 }], [20, { schneeball: 3, schneemann: 1, lebkuchen: 4 }], [48, { eule: 2, tasse: 2, pinguin: 5 }], [78, { eisbaer: 1, kugler: 2, lebkuchen: 5, schneeball: 1 }], [112, { eisbaer: 1, eule: 2, schneemann: 2, tasse: 2, pinguin: 4 }]] },
+      { n: 'Polarnacht', t: 'Letzte Runde. Im Becken wird aufgegossen.', boss: 'udo', bs: 3.3, hp: 10, v: 1.1, bt: 'Meister der dritten Kelle', elite: [['eisbaer', 'tasse', 'schneemann']], ev: ['parade', 'kessel', 'regen', 'schwarm', 'luft', 'jagd', 'sturm'],
+        wellen: [[0, { schneeball: 2, tasse: 2, lebkuchen: 4, pinguin: 3 }], [22, { eisbaer: 1, eule: 2, pinguin: 4 }], [52, { eisbaer: 2, kugler: 2, schneemann: 2, lebkuchen: 4 }], [88, { eisbaer: 2, eule: 3, tasse: 3, schneeball: 3 }], [122, { eisbaer: 3, kugler: 3, eule: 3, schneemann: 2, lebkuchen: 4 }]] }]
+  }
 };
 const KT = () => KARTEN[G.map], RD = () => KARTEN[G.map].runden[G.stage], ST = () => STUFEN[G.tier];

@@ -1,3 +1,4 @@
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, b, h, r) { r = Array.isArray(r) ? r[0] : r || 0; this.moveTo(x + r, y); this.arcTo(x + b, y, x + b, y + h, r); this.arcTo(x + b, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + b, y, r); this.closePath(); };
 'use strict';
 /* ARSON – Bewegung. Reine Rechnung ohne Grafik, damit sie sich einzeln prüfen lässt.
    Welt = Liste fester Kästen {a:[x,y,z], b:[x,y,z]}. p.x/y/z = Mitte der Füße. */

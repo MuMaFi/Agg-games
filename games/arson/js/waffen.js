@@ -11,7 +11,7 @@ function waffenBild(art) {
   if (art === 'korken') { t(Z(.1, .09, .48), '#c9cecb', 0, .03, -.17, q); t(Z(.115, .115, .05), '#f0752a', 0, .03, -.4, q); t(Z(.13, .13, .13), '#3a3e3b', 0, -.02, .07, q); t(Z(.075, .085, .1), '#c79b62', 0, .03, -.42, q); }
   return g;
 }
-(function () { for (const a in WAFFEN) { const g = WAFFE.bild[a] = waffenBild(a), h = new THREE.Mesh(new THREE.BoxGeometry(.11, .12, .13), new THREE.MeshLambertMaterial({ color: '#e7ebe6' })), r = new THREE.Mesh(new THREE.CylinderGeometry(.055, .075, .5, 8), new THREE.MeshLambertMaterial({ color: '#5a605c' })); h.position.set(0, -.13, .11); r.position.set(.06, -.28, .33); r.rotation.x = -.95; g.add(h, r); WAFFE.g.add(g); } WAFFE.feuer = new THREE.Mesh(new THREE.OctahedronGeometry(.09), new THREE.MeshBasicMaterial({ color: '#ffc873' })); WAFFE.g.add(WAFFE.feuer); })();
+(function () { for (const a in WAFFEN) { const g = WAFFE.bild[a] = waffenBild(a), h = netz(HANDSCHUH), r = netz(AERMEL); h.position.set(0, -.13, .1); r.position.set(.02, -.16, .15); r.rotation.set(-1.05, 0, .12); g.add(h, r); WAFFE.g.add(g); } WAFFE.feuer = new THREE.Mesh(new THREE.OctahedronGeometry(.09), new THREE.MeshBasicMaterial({ color: '#ffc873' })); WAFFE.g.add(WAFFE.feuer); })();
 function liegt(art, x, y, z) { const g = waffenBild(art); g.scale.setScalar(1.7); g.position.set(x, y + .8, z); LEVELG.add(g); LIEGT.push({ art, g, y: y + .8 }); }
 function waffenWeg() { LIEGT.length = 0; for (const L of [SPUREN, KORKEN, KNALLE]) { for (const s of L) szene.remove(s.o); L.length = 0; } }
 function waffenNeu() { WAFFE.hat = {}; WAFFE.t = 0; WAFFE.ruck = 0; waffeNimm('katana'); }
@@ -22,7 +22,7 @@ function spur(a, b) { const m = new THREE.Mesh(SPURFORM, new THREE.MeshBasicMate
 function bossBetaeuben(d) { const B = BOSS; if (!B.da || B.tot || B.starr > 0 || (B.pause || 0) > 0) return; B.starr = d; B.t = d + .4; B.pause = 4.5; funk('Betäubt! Das Ventil knackt nur dein Katana.', 'betaeubt'); }
 function schuss(o, d) {
   const w = strahl(o, d, 90); let t = w ? w.t : 90, ziel = null; for (const k of LOESCHER) { if (!k.lebt) continue; const q = k.g.position, a = q.x - o[0], b = q.y + 1 - o[1], c = q.z - o[2], l = a * d[0] + b * d[1] + c * d[2]; if (l > 0 && l < t && Math.hypot(a - d[0] * l, (b - d[1] * l) * .55, c - d[2] * l) < .58) { t = l; ziel = k; } }
-  if (ziel) umhauen(ziel, d[0] * 11, 5, d[2] * 11); else if (w && GLAS.includes(w.k) && w.k !== SAFT.k) zerbrich(w.k, d); else if (w && w.k === BOSS.k) bossBetaeuben(.9); return o.map((v, i) => v + d[i] * t);
+  zeugSchuss(o, d, t); if (ziel) umhauen(ziel, d[0] * 11, 5, d[2] * 11); else if (w && GLAS.includes(w.k) && w.k !== SAFT.k) zerbrich(w.k, d); else if (w && w.k === BOSS.k) bossBetaeuben(.9); return o.map((v, i) => v + d[i] * t);
 }
 // Touch: Schüsse rasten sanft auf den nächsten Gegner in Blickrichtung ein
 function zielhilfe(o, d) { if (!S.touch) return d; let best = d, wert = .985; for (const k of LOESCHER) { if (!k.lebt) continue; const q = k.g.position, r = [q.x - o[0], q.y + 1 - o[1], q.z - o[2]], l = Math.hypot(...r), e = r.map(v => v / l), c = e[0] * d[0] + e[1] * d[1] + e[2] * d[2]; if (c > wert && l < 45 && !strahl(o, e, l - .6)) { wert = c; best = e; } } return best; }
@@ -34,7 +34,7 @@ function angriff() {
   p.vx -= d[0] * A.stoss; p.vz -= d[2] * A.stoss; if (A.stoss > 5 && d[1] < -.25) { p.vy = Math.max(p.vy, 0) - d[1] * A.stoss; p.boden = false; p.seit = 9; } waffenZeile();
 }
 function knall(x, y, z) {
-  const m = new THREE.Mesh(KUGELFORM, new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true })); m.position.set(x, y, z); szene.add(m); KNALLE.push({ o: m, t: 0 }); ton('knall'); S.wackel = .5;
+  const m = new THREE.Mesh(KUGELFORM, new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true })); m.position.set(x, y, z); szene.add(m); KNALLE.push({ o: m, t: 0 }); ton('knall'); S.wackel = .5; abraeumen(x, y, z, 5, 12);
   for (const k of LOESCHER) { const q = k.g.position, a = q.x - x, b = q.y + 1 - y, c = q.z - z, l = Math.hypot(a, b, c) || 1; if (k.lebt && l < 5.2) umhauen(k, a / l * 12, 9, c / l * 12); }
   for (const k of [...GLAS]) if (k !== SAFT.k && WELT.includes(k) && [x, y, z].every((v, i) => v > k.a[i] - 3.5 && v < k.b[i] + 3.5)) zerbrich(k, [0, 0, -1]); if (BOSS.da && Math.hypot(BOSS.x - x, BOSS.z - z) < 5) bossBetaeuben(2);
   const p = S.p, a = p.x - x, b = p.y + 1 - y, c = p.z - z, l = Math.hypot(a, b, c) || 1; if (l < 5.5) { const f = 19 * (1 - l / 7.5); p.vx += a / l * f; p.vz += c / l * f; p.vy = Math.max(p.vy, 0) + Math.max(.45, b / l) * f; p.boden = false; p.seit = 9; p.letzte = null; }

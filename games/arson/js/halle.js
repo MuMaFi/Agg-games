@@ -18,7 +18,7 @@ function kasten(x0, y0, z0, x1, y1, z1, stoff = 'hell', fest = true) {
   const o = new THREE.Mesh(g, STOFF[stoff]); o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); o.receiveShadow = stoff !== 'licht'; o.castShadow = fest && stoff !== 'glas'; LEVELG.add(o);
   const k = { a: [x0, y0, z0], b: [x1, y1, z1], bild: o, stoff }; if (fest) WELT.push(k); if (stoff === 'glas') GLAS.push(k); return k;
 }
-szene.add(new THREE.HemisphereLight('#ffffff', '#a3a9a6', 1.9));
+const himmelslicht = new THREE.HemisphereLight('#ffffff', '#a3a9a6', 1.9); szene.add(himmelslicht);
 const sonne = new THREE.DirectionalLight('#fff4dc', 1.7); sonne.position.set(7, 22, 6); sonne.castShadow = false; sonne.shadow.mapSize.set(1024, 1024); Object.assign(sonne.shadow.camera, { left: -16, right: 16, top: 22, bottom: -22, far: 50 }); sonne.shadow.bias = -.002; szene.add(sonne, sonne.target);
 function strahl(o, d, weit) { // erster Treffer eines Strahls
   let best = null, t0 = weit;
@@ -31,6 +31,6 @@ function zerbrich(k, d) {
 }
 function splitterSchritt(dt) { for (let i = SPLITTER.length; i--;) { const s = SPLITTER[i]; s.t -= dt; if (s.t <= 0) { szene.remove(s.o); SPLITTER.splice(i, 1); continue; } s.v[1] -= 16 * dt; s.o.position.x += s.v[0] * dt; s.o.position.y += s.v[1] * dt; s.o.position.z += s.v[2] * dt; s.o.rotation.x += 6 * dt; s.o.rotation.y += 4 * dt; } }
 function leere() { // altes Level restlos wegräumen
-  WELT.length = GLAS.length = 0; for (const s of SPLITTER) szene.remove(s.o); SPLITTER.length = 0; const fest = new Set(Object.values(STOFF));
-  LEVELG.traverse(o => { if (o.geometry && o.geometry !== SAFT.tropfen) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (!fest.has(m)) m.dispose(); }); LEVELG.clear();
+  WELT.length = GLAS.length = 0; for (const s of SPLITTER) szene.remove(s.o); SPLITTER.length = 0; const fest = new Set([...Object.values(STOFF), NETZSTOFF]);
+  LEVELG.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== SAFT.tropfen) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (!fest.has(m)) m.dispose(); }); LEVELG.clear();
 }

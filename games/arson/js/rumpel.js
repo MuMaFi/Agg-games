@@ -9,10 +9,10 @@ const RUMPEL = { g: new THREE.Group(), k: null, art: 'folgt', t: 0, lauf: 0, pla
   szene.add(RUMPEL.g);
 })();
 // Bildschirmgesicht wie auf einem alten Textmonitor: getippte Zeichen, Zeilen und blinkender Cursor
-const MIENEN = { froh: ':)', redet: ':D', schreck: ':O', zu: ';)' };
+const MIENEN = { froh: ':)', redet: ':D', schreck: ':O', zu: ';)', spuer: '?!', platt: 'x_x', stolz: '^^' };
 function gesicht(art) {
-  const R = RUMPEL, g = R.bild, an = R.t % 1 < .55, k = art + an; if (R.miene === k) return; R.miene = k; g.fillStyle = '#15100a'; g.fillRect(0, 0, 192, 128);
-  g.fillStyle = '#ffb347'; g.font = '900 92px ui-monospace, Menlo, monospace'; g.textBaseline = 'middle'; g.fillText(MIENEN[art], 26, 62); if (an) g.fillRect(146, 84, 24, 9);
+  const R = RUMPEL, g = R.bild, an = R.t % 1 < .55, k = art + an + R.farbe; if (R.miene === k) return; R.miene = k; g.fillStyle = '#15100a'; g.fillRect(0, 0, 192, 128);
+  g.fillStyle = R.farbe || '#ffb347'; g.font = '900 ' + (MIENEN[art].length > 2 ? 66 : 92) + 'px ui-monospace, Menlo, monospace'; g.textBaseline = 'middle'; g.fillText(MIENEN[art], 26, 62); if (an) g.fillRect(146, 84, 24, 9);
   g.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < 128; y += 6) g.fillRect(0, y, 192, 2); R.tafel.needsUpdate = true;
 }
 // Jimmy redet nicht, er quietscht, und zwar sparsam: [Pause in Sekunden, Wahrscheinlichkeit]
@@ -44,5 +44,5 @@ function rumpelSchritt(dt, p) {
     if (R.art === 'flug') { g.rotation.x += 13 * dt; g.rotation.z += 5 * dt; } else { const w = tempo > .6 ? Math.atan2(k.vx, k.vz) : Math.atan2(p.x - k.x, p.z - k.z); let d = w - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.set(s * .18, g.rotation.y + d * Math.min(1, 9 * dt), Math.sin(R.lauf) * .13 * s); }
   }
   g.scale.set(1 + R.platt * .5, 1 - R.platt * .7, 1 + R.platt * .5);
-  gesicht(R.art !== 'folgt' ? 'schreck' : R.klappe > 0 && Math.sin(R.t * 18) > 0 ? 'redet' : R.t % 3.4 < .13 ? 'zu' : 'froh');
+  gesicht(R.art !== 'folgt' ? 'schreck' : R.platt > .12 ? 'platt' : S.ketteT > 0 && S.kette > 2 ? 'stolz' : R.wittert && R.t % 1.4 < .7 ? 'spuer' : R.klappe > 0 && Math.sin(R.t * 18) > 0 ? 'redet' : R.t % 3.4 < .13 ? 'zu' : 'froh');
 }

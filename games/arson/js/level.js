@@ -34,17 +34,17 @@ function pfeil(x, y, z, s) { for (const v of [-1, 1]) { const k = kasten(x - 1.1
 function strecke(z) {
   const c = { z, x: 0, b: 6, hz: z }, merk = (art, l, s, mehr) => { LV.plan.push({ art, a: c.z, b: c.z - l, s, x: c.x, ...mehr }); c.z -= l; return c; };
   const halle = () => { LV.hallen.push({ z1: c.hz, z0: c.z, x0: c.x - 12, x1: c.x + 12 }); c.hz = c.z; };
-  c.boden = (l, b = 6) => { c.b = b; LV.marken.push([c.x, .05, c.z - 2, 0, b + 1]); kasten(c.x - b, -1, c.z - l, c.x + b, 0, c.z); return merk('boden', l); };
+  c.boden = (l, b = 6) => { c.b = b; LV.marken.push([c.x, .05, c.z - 2, 0, b + 1]); kasten(c.x - b, -1, c.z - l, c.x + b, 0, c.z, 'bodenp'); return merk('boden', l, 0, { br: b }); };
   c.leer = l => merk('leer', l);
   c.wand = (s, l) => { const x = c.x + s * 3.9; kasten(x - .5, -4, c.z - l + 1, x + .5, 9, c.z - .5, 'lauf'); return merk('wand', l, s); };
   c.zick = (s, n) => { for (let i = 0; i < n; i++) { const x = c.x + (i % 2 ? -s : s) * 2.8, a = c.z - .5 - i * 12; kasten(x - .5, -4, a - 15, x + .5, 10, a, 'lauf'); } return merk('zick', n * 12 + 5, s); };
-  c.seit = n => { for (let i = 0; i < n; i++) { const x = c.x + (i % 2 ? 3 : -3), a = c.z - 3 - i * 9.5; kasten(x - 3.1, -1, a - 7.2, x + 3.1, 0, a + .1); } return merk('seit', n * 9.5 + 3); };
+  c.seit = n => { for (let i = 0; i < n; i++) { const x = c.x + (i % 2 ? 3 : -3), a = c.z - 3 - i * 9.5; kasten(x - 3.1, -1, a - 7.2, x + 3.1, 0, a + .1, 'bodenp'); } return merk('seit', n * 9.5 + 3); };
   c.haken = n => { for (let i = 0; i < n; i++) anker(c.x + (i % 2 ? 1.5 : -1.5), 10, c.z - 12 - i * 17); return merk('haken', 25 + (n - 1) * 17); };
   c.schleuder = (l = 15) => { feder(c.x, 0, c.z + 1.6, false, c.b - .4); return merk('schleuder', l); };
   // Seitwärts: 16 m tiefe Querhalle, s = Richtung, art = wand | platten | haken
   c.quer = (s, art, n = 1) => {
     halle(); const m = c.z - 8, L = art === 'wand' ? 17 : art === 'platten' ? n * 9.5 + 3 : 25 + (n - 1) * 17, x0 = c.x, x1 = c.x + s * (12 + L), K = (a, b, z0, z1, y0, y1, st) => kasten(Math.min(x0 + s * a, x0 + s * b), y0, z0, Math.max(x0 + s * a, x0 + s * b), y1, z1, st);
-    kasten(x0 - 6, -1, c.z - 16, x0 + 6, 0, c.z); kasten(x1 - 6, -1, c.z - 16, x1 + 6, 0, c.z); LV.marken.push([x0, .05, m + 3, -s * Math.PI / 2, 6], [x1, .05, m, 0, 6]);
+    kasten(x0 - 6, -1, c.z - 16, x0 + 6, 0, c.z, 'bodenp'); kasten(x1 - 6, -1, c.z - 16, x1 + 6, 0, c.z, 'bodenp'); LV.marken.push([x0, .05, m + 3, -s * Math.PI / 2, 6], [x1, .05, m, 0, 6]);
     if (art === 'wand') K(6.5, 5 + L, m - 4.4, m - 3.4, -4, 9, 'lauf'); if (art === 'platten') for (let i = 0; i < n; i++) { const q = m + (i % 2 ? 2.6 : -2.6); K(8.8 + i * 9.5, 16.1 + i * 9.5, q - 3.2, q + 3.2, -1, 0); } if (art === 'haken') for (let i = 0; i < n; i++) anker(x0 + s * (18 + i * 17), 10, m + (i % 2 ? 1.2 : -1.2));
     for (let i = 0; i < 3; i++) pfeil(x0 + s * (i * 2.6 - 2.6), 3.4, c.z - 16, s); LV.hallen.push({ z1: c.z, z0: c.z - 16, x0: Math.min(x0, x1) - 12, x1: Math.max(x0, x1) + 12 }); merk('quer', 16, s, { sub: art, n, x0, x1, m }); c.x = x1; c.hz = c.z; c.b = 6; return c;
   };
@@ -53,7 +53,7 @@ function strecke(z) {
   c.g = (x, d) => { loescher(c.x + x, 0, c.z + d); return c; }; c.f = (x, y, d) => { loescher(c.x + x, y, c.z + d, true); return c; }; c.l = (art, x, d) => { liegt(art, c.x + x, 0, c.z + d); return c; };
   c.m = (...L) => { for (const [q, d] of L) { const x = c.x + q; kasten(x - 1.8, 0, c.z + d - .8, x + 1.8, .9, c.z + d + .8, 'dunkel'); kasten(x - 1.8, .9, c.z + d - .1, x + 1.8, 1.7, c.z + d + .1); } return c; };
   // Räume über die ganze Hallenbreite. weg = Wegpunkte [x, Abstand, Aktion] für die automatische Prüfung
-  const raum = (l, weg) => { c.b = 12; LV.marken.push([c.x, .05, c.z - 2, 0, 13]); kasten(c.x - 12, -1, c.z - l, c.x + 12, 0, c.z); return merk('raum', l, 0, { weg: weg.map(([x, d, a]) => ({ x: c.x + x, z: c.z - d, a })) }); };
+  const raum = (l, weg) => { c.b = 12; LV.marken.push([c.x, .05, c.z - 2, 0, 13]); kasten(c.x - 12, -1, c.z - l, c.x + 12, 0, c.z, 'bodenp'); return merk('raum', l, 0, { weg: weg.map(([x, d, a]) => ({ x: c.x + x, z: c.z - d, a })) }); };
   const mauer = (d, l0, l1, h = 6, y = 0) => kasten(c.x + Math.min(l0, l1), y, c.z - d - .2, c.x + Math.max(l0, l1), h, c.z - d + .2), glas = (d, l0, l1, h = 4, y = 0) => kasten(c.x + l0, y, c.z - d - .06, c.x + l1, h, c.z - d + .06, 'glas'), L = (x, d) => loescher(c.x + x, 0, c.z - d), F = (x, y, d) => loescher(c.x + x, y, c.z - d, true);
   // Schlange: hin und her durch Zwischenwände, manche haben eine Scheibe als Abkürzung
   c.schlange = (n, s0 = 1, fenster = []) => { const W = []; for (let i = 0; i < n; i++) { const s = i % 2 ? -s0 : s0, d = 7 + i * 10; if (fenster.includes(i)) { mauer(d, -s * 12, -s * 5); mauer(d, -s * 5, s * 1, 7, 4); glas(d, Math.min(-s * 5, s), Math.max(-s * 5, s)); mauer(d, s * 1, s * 6); } else mauer(d, -s * 12, s * 6); for (let q = 0; q < 2; q++) pfeil(c.x + s * (q * 2.2 + (fenster.includes(i) ? 2.2 : 1)), 2.6, c.z - d + .21, s); W.push([s * 9, d - 2.5], [s * 9, d + 2.5]); if (i < n - 1) L(-s * 7, d + 5); L(s * 3, d + 4); } return raum(n * 10 + 6, [...W, [0, n * 10 + 4]]); };
@@ -100,9 +100,9 @@ const LEVELS = [
     c.band(26, 8, [[2, 16]]).leer(9).boden(18).pressen(4).boden(14).wand(1, 18).boden(14).schlange(3, 1, [2]).boden(14).quer(-1, 'haken', 2).boden(16).waagensaal(1, 4).band(24, 8).schleuder(17).boden(22).g(-3, 8).g(3, 8).scheibe().tischsaal(8).leer(6).ziel(6); } },
   { name: 'Die Hauptpumpe', motto: 'Jetzt wird abgedreht', ziel: 105, baue() { const c = strecke(9);
     c.boden(20).l('nieter', 2, 10).wand(1, 16).boden(14).g(0, 5).haken(2).boden(26).g(-3, 8).g(3, 6).quer(1, 'wand').boden(18).pressen(2).tischsaal(7).boden(14).haken(3).boden(20).g(-3, 8).g(3, 8).fahrt(2).boden(16).zick(1, 3).boden(20).g(0, 8).quer(-1, 'wand').boden(14).kammer(34, [[-6, 12], [6, 12], [0, 18], [-8, 25], [8, 25]], [[0, 9]]).boden(14).seit(3).boden(16).sag('Hinter der nächsten Halle wummert es. Mach dich bereit.').schleuder(); const zo = c.z - 7;
-    LV.marken.push([0, .05, zo + 3]); LV.plan.push({ art: 'arena', a: zo + 7, b: zo - 40, x: 0 }); kasten(-12, -1, zo - 40, 12, 0, zo + 7); LV.hinweise.push([zo + 6, 'Das ist die Hauptpumpe! Haken aufs orange Rad, dann draufhauen.'], [zo + 1, 'Schlag ihren Schaum zurück, dann ist sie kurz betäubt.']);
+    LV.marken.push([0, .05, zo + 3]); LV.plan.push({ art: 'arena', a: zo + 7, b: zo - 40, x: 0 }); kasten(-12, -1, zo - 40, 12, 0, zo + 7, 'bodenp'); LV.hinweise.push([zo + 6, 'Das ist die Hauptpumpe! Haken aufs orange Rad, dann draufhauen.'], [zo + 1, 'Schlag ihren Schaum zurück, dann ist sie kurz betäubt.']);
     for (const s of [-1, 1]) { for (const d of [-4, -20, -36]) feder(s * 9, 0, zo + d, true); kasten(s * 9 - 1.5, 6, zo - 14, s * 9 + 1.5, 6.5, zo - 9); kasten(s * 9 - 1.5, 6, zo - 30, s * 9 + 1.5, 6.5, zo - 25); } liegt('kies', -5, 0, zo - 2); liegt('korken', 5, 0, zo - 2); bossBaue(zo); c.zu(5, 47); } }
 ];
 for (const l of LEVELS) Object.assign(l, { start: [0, .1, 4], tief: -13 });
-function ladeLevel(i) { leere(); gegnerWeg(); saftWeg(); bossWeg(); waffenWeg(); raumWeg(); LV = LEVELS[i]; LV.hinweise = []; LV.marken = []; LV.plan = []; LV.hallen = []; LV.baue();
+function ladeLevel(i) { ortWeg(); leere(); ortLicht(i); gegnerWeg(); saftWeg(); bossWeg(); waffenWeg(); raumWeg(); LV = LEVELS[i]; LV.hinweise = []; LV.marken = []; LV.plan = []; LV.hallen = []; LV.baue(); sorten(i); einrichten(i);
   LV.hallen.forEach((h, n) => { if (h.z1 - h.z0 < 17) return; for (let z = h.z1 - 14, k = 0; z > h.z0 + 8; z -= 62, k++) { const s = k % 2 ? 1 : -1; schrift(k % 2 ? LV.name.toUpperCase() : 'HALLE ' + (i + 1) + '-' + (n + 1), s < 0 ? h.x0 + .07 : h.x1 - .07, 12.4, z, k % 2 ? 17 : 13, s < 0 ? Math.PI / 2 : -Math.PI / 2, '#3a403d', .42); } }); }

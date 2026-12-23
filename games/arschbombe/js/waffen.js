@@ -1,7 +1,7 @@
 // Waffen: sechzehn Stück, jede kann zum Meisterstück werden
 const EVON = { pommes: 3, sprenger: 3, quietsch: 2, beil: 2, reifen: 2 }, cnt = w => w.count + Math.floor(S.count) + (w.evo ? EVON[w.id] || 0 : 0), gr = w => w.size * S.size;
-function nearest(x, z, r, skip) { let b = null, bd = r; for (const e of G.foes) if (e.hp > 0 && !(skip && skip.has(e))) { const d = Math.hypot(e.x - x, e.z - z) - e.r; if (d < bd) { bd = d; b = e; } } return b; }
-const umkreis = (x, z, r) => G.foes.filter(e => e.hp > 0 && Math.hypot(e.x - x, e.z - z) < r);
+function nearest(x, z, r, skip) { let b = null, bd = r; for (const e of G.foes) if (e.hp > 0 && !e.unter && !(skip && skip.has(e))) { const d = Math.hypot(e.x - x, e.z - z) - e.r; if (d < bd) { bd = d; b = e; } } return b; }
+const umkreis = (x, z, r) => G.foes.filter(e => e.hp > 0 && !e.unter && Math.hypot(e.x - x, e.z - z) < r);
 function shot(k, w, o) { if (G.shots.length < 240) G.shots.push({ k, w, dmg: w.dmg, r: .5 * gr(w), sz: Math.sqrt(gr(w)), hit: new Set(), pc: w.pierce, t: 2, yaw: 0, rol: 0, ...o }); }
 const brenn = (e, d, n, src) => { e.brand = Math.max(e.brand, n); e.brD = Math.max(d, e.brD || 0); e.brS = src; };
 const strahl = (a, b, t = .16, k = 0) => G.strahl.push({ a, b, t, m: t, k, r: rnd(TAU) });
