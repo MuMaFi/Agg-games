@@ -76,7 +76,7 @@ function malGegner(e, fx, fz) {
   if (e.elite) K.krone.put(e.x, e.y + h.top * s + Math.sin(time * 4) * .06, e.z, e.yaw + time, 0, 0, s * .8); const gy = Math.max(groundAt(e.x, e.z, e.y + .5), waterAt(e.x, e.z) - .1), k = clamp(1 - (e.y - gy) * .06, .3, 1); if (!e.unter) M.put(5, e.x, gy, e.z, e.r * 1.12 * k, 0, .34, 0x101c30);
 }
 function draw(dt) {
-  for (const k in H) H[k].begin(); for (const k in K) K[k].begin(); M.begin(); const t = time, th = (Math.floor(t / .32) + ruck(t / .32 % 1)) * .32, /* Beute dreht sich in Rucken */ kk = KS.an, kb = kk ? cam.getWorldDirection(KS.w) : null, fx = kk ? kb.x : -Math.sin(yaw) * Math.cos(pitch), fz = kk ? kb.z : -Math.cos(yaw) * Math.cos(pitch);
+  for (const k in H) H[k].begin(); for (const k in K) K[k].begin(); M.begin(); const t = time, th = (Math.floor(t / .32) + ruck(t / .32 % 1)) * .32, /* Beute dreht sich in Rucken */ kk = KS.an, kb = cam.getWorldDirection(KS.w), fx = kb.x, fz = kb.z; /* echte Blickrichtung, auch wenn die Kamera beim Boss-Auftritt woanders hinschaut */
   if (G) {
     const p = G.p, gy = Math.max(groundAt(p.x, p.z, p.y + .1), waterAt(p.x, p.z)), ho = p.y - gy; if (!kk) M.put(5, p.x, gy, p.z, .52 * clamp(1 - ho * .03, .45, 1), 0, .42, 0x101c30);
     if (!kk && (S.bombe || p.bomb) && !p.ground && !p.rail && mode !== 'tot' && ho > 1.2) { const f = Math.max(p.apex, p.y) - gy, r = bombR(f) * (waterAt(p.x, p.z) > gy - .1 && waterAt(p.x, p.z) > -50 ? 1.45 : 1), a = p.bomb ? 1 : .8; let zx = p.x, zz = p.z; if (!p.bomb) { const v = -14, h = (-(-v) + Math.sqrt(v * v + 2 * 95 * ho)) / 95; zx += p.vx * .55 * h; zz += p.vz * .55 * h; } M.put(4, zx, Math.max(groundAt(zx, zz, p.y), waterAt(zx, zz)), zz, r, clamp(1 - ho / Math.max(3, f), 0, 1), a, f > 9 ? 0xffc928 : 0xffffff); }
