@@ -70,18 +70,18 @@ const UI = {
   // ---- Kühlbox: auf, Hit, auf, Hit, jede Seltenheit eine Runde höher, dann dreht die Walze und ZACK ----
   kiste(c, bann, done) {
     cards = [c]; cardDone = done; const o = el('choose'), K = this.kz = { c, bann }, B = el('cards'); el('ctitle').textContent = 'Kühlbox'; el('csub').textContent = ''; el('cfoot').innerHTML = ''; B.className = 'n1'; o.classList.remove('zack'); o.hidden = false; o._at = performance.now();
-    B.innerHTML = `<button class="box" aria-label="Kühlbox öffnen, tippen überspringt" style="--c:${RAR[0].c};--g:.7"><i></i><b class="zu">${icon('kuehlbox')}</b><b class="of">${icon('kuehlauf')}</b></button>`;
+    B.innerHTML = `<button class="box" aria-label="Kühlbox öffnen, tippen überspringt" style="--c:${RAR[0].c};--g:.7"><i></i><b class="zu">${icon('kuehlbox')}</b><b class="of">${icon('kuehlauf')}</b><u></u></button>`;
     const b = B.firstChild, da = () => this.kz === K && mode === 'pick', neu = k => { b.classList.remove(k); void b.offsetWidth; b.classList.add(k); }; let n = 0;
     const hit = (r, h) => {
       if (!da()) return; const rauf = h === 0 && r > 0; b.style.setProperty('--c', RAR[r].c); b.style.setProperty('--g', (.7 + n * .06).toFixed(2)); neu('hit'); b.classList.toggle('gross', rauf);
       Snd.hoch('kiste', n); if (rauf) { Snd.hoch('stufe', r); el('ctitle').textContent = RAR[r].n + '!'; } this.fetzen(b, rauf ? 20 : 7 + n, r > 1 ? 0 : RAR[r].c, rauf ? 1.3 : .8 + n * .05); vib(12 + n * 5); if (rauf) shake = Math.max(shake, .3);
-      n++; const zuletzt = h === 2 - (r > 0), wart = Math.max(150, 270 - n * 16) + (rauf ? 90 : 0); setTimeout(() => zuletzt ? r < c.q ? hit(r + 1, 0) : this.walze(K, n) : hit(r, h + 1), wart);
+      n++; const zuletzt = h === 2 - (r > 0), wart = Math.max(210, 310 - n * 14) + (rauf ? 90 : 0); setTimeout(() => zuletzt ? r < c.q ? hit(r + 1, 0) : this.walze(K, n) : hit(r, h + 1), wart);
     }; setTimeout(() => hit(0, 0), 120);
   },
   // Regenbogenwalze: rast los, bremst ab, jeder Klick einen Ton höher
   walze(K, n0) {
     if (this.kz !== K || mode !== 'pick') return; const { c } = K, Q = Object.keys(ITEMS), N = 15 + c.q * 4, L = Array.from({ length: N }, () => pick(Q)), T = 1000 + c.q * 260, t0 = performance.now(); L.push(c.ic, pick(Q));
-    el('cards').innerHTML = `<button class="box regen" aria-label="Überspringen"><i></i><span class="walze"><span>${L.map(k => icon(k)).join('')}</span></span></button>`; const b = el('cards').firstChild, w = b.querySelector('.walze>span'), h = w.firstChild.getBoundingClientRect().height || 96; let alt = 0;
+    el('cards').innerHTML = `<button class="box regen" aria-label="Überspringen"><i></i><u></u><span class="walze"><span>${L.map(k => icon(k)).join('')}</span></span></button>`; const b = el('cards').firstChild, w = b.querySelector('.walze>span'), h = w.firstChild.getBoundingClientRect().height || 96; let alt = 0;
     const lauf = () => { if (this.kz !== K || mode !== 'pick') return; const t = Math.min(1, (performance.now() - t0) / T), p = (1 - (1 - t) ** 2.4) * N, i = Math.round(p); w.style.transform = `translateY(${-p * h}px)`; if (i !== alt) { alt = i; Snd.hoch('walze', n0 * .5 + i / N * 19); if (i % 2) this.fetzen(b, 3, 0, .9); vib(5); } if (t < 1) requestAnimationFrame(lauf); else setTimeout(() => this.kz === K && mode === 'pick' && this.kisteAuf(), 130); }; requestAnimationFrame(lauf);
   },
   // Pixelkonfetti aus der Mitte von e; ohne Farbe in Regenbogen
