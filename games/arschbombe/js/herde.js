@@ -1,3 +1,5 @@
+// Feder von 0 nach 1: schnell hin, ein Stück darüber hinaus, zurück und Ruhe
+const federn = u => 1 - Math.exp(-6.5 * u) * Math.cos(12 * u);
 // Viele gleiche Figuren in einem Zug zeichnen, mit oder ohne Vertex-Animation
 class Schar {
   /* d: gepacktes Modell oder { geo, mat }, o: { max, tint, vat } */
@@ -6,7 +8,7 @@ class Schar {
     if (d.geo) { g = d.geo; mat = d.mat; }
     else {
       g = unpackMesh(d); const map = o.map || pixTex(d.tex); let vat = null;
-      if (d.f) { const F = new Int16Array(raw64(d.f)), nv = g.attributes.position.count, A = new Float32Array(nv * d.n * 4); for (let i = 0, j = 0; i < F.length; i += 3, j += 4) { A[j] = F[i] / 2000; A[j + 1] = F[i + 1] / 2000; A[j + 2] = F[i + 2] / 2000; A[j + 3] = 1; } vat = new THREE.DataTexture(A, nv, d.n, THREE.RGBAFormat, THREE.FloatType); vat.needsUpdate = true; }
+      if (d.f) { const F = new Int16Array(raw64(d.f)), nv = g.attributes.position.count; let bw = -1; for (let i = 0; i < 4; i++) { let s = 0; for (let j = 0; j < nv * 3; j += 7) s += Math.abs(F[i * nv * 3 + j] - F[(i + 4) * nv * 3 + j]); if (s > bw) { bw = s; this.ke = i; } } /* größter Ausschlag = Schlüsselbild */ const A = new Float32Array(nv * d.n * 4); for (let i = 0, j = 0; i < F.length; i += 3, j += 4) { A[j] = F[i] / 2000; A[j + 1] = F[i + 1] / 2000; A[j + 2] = F[i + 2] / 2000; A[j + 3] = 1; } vat = new THREE.DataTexture(A, nv, d.n, THREE.RGBAFormat, THREE.FloatType); vat.needsUpdate = true; }
       mat = lambert({ map, alphaTest: .5, ...(o.mat || {}) }, { vat, ...(o.ps || {}) }); this.top = d.top;
     }
     if (o.own) g = g.clone();
@@ -25,10 +27,10 @@ class Schar {
     return this.n++;
   }
   tint(i, r, g, b) { if (i < 0) return; const k = i * 3; this.c[k] = r; this.c[k + 1] = g; this.c[k + 2] = b; }
-  /* Laufzyklus: ph in Zyklen, pose > 0 blendet mit k zur Pose. Stop-Motion: ganze Bilder ohne Übergang, Posen in drei Rucken */
+  /* Laufzyklus: ph in Zyklen, pose > 0 blendet mit k zur Pose. Je Schritt geht es schnell durch zwei Bilder, schießt etwas über und wird dann gehalten */
   frame(i, ph, pose = 0, k = 0, flash = 0) {
-    if (i < 0) return; const f = this.f, q = i * 4; ph = (ph - Math.floor(ph)) * 8; const a = ph | 0;
-    if (pose) { f[q] = a; f[q + 1] = 7 + pose; f[q + 2] = k < .25 ? 0 : k < .75 ? .5 : 1; } else { f[q] = f[q + 1] = a; f[q + 2] = 0; } f[q + 3] = flash;
+    if (i < 0) return; const f = this.f, q = i * 4; ph = (ph - Math.floor(ph)) * 2; const h = ph | 0, w = federn(ph - h) * 2, a = (this.ke + h * 4 + (w > 1 ? 2 : 0)) & 7;
+    if (pose) { f[q] = a; f[q + 1] = 7 + pose; f[q + 2] = k; } else { f[q] = a; f[q + 1] = (a + 2) & 7; f[q + 2] = w > 1 ? w - 1 : w; } f[q + 3] = flash;
   }
   end() {
     const n = this.n; this.m.count = n; this.m.visible = n > 0; if (!n) return; const u = (b, k) => { b.updateRange.offset = 0; b.updateRange.count = n * k; b.needsUpdate = true; };

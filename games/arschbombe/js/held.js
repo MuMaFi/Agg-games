@@ -1,4 +1,6 @@
 // Spielfigur: Skelett aus starren Teilen (wie damals) und rechnerische Animation
+// SCHL: rastet eine Schwingung auf ihre Endlagen ein, dazwischen übernehmen die Federn. FEDER: [Tempo, Dämpfung] je Gelenk, Kopf und Unterarme schwingen länger nach
+const SCHL = x => (Math.floor(x / PI) + .5) * PI, FEDER = { by: [1.1, .5], brx: [1, .8], bry: [1, .62], brz: [1, .5], trx: [1, .5], try: [1, .5], trz: [1, .48], hrx: [.8, .36], hry: [.8, .42], hrz: [.8, .36], eL: [.85, .36], eR: [.85, .36], fL: [.9, .4], fR: [.9, .4], kL: [1.15, .5], kR: [1.15, .5] };
 const HPAR = { head: 'torso', oaL: 'torso', oaR: 'torso', uaL: 'oaL', uaR: 'oaR', obL: 'body', obR: 'body', usL: 'obL', usR: 'obR', torso: 'body' };
 const heroCache = {};
 // Silhouette: nur sichtbar, wo etwas mindestens .7 m vor der Figur steht (Gegnerpulk, Schirm, Wand). Wird vor der Figur gezeichnet, damit sie sich nicht selbst verdeckt.
@@ -17,7 +19,7 @@ class Hero {
     // Skater: Dose in der Hand, das Brett hängt an der Figur, nicht am Körper
     if (d.parts.dose) { const w = this.hand = new THREE.Mesh(C.g.dose, this.mat); w.position.set(-.01, -.275, .05); w.frustumCulled = false; w.renderOrder = 2; this.j.uaR.add(w); }
     if (d.parts.brett) { const b = this.brett = new THREE.Mesh(C.g.brett, lambert({ map: C.tex, side: THREE.DoubleSide })); if (welt === 'eis') { const g = b.geometry = ausschnitt(C.g.brett, [0, 27]), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i), P.getY(i) - .1, P.getZ(i) * 1.14); this.flach = .1; } /* im Winter ein Snowboard ohne Rollen */ this.root.add(b); b.rotation.order = 'YXZ'; b.frustumCulled = false; b.renderOrder = 2; this.bq = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }; }
-    this.hieb = 0; this.hs = 1; this.flex = 0; this.c = {}; this.ph = 0; this.t = rnd(9); this.sq = 0; this.sv = 0; this.faceT = 0; this.blink = 2; this.hurt = 0; this.spin = 0; this.wurf = 0; this.sa = 1; this.sh = this.sw = this.su = 0;
+    this.hieb = 0; this.hs = 1; this.flex = 0; this.c = {}; this.ph = 0; this.t = rnd(9); this.sq = 0; this.sv = 0; this.faceT = 0; this.blink = 2; this.hurt = 0; this.spin = 0; this.wurf = 0; this.sa = 1; this.vc = {}; this.tn = null;
   }
   face(k, dur = 0) { this.want = k; this.faceT = dur; }
   squash(v) { this.sv += v; }
@@ -27,15 +29,15 @@ class Hero {
     this.trag = 0;
     const t = this.t, q = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }, r = clamp(s.run, 0, 1.25), seit = (a, tief) => { Object.assign(T, { bry: -1.12, try: -.12, hry: 1.02, hrx: 0, hrz: 0, trx: .16 + tief * .3, brx: 0, by: .165 - tief * .16, tLx: -.18 - tief * .75, tRx: -.18 - tief * .75, kL: .32 + tief * 1.3, kR: .32 + tief * 1.3, tLz: .34, tRz: -.34, aLx: .1, aRx: -.15, aLz: .75 + a, aRz: -.6 - a, eL: -.45, eR: -.9 }); };
     if (m === 'ground') {
-      const n = r > .12 && s.sp < 13 ? (this.sch = ((this.sch || 0) + dt * (.62 + r * .2)) % 1) : (this.sch = .5), w = n < .42 ? Math.sin(n / .42 * PI) : 0, v = Math.sin(n / .42 * TAU); seit(Math.sin(t * 2.2) * .08 + (r > .12 ? .12 : 0), r > .12 ? .16 : .02);
+      const n = r > .12 && s.sp < 13 ? (this.sch = ((this.sch || 0) + dt * (.62 + r * .2)) % 1) : (this.sch = .5), w = n < .42 ? 1 : 0, v = n < .16 ? 1 : -1; if (this.takt(n < .16 ? 1 : n < .42 ? 2 : 3)) this.sv += n < .16 ? 1.5 : n < .42 ? -2.4 : 1.2; seit(Math.sin(SCHL(t * 2.2)) * .08 + (r > .12 ? .12 : 0), r > .12 ? .16 : .02);
       if (w > 0) { T.bry += .85 * w; T.hry -= .75 * w; T.trx += .3 * w; T.tRx = lerp(T.tRx, .15 - v * .75, w); T.kR = lerp(T.kR, .35 + Math.max(0, -v) * .8, w); T.tRz = lerp(T.tRz, -.42, w); T.by -= .1 * w; T.aLx += .5 * v * w; T.aRx -= .5 * v * w; }
-      T.brz = (s.turn || 0) * -.32; q.rz = (s.turn || 0) * -.22; if (r <= .12) { T.trz = Math.sin(t * 1.1) * .05; T.hry = .9 + Math.sin(t * .5) * .2; }
+      T.brz = (s.turn || 0) * -.32; q.rz = (s.turn || 0) * -.22; if (r <= .12) { T.trz = Math.sin(SCHL(t * 1.9)) * .06; T.hry = .9 + Math.sin(SCHL(t * .8)) * .25; }
     } else if (m === 'air') { const up = clamp(s.vy / 12, -1, 1); seit(.35, up > 0 ? .55 * up : .2); T.by = .3; q.y = .1 + .1 * Math.max(0, up); q.rx = -up * .35; q.rz = (s.flip || 0) * TAU * 1; q.ry = 0;
     } else if (m === 'slide') { seit(.3, .85); T.trz = -.25; T.aLz = 1.5; T.aRz = -.35; T.aRx = .5; T.eR = -.2; q.ry = Math.sin(t * 9) * .06 + .5; T.brz = (s.turn || 0) * -.4 + .12;
-    } else if (m === 'rail') { seit(.5 + Math.sin(t * 5) * .15, .38); T.bry = -.2; T.hry = .1; T.trz = Math.sin(t * 4.3) * .12; q.ry = PI / 2; q.y = -.1;
+    } else if (m === 'rail') { seit(.5 + Math.sin(SCHL(t * 5)) * .2, .38); T.bry = -.2; T.hry = .1; T.trz = Math.sin(SCHL(t * 4.3)) * .15; q.ry = PI / 2; q.y = -.1;
     } else if (m === 'swim') { q.x = 0; q.y = .42; q.z = .75; q.rx = -.12; this.trag = 2; T.aLx = T.aRx = -2.1; T.aLz = .12; T.aRz = -.12; T.eL = T.eR = -.2;
     } else if (m === 'dead') { q.x = -1.05; q.z = .1; q.y = .25; q.rz = PI; q.ry = .5; /* liegt mit den Rollen nach oben daneben */
-    } else { this.trag = 1; T.aLx = .06; T.aLz = .44; T.eL = -.12; T.fL = -.22; if (m === 'dance') { T.aRx = -2.75 + .22 * Math.sin(t * 7.6); T.aRz = -.2; T.eR = -.3; T.trz = .07 * Math.sin(t * 3.8); T.brz = 0; T.bry = .22 * Math.sin(t * 3.8); T.try = 0; T.hrz = -.12 * Math.sin(t * 3.8); } }
+    } else { this.trag = 1; T.aLx = .06; T.aLz = .44; T.eL = -.12; T.fL = -.22; if (m === 'dance') { const u = SCHL(t * 7.6), S = Math.sin(u), C = Math.cos(u / 2) * 1.4; T.aRx = -2.6 + .45 * S; T.aRz = -.2; T.eR = -.3; T.trz = .1 * C; T.brz = 0; T.bry = .24 * C; T.try = 0; T.hrz = -.16 * C; } }
     const auf = m === 'ground' || m === 'air' || m === 'rail' || m === 'slide'; if (auf && this.flach) T.by -= this.flach; this.bz = q; return m === 'ground' || m === 'air' || m === 'rail' || m === 'slide' ? 1 : 0;
   }
   // Das Brett sitzt dort, wo die Hände sind: 1 unter dem linken Arm, 2 mit beiden Händen vor sich, sonst unter den Füßen
@@ -44,37 +46,35 @@ class Hero {
     const g = t && this.tz > .25 ? 1 : 1 - Math.exp(-(t ? 14 : 18) * dt); for (const i in q) b[i] = i === 'rz' && s.flip > 0 ? q[i] : b[i] + (q[i] - b[i]) * g; const e = this.brett; e.position.set(b.x, b.y, b.z); e.rotation.set(b.rx, b.ry, b.rz);
   }
   /* s: { mode, sp (m/s), run 0..1, vy, dance, lean } */
-  // Stop-Motion: Die Haltung wird nur zwölfmal je Sekunde neu gestellt (ruhig stehend achtmal) und dazwischen gehalten, wie eine Figur aus Knete.
-  // Gibt zurück, ob gerade neu gestellt wurde. Schläge, Würfe, Treffer und neue Bewegungen kommen sofort
-  pose(s, dt) {
-    this.sa += dt; const jetzt = s.mode !== this.sm || this.hieb > this.sh || this.wurf > this.sw || this.hurt > this.su; if (this.sa < (jetzt ? .03 : s.mode === 'dance' || s.mode === 'ground' && s.run < .1 ? .124 : .082)) return false;
-    dt = Math.min(this.sa, .2); this.sa = 0; this.sm = s.mode; this._pose(s, dt); this.sh = this.hieb; this.sw = this.wurf || 0; this.su = this.hurt; return true;
-  }
+  // Bewegung mit Schwung: Es gibt nur wenige Schlüsselbilder. Zwei kommen schnell hintereinander, dann wird kurz gehalten.
+  // Jedes Gelenk hängt an einer Feder, schießt also etwas über das Ziel hinaus und federt nach. Gezeichnet werden 24 Bilder je Sekunde wie im Trickfilm
+  pose(s, dt) { this.sa += dt; if (this.sa < .0405) return false; dt = Math.min(this.sa, .1); this.sa = 0; this._pose(s, dt); return true; }
+  takt(n) { if (n !== this.tn) { this.tn = n; return 1; } return 0; }
   _pose(s, dt) {
     this.t += dt; const t = this.t, m = s.mode, T = { by: 0, brx: 0, bry: 0, brz: 0, trx: 0, try: 0, trz: 0, hrx: 0, hry: 0, hrz: 0, aLx: 0, aLz: .16, aRx: 0, aRz: -.16, eL: -.3, eR: -.3, fL: 0, fR: 0, tLx: 0, tLz: .03, tRx: 0, tRz: -.03, kL: .05, kR: .05 }; let k = 16;
     if (m === 'ground') {
-      const r = clamp(s.run, 0, 1.25), i = 1 - Math.min(1, r * 2.2); this.ph += dt * (3.5 + s.sp * 1.22) / this.scale; const f = this.ph, S = Math.sin(f), C = Math.cos(f), A = .55 + .5 * Math.min(1, r), q = Math.min(1, r * 1.6);
+      const r = clamp(s.run, 0, 1.25), i = 1 - Math.min(1, r * 2.2); this.ph += dt * (3 + s.sp * .92) / this.scale; const h0 = this.ph / PI - .5, h1 = Math.floor(h0), los = h0 - h1 < .3, f = (h1 + (los ? 1 : 1.5)) * PI; if (this.takt(h1 * 2 + (los ? 0 : 1))) this.sv += (los ? 2.1 : -2.6) * Math.min(1, r * 1.6); const S = Math.sin(f), C = Math.cos(f), Sa = Math.sin((h1 + 1.5) * PI), /* Arme und Oberkörper schwingen sofort durch */ A = .55 + .5 * Math.min(1, r), q = Math.min(1, r * 1.6);
       T.tLx = (-A * S - .14) * q; T.tRx = (A * S - .14) * q; T.kL = lerp(.05, .22 + 1.45 * Math.max(0, C) ** 1.3, q); T.kR = lerp(.05, .22 + 1.45 * Math.max(0, -C) ** 1.3, q);
-      T.aLx = S * 1.05 * q; T.aRx = -S * 1.05 * q; T.eL = lerp(-.3, -1.35 + .35 * S, q); T.eR = lerp(-.3, -1.35 - .35 * S, q); T.aLz = lerp(.16, .22, q); T.aRz = -T.aLz; T.by = (.055 * Math.cos(2 * f) - .02) * q; T.brz = .07 * S * q; T.bry = -.16 * S * q; T.try = .36 * S * q; T.hry = -.18 * S * q; T.trx = .2 * q + (s.lean || 0); T.hrx = -.12 * q; T.trz = (s.turn || 0) * .35 * q; T.brz += (s.turn || 0) * .2 * q; k = lerp(14, 34, q);
-      if (i > 0) { const b = Math.sin(t * 2.4); T.trx += b * .025 * i; T.by += (b * .008 - .004) * i; T.aLz += (.03 * b + .04) * i; T.aRz -= (.03 * b + .04) * i; T.brz += Math.sin(t * .9) * .035 * i; T.trz -= Math.sin(t * .9) * .05 * i; T.hry += Math.sin(t * .55) * .35 * i * (Math.sin(t * .23) > 0 ? 1 : .2); }
+      T.aLx = Sa * 1.05 * q; T.aRx = -Sa * 1.05 * q; T.eL = lerp(-.3, -1.35 + .35 * Sa, q); T.eR = lerp(-.3, -1.35 - .35 * Sa, q); T.aLz = lerp(.16, .22, q); T.aRz = -T.aLz; T.by = (.085 * Math.cos(2 * f) - .01) * q; T.brz = .07 * Sa * q; T.bry = -.16 * Sa * q; T.try = .36 * Sa * q; T.hry = -.18 * Sa * q; T.trx = .2 * q + (s.lean || 0); T.hrx = -.12 * q; T.trz = (s.turn || 0) * .35 * q; T.brz += (s.turn || 0) * .2 * q; k = lerp(8, 28, q);
+      if (i > 0) { const b = Math.sin(SCHL(t * 2.4)); T.trx += b * .04 * i; T.by += (b * .014 - .01) * i; T.aLz += (.03 * b + .04) * i; T.aRz -= (.03 * b + .04) * i; T.brz += Math.sin(t * .9) * .035 * i; T.trz -= Math.sin(t * .9) * .05 * i; T.hry += Math.sin(t * .55) * .35 * i * (Math.sin(t * .23) > 0 ? 1 : .2); }
       if (this.hand) { T.aRx = T.aRx * .4 + .1; T.eR = lerp(-1.28 + .04 * Math.sin(t * 2.4), -1.5 - .14 * S, q); T.aRz -= .1; } // bewaffneter Arm bleibt angewinkelt
     } else if (m === 'air') {
       const up = clamp(s.vy / 12, -1, 1), fl = Math.sin(t * 24), g = up > 0 ? up : 0, d = up < 0 ? -up : 0; T.tLx = -1.25 * g - .55 * (1 - g) + d * .25 * fl; T.kL = 1.5 * g + .8 * (1 - g); T.tRx = .35 * g - .15 * (1 - g) - d * .25 * fl; T.kR = .75 + .2 * d; T.aLz = 1.1 + d * (.9 + .25 * fl); T.aRz = -1.1 - d * (.9 - .25 * fl); T.aLx = -.5 * g; T.aRx = -.9 * g; T.eL = T.eR = -.5 + .2 * d; T.trx = .12 - .2 * d; T.hrx = .2 * d - .1; k = 13;
     } else if (m === 'slide') { // Bauchrutscher
       const w = Math.sin(t * 13), v = Math.sin(t * 3); T.brx = 1.44; T.by = -.29 + .012 * w; T.trx = -.12; T.hrx = -1.02; T.hrz = v * .08; T.aLx = -2.85; T.aRx = -2.85; T.aLz = .22; T.aRz = -.22; T.eL = T.eR = -.12; T.tLx = .16 + .12 * w; T.tRx = .16 - .12 * w; T.tLz = .16; T.tRz = -.16; T.kL = .2 - .1 * w; T.kR = .2 + .1 * w; T.brz = (s.turn || 0) * .5; k = 20;
     } else if (m === 'bomb') { T.brx = -.5; T.trx = .62; T.hrx = .22; T.tLx = T.tRx = -2.05; T.tLz = .16; T.tRz = -.16; T.kL = T.kR = 2.15; T.aLx = T.aRx = -1.22; T.aLz = -.1; T.aRz = .1; T.eL = T.eR = -1.15; k = 30;
-    } else if (m === 'rail') { const w = Math.sin(t * 7), v = Math.sin(t * 4.3); T.bry = 1.25; T.by = -.17; T.tLx = -.75; T.tRx = -.55; T.tLz = .5; T.tRz = -.5; T.kL = 1.05; T.kR = .95; T.trx = .25; T.trz = .1 * w; T.brz = .07 * v; T.aLz = 1.35 + .25 * w; T.aRz = -1.35 + .25 * w; T.eL = T.eR = -.35; T.try = -.35; T.hry = -.85; k = 16;
-    } else if (m === 'swim') { this.ph += dt * 7; const f = this.ph, w = Math.sin(f * 2.2); T.brx = .95 * Math.min(1, s.run + .25); T.by = -.05 + .03 * Math.sin(t * 3); T.hrx = -.7 * Math.min(1, s.run + .2); T.aLx = -1.5 + 1.4 * Math.sin(f); T.aRx = -1.5 - 1.4 * Math.sin(f); T.aLz = .5; T.aRz = -.5; T.eL = T.eR = -.5; T.tLx = .3 * w; T.tRx = -.3 * w; T.kL = T.kR = .4; T.try = .25 * Math.sin(f); k = 14;
+    } else if (m === 'rail') { const w = Math.sin(SCHL(t * 7)), v = Math.sin(SCHL(t * 4.3)); T.bry = 1.25; T.by = -.17; T.tLx = -.75; T.tRx = -.55; T.tLz = .5; T.tRz = -.5; T.kL = 1.05; T.kR = .95; T.trx = .25; T.trz = .1 * w; T.brz = .07 * v; T.aLz = 1.35 + .25 * w; T.aRz = -1.35 + .25 * w; T.eL = T.eR = -.35; T.try = -.35; T.hry = -.85; k = 16;
+    } else if (m === 'swim') { this.ph += dt * 7; const f = SCHL(this.ph), w = Math.sin(f * 2.2); T.brx = .95 * Math.min(1, s.run + .25); T.by = -.05 + .03 * Math.sin(t * 3); T.hrx = -.7 * Math.min(1, s.run + .2); T.aLx = -1.5 + 1.4 * Math.sin(f); T.aRx = -1.5 - 1.4 * Math.sin(f); T.aLz = .5; T.aRz = -.5; T.eL = T.eR = -.5; T.tLx = .3 * w; T.tRx = -.3 * w; T.kL = T.kR = .4; T.try = .25 * Math.sin(f); k = 14;
     } else if (m === 'dead') { T.brx = -1.5; T.by = -.36; T.aLz = 1.5; T.aRz = -1.5; T.tLz = .35; T.tRz = -.35; T.kL = .3; T.hrx = -.15; k = 9;
-    } else if (m === 'dance') { const b = t * 7.6, S = Math.sin(b), C = Math.cos(b / 2), H = Math.abs(S), n = 'uwe gerda kalle mia dieter schorsch olga ronny'.split(' ').indexOf(this.id); T.by = H * .07 - .03; T.kL = .25 + .2 * S; T.kR = .25 - .2 * S; T.tLx = -T.kL * .5; T.tRx = -T.kR * .5;
+    } else if (m === 'dance') { const b = SCHL(t * 7.6), S = Math.sin(b), C = Math.cos(b / 2), H = Math.abs(S), n = 'uwe gerda kalle mia dieter schorsch olga ronny'.split(' ').indexOf(this.id); T.by = H * .07 - .03; if (this.takt(b)) this.sv -= 3.4; T.kL = .25 + .2 * S; T.kR = .25 - .2 * S; T.tLx = -T.kL * .5; T.tRx = -T.kR * .5;
       if (n % 3 === 0) { T.aLz = 2.5 + .3 * S; T.aRz = -2.5 + .3 * S; T.eL = T.eR = -.5; T.brz = .16 * C; T.trz = -.24 * C; T.hrz = .15 * C; } else if (n % 3 === 1) { T.aLx = -1.5 + .5 * S; T.aRx = -1.5 - .5 * S; T.eL = T.eR = -1.3; T.bry = .5 * C; T.try = -.7 * C; T.brz = .13 * S; } else { T.aLx = -2.9; T.eL = -.2 + .25 * S; T.aRz = -.7; T.eR = -1.9; T.trz = .2 * C; T.brz = -.14 * C; T.hry = .3 * C; } k = 18; }
-    const B = this.brett ? this.fahren(s, T, dt, m) : 0; if (B) k = Math.max(k, 15);
+    const B = this.brett ? this.fahren(s, T, dt, m) : 0; if (B) k = m === 'ground' && s.run < .12 ? 9 : 13;
     if (this.hurt > 0) { this.hurt -= dt; const h = clamp(this.hurt * 4, 0, 1); T.trx -= .55 * h; T.hrx -= .3 * h; T.aLz += .8 * h; T.aRz -= .8 * h; }
-    if (this.wurf > 0) { this.wurf -= dt; const h = clamp(this.wurf / .2, 0, 1); T.aRx = lerp(.9, -2.7, h); T.eR = -.25; T.try += lerp(-.35, .45, h); k = Math.max(k, 34); }
-    if (this.hieb > 0) { this.hieb -= dt; const h = 1 - clamp(this.hieb / .24, 0, 1); T.aRx = -1.35; T.eR = -.15; T.aRz = lerp(-.9, .5, h) * this.hs; T.try += this.hs * lerp(-.8, .8, h); k = 40; }
-    if (this.flex > 0 || (m === 'dance' && this.id === 'ronny')) { this.flex -= dt; const w = Math.sin(t * 15) * .07; T.aLx = T.aRx = 0; T.eL = T.eR = 0; T.aLz = 1.5 + w; T.aRz = -1.5 + w; T.fL = 1.85 + w; T.fR = -1.85 + w; T.trx = -.14; T.hry = Math.sin(t * 5) * .5; T.try = Math.sin(t * 5) * .22; k = Math.max(k, 26); }
-    const c = this.c, q = 1 - Math.exp(-k * dt); for (const n in T) c[n] = c[n] === undefined ? T[n] : c[n] + (T[n] - c[n]) * q;
-    for (let i = Math.ceil(dt / .017), h = dt / i; i > 0; i--) { this.sv += (-this.sq * 420 - this.sv * 21) * h; this.sq = clamp(this.sq + this.sv * h, -.45, .4); } const sy = 1 + this.sq, sx = 1 - this.sq * .55, j = this.j, z_ = () => rnd(-.016, .016), R = (o, x, y, z) => o.rotation.set(x + z_(), y + z_(), z + z_()); /* von Hand gestellt sitzt nichts zweimal ganz gleich */
+    if (this.wurf > 0) { this.wurf -= dt; const h = clamp(this.wurf / .2, 0, 1); T.aRx = h > .55 ? -2.9 : 1; T.eR = -.25; T.try += h > .55 ? .5 : -.4; k = Math.max(k, 27); }
+    if (this.hieb > 0) { this.hieb -= dt; const h = 1 - clamp(this.hieb / .24, 0, 1); T.aRx = -1.35; T.eR = -.15; T.aRz = (h < .3 ? -1.1 : .6) * this.hs; T.try += this.hs * (h < .3 ? -.9 : .9); k = 34; }
+    if (this.flex > 0 || (m === 'dance' && this.id === 'ronny')) { this.flex -= dt; const w = Math.sin(t * 15) * .07; T.aLx = T.aRx = 0; T.eL = T.eR = 0; T.aLz = 1.5 + w; T.aRz = -1.5 + w; T.fL = 1.85 + w; T.fR = -1.85 + w; T.trx = -.14; T.hry = Math.sin(SCHL(t * 5)) * .5; T.try = Math.sin(SCHL(t * 5)) * .22; k = Math.max(k, 26); }
+    const c = this.c, V = this.vc, N = Math.ceil(dt / .008), h = dt / N; for (const n in T) { if (c[n] === undefined) { c[n] = T[n]; V[n] = 0; continue; } const F = FEDER[n], w = Math.min(46, k * 1.45 * (F ? F[0] : 1)), z = 2 * (F ? F[1] : .42) * w; for (let i = 0; i < N; i++) { V[n] += ((T[n] - c[n]) * w * w - V[n] * z) * h; c[n] += V[n] * h; } }
+    for (let i = Math.ceil(dt / .017), h = dt / i; i > 0; i--) { this.sv += (-this.sq * 420 - this.sv * 21) * h; this.sq = clamp(this.sq + this.sv * h, -.45, .4); } const sy = 1 + this.sq, sx = 1 - this.sq * .55, j = this.j, R = (o, x, y, z) => o.rotation.set(x, y, z);
     this.tilt.scale.set(sx, sy, sx); this.body.position.y = .6 + c.by; if (s.flip > 0 && !this.brett) this.spin = s.flip * TAU; else this.spin = m === 'bomb' ? this.spin * .85 : 0;
     R(this.body, c.brx + this.spin, c.bry, c.brz); R(j.torso, c.trx, c.try, c.trz); R(j.head, c.hrx, c.hry, c.hrz); R(j.oaL, c.aLx, 0, c.aLz); R(j.oaR, c.aRx, 0, c.aRz); R(j.uaL, c.eL, 0, c.fL); R(j.uaR, c.eR, 0, c.fR); R(j.obL, c.tLx, 0, c.tLz); R(j.obR, c.tRx, 0, c.tRz); R(j.usL, c.kL, 0, 0); R(j.usR, c.kR, 0, 0); if (this.brett) this.brettLage(s, dt);
     this.blink -= dt; if (this.blink < -.12) this.blink = rnd(1.5, 4.5); this.faceT -= dt; this._face(this.faceT > 0 ? this.want : this.hurt > 0 || m === 'dead' ? 'aua' : m === 'dance' || m === 'bomb' || m === 'rail' ? 'yeah' : this.blink < 0 ? 'zu' : 'n');
