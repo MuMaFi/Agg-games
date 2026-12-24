@@ -1,0 +1,71 @@
+# Baut ARSON als Android-App und legt das APK im Release "arson-app" ab.
+# Der Download-Link im ARSON-Menü zeigt immer dorthin:
+#   https://github.com/MuMaFi/Agg-games/releases/download/arson-app/ARSON-Android.apk
+#
+# Läuft von selbst, sobald sich ARSON ändert; von Hand:
+# Actions -> "ARSON-App bauen" -> Run workflow.
+name: ARSON-App bauen
+
+on:
+  push:
+    branches: [claude/igg-games-website-new-games-virj29]
+    paths:
+      - 'games/arson/**'
+      - 'android/app/src/arson/**'
+      - '.github/workflows/arson-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arson-app
+  cancel-in-progress: true
+
+env:
+  RELEASE: arson-app
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: ARSON als Beiwerk einlegen
+        run: |
+          set -eu
+          ziel=android/app/src/arson/assets/games
+          rm -rf android/app/src/arson/assets && mkdir -p "$ziel"
+          rsync -a --exclude '*.md' games/arson "$ziel/"
+          cp games/heim.js "$ziel/"
+          du -sh "$ziel"
+
+      - name: Bauen
+        working-directory: android
+        run: gradle --no-daemon -Pfassung=${{ github.run_number }} assembleArsonRelease
+
+      - name: Prüfen und ins Release legen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cp android/app/build/outputs/apk/arson/release/app-arson-release.apk ARSON-Android.apk
+          werkzeug="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$werkzeug/apksigner" verify --print-certs ARSON-Android.apk | head -3
+          "$werkzeug/aapt2" dump badging ARSON-Android.apk | grep -E "^package|application-label:|sdkVersion" || true
+          ls -lh ARSON-Android.apk
+          gh release view "$RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$RELEASE" --repo "$GITHUB_REPOSITORY" --title "ARSON-App" --notes-file .github/arson-release.md
+          gh release upload "$RELEASE" ARSON-Android.apk --repo "$GITHUB_REPOSITORY" --clobber

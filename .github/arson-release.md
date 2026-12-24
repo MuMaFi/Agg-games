@@ -1,0 +1,1 @@
+ARSON als Android-App. Datei `ARSON-Android.apk` auf dem Telefon oder Tablet laden, öffnen und einmal *Unbekannte Apps installieren* erlauben. Läuft komplett offline. Jede neue Fassung lässt sich über diese installieren, der Spielstand bleibt erhalten.
