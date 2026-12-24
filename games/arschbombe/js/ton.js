@@ -47,7 +47,7 @@ const KLANG = {
 // Mindestabstand in Millisekunden
 const LUECKE = { dose: 200, knopf: 400, hit: 70, kill: 70, gem: 60, coin: 70, pfft: 160, shot: 110, spritz: 180, zap: 160, splash: 110, land: 110, plopp: 90, klatsch: 90, bruch: 90, blubb: 130, quak: 300, rausch: 240, grind: 170, moewe: 500, zisch: 260, puff: 90, hieb: 110, quietsch: 300, ice: 120, wurf: 90, elite: 500, boss: 700 };
 /* Eigene Musik: [Datei in musik/, Schleifenanfang, Schleifenende in Sekunden, Lautstärke], macht werkzeug/schleife.py. Ohne Eintrag spielt das eingebaute Stück. */
-const MUSIK = { menu: ['musik/menu.mp3', .1, 64.1], frei: ['musik/freibad.mp3', .1, 54.9571, 1.45], see: ['musik/baggersee.mp3', .1, 54.9571, 1.14], eis: null };
+const MUSIK = { menu: ['musik/menu.mp3', .1, 64.1], frei: ['musik/freibad.mp3', .1, 54.9571, 1.45], see: ['musik/baggersee.mp3', .1, 54.9571, 1.14], eis: ['musik/winterbad.mp3', .1, 53.8063, 1.08] };
 const Snd = {
   c: null, last: {}, mus: .35, sfx: .8, step: 0, next: 0, heat: 0, lied: 'menu',
   init() {
