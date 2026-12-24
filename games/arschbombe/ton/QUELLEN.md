@@ -54,7 +54,6 @@ umgewandelt. Bezogen über das npm-Paket `media-cut-workbench-sounds-sfx`
 | `pfeife_wackel` | Ben Burnes · bb - Slide Whistle (Aug 2021) · `Wobble Drop.wav` | Ben Burnes, <https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/bb%20-%20Slide%20Whistle%20%28Aug%202021%29/Wobble%20Drop.wav> |
 | `fanfare` | Ben Burnes · BB_Retail Therapy Sample Pack · `Fanfare.wav` | Ben Burnes, <https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/BB_Retail%20Therapy%20Sample%20Pack/Fanfare.wav> |
 | `fanfare_lang` | Ben Burnes · BB_Retail Therapy Sample Pack · `Fanfare (Reprisal).wav` | Ben Burnes, <https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/BB_Retail%20Therapy%20Sample%20Pack/Fanfare%20%28Reprisal%29.wav> |
-| `kasse_1` | The Motion Monkey · Retro Arcade Sounds · `KerChing1.wav` | The Motion Monkey, <https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/MMRetroArcadeSoundsPack1_0_5/Misc/wav/KerChing1.wav> |
 | `muenze_1` | Kenney · RPG Audio · `handleCoins2.ogg` | Kenney, <https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/kenney_rpgaudio/Audio/handleCoins2.ogg> |
 | `muenze_2` | Kenney · RPG Audio · `handleCoins.ogg` | Kenney, <https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/kenney_rpgaudio/Audio/handleCoins.ogg> |
 | `chip_1` | Kenney · Casino Audio · `chipsCollide1.ogg` | Kenney, <https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/kenney_casinoaudio/Audio/chipsCollide1.ogg> |
