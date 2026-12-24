@@ -1,5 +1,5 @@
-// Feder von 0 nach 1: schnell hin, ein Stück darüber hinaus, zurück und Ruhe
-const federn = u => 1 - Math.exp(-6.5 * u) * Math.cos(12 * u);
+// Stop-Motion in vier Bildern: halb hin, ein Stück darüber hinaus, Endlage, halten. Ohne Übergänge
+const ruck = u => [.5, 1.13, 1, 1][u * 4 | 0];
 // Viele gleiche Figuren in einem Zug zeichnen, mit oder ohne Vertex-Animation
 class Schar {
   /* d: gepacktes Modell oder { geo, mat }, o: { max, tint, vat } */
@@ -27,9 +27,9 @@ class Schar {
     return this.n++;
   }
   tint(i, r, g, b) { if (i < 0) return; const k = i * 3; this.c[k] = r; this.c[k + 1] = g; this.c[k + 2] = b; }
-  /* Laufzyklus: ph in Zyklen, pose > 0 blendet mit k zur Pose. Je Schritt geht es schnell durch zwei Bilder, schießt etwas über und wird dann gehalten */
+  /* Laufzyklus: ph in Zyklen, pose > 0 blendet mit k zur Pose. Je Schritt vier harte Bilder, siehe ruck */
   frame(i, ph, pose = 0, k = 0, flash = 0) {
-    if (i < 0) return; const f = this.f, q = i * 4; ph = (ph - Math.floor(ph)) * 2; const h = ph | 0, w = federn(ph - h) * 2, a = (this.ke + h * 4 + (w > 1 ? 2 : 0)) & 7;
+    if (i < 0) return; const f = this.f, q = i * 4; ph = (ph - Math.floor(ph)) * 2; const h = ph | 0, w = ruck(ph - h) * 2, a = (this.ke + h * 4 + (w > 1 ? 2 : 0)) & 7; k = k < .3 ? 0 : k < .75 ? .55 : 1;
     if (pose) { f[q] = a; f[q + 1] = 7 + pose; f[q + 2] = k; } else { f[q] = a; f[q + 1] = (a + 2) & 7; f[q + 2] = w > 1 ? w - 1 : w; } f[q + 3] = flash;
   }
   end() {
