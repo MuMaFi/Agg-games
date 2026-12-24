@@ -41,8 +41,8 @@ const KLANG = {
 };
 // Mindestabstand in Millisekunden
 const LUECKE = { hit: 70, kill: 70, gem: 60, coin: 70, pfft: 160, shot: 110, spritz: 180, zap: 160, splash: 110, land: 110, plopp: 90, klatsch: 90, bruch: 90, blubb: 130, quak: 300, rausch: 240, grind: 170, moewe: 500, zisch: 260, puff: 90, hieb: 110, quietsch: 300, ice: 120, wurf: 90, elite: 500, boss: 700 };
-/* Musikstücke je Welt: Datei in musik/ ablegen und hier eintragen, z. B. frei: 'musik/freibad.mp3'. Ohne Eintrag spielt das eingebaute Stück. */
-const MUSIK = { frei: '', see: '', eis: '' };
+/* Eigene Musik: [Datei in musik/, Schleifenanfang, Schleifenende in Sekunden], macht werkzeug/schleife.py. Ohne Eintrag spielt das eingebaute Stück. */
+const MUSIK = { menu: ['musik/menu.mp3', .1, 64.1], frei: null, see: null, eis: null };
 const Snd = {
   c: null, last: {}, mus: .35, sfx: .8, step: 0, next: 0, heat: 0, lied: 'menu',
   init() {
@@ -86,11 +86,15 @@ const Snd = {
     akk(S, f, t, len) { const c = S.c, g = c.createGain(), q = c.createBiquadFilter(), d = len * .9; q.type = 'lowpass'; q.frequency.value = 2400; g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.075, t + .03); g.gain.setValueAtTime(.075, t + d * .75); g.gain.linearRampToValueAtTime(.001, t + d); for (const v of [.994, 1, 1.007]) { const o = c.createOscillator(); o.type = v === 1 ? 'square' : 'sawtooth'; o.frequency.value = f * v; o.connect(g); o.start(t); o.stop(t + d + .02); } g.connect(q); q.connect(S.gm); q.connect(S.hall); },
     vib(S, f, t, len) { S.tone(f, f, Math.min(1.2, len * 1.6), 'sine', .3, t, S.gm); S.tone(f * 4, f * 4, .12, 'sine', .06, t, S.gm); S.tone(f, f, .5, 'sine', .15, t, S.hall); }
   },
-  /* eigenes Stück der Welt: läuft in Schleife, beim Boss etwas schneller */
+  /* eigenes Stück: läuft lückenlos in Schleife, beim Boss etwas schneller, in der Pause hält es an */
   stueck(on, welt, boss) {
-    const d = MUSIK[welt]; if (!d) { if (this.band) this.band.pause(); return false; }
-    if (!this.band) { const a = this.band = new Audio(); a.loop = true; a.preload = 'auto'; this.c.createMediaElementSource(a).connect(this.bg = this.c.createGain()).connect(this.gm); this.bg.gain.value = 2.4; }
-    const a = this.band; if (this.spielt !== d) { this.spielt = d; a.src = d; } a.playbackRate = boss ? 1.08 : 1; if (on && this.mus > .01) { if (a.paused && !this.start) { this.start = 1; const w = a.play(); (w || Promise.resolve()).catch(() => {}).finally(() => { this.start = 0; }); } } else if (!a.paused) a.pause(); return true;
+    const M = MUSIK[welt], c = this.c; if (!M) { this.band?.halt(); this.band = null; return false; }
+    if (this.band?.welt !== welt) {
+      this.band?.halt(); const B = this.band = { welt, g: c.createGain(), pos: M[1], halt() { this.weg = 1; this.stopp(); this.b = null; }, stopp() { const q = this.s; if (!q) return; this.pos = M[1] + (this.pos - M[1] + (c.currentTime - this.t0) * this.rate) % (M[2] - M[1]); this.s = null; this.g.gain.setTargetAtTime(0, c.currentTime, .05); q.stop(c.currentTime + .3); } }; B.g.gain.value = 0; B.g.connect(this.gm);
+      fetch(M[0]).then(r => r.arrayBuffer()).then(b => new Promise((ja, nein) => c.decodeAudioData(b, ja, nein))).then(b => { if (!B.weg) B.b = b; }).catch(() => {});
+    }
+    const B = this.band, rate = boss ? 1.08 : 1, an = on && this.mus > .01; if (B.s && (!an || B.rate !== rate)) B.stopp();
+    if (an && B.b && !B.s) { const q = B.s = c.createBufferSource(); q.buffer = B.b; q.loop = true; q.loopStart = M[1]; q.loopEnd = M[2]; q.playbackRate.value = B.rate = rate; q.connect(B.g); B.t0 = c.currentTime; q.start(0, B.pos); B.g.gain.cancelScheduledValues(c.currentTime); B.g.gain.setTargetAtTime(2.4, c.currentTime, .15); } return true;
   },
   tick(on, welt = 'frei', boss = false) {
     const c = this.c; if (!c || c.state !== 'running') return; if (this.stueck(on, welt, boss)) return; if (!on || this.mus < .01) { this.next = Math.max(this.next, c.currentTime + .05); return; } if (this.next < c.currentTime - .3) this.next = c.currentTime + .02; if (this.war !== this.lied) { this.war = this.lied; this.step = 0; this.next = c.currentTime + .1; }
