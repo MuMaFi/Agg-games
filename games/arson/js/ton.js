@@ -69,7 +69,7 @@ function melodie(nr, k, runde) { // vier Takte: Motiv, Antwort, Motiv abgewandel
 const tonStufe = (L, g, o) => { const S7 = SKALA[L.s], i = ((g % 7) + 7) % 7; return L.g + 12 * (o + Math.floor(g / 7)) + S7[i]; };
 function musikTon(typ, n, d, v, t, schnitt, ziel = TON.m, q = 4) { const c = TON.c, s = t, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = typ; o.frequency.value = hz(n); f.type = 'lowpass'; f.Q.value = q; f.frequency.setValueAtTime(schnitt, s); f.frequency.exponentialRampToValueAtTime(Math.max(120, schnitt * .3), s + d); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .008); g.gain.exponentialRampToValueAtTime(.001, s + d); o.connect(f); f.connect(g); g.connect(ziel); o.start(s); o.stop(s + d + .02); return g; }
 function takt(t, n, eng) {
-  const nr = S.nr % LIED.length, L = LIED[nr], c = TON.c, q = n % 16, bar = Math.floor(n / 16), F = FORM[bar % FORM.length], runde = Math.floor(bar / FORM.length), T = F.t, w = t - c.currentTime, st = 15 / L.bpm, D = SCHLAG[L.d], var_ = (F.k + (F.i >> 2) + runde) % 2, hat = x => x[q] === 'x';
+  const nr = (S.nr >> 1) % LIED.length, L = LIED[nr], c = TON.c, q = n % 16, bar = Math.floor(n / 16), F = FORM[bar % FORM.length], runde = Math.floor(bar / FORM.length), T = F.t, w = t - c.currentTime, st = 15 / L.bpm, D = SCHLAG[L.d], var_ = (F.k + (F.i >> 2) + runde) % 2, hat = x => x[q] === 'x';
   const folge = L[T === 'I' || T === 'P' ? 'A' : T], akk = folge[(T === 'I' || T === 'P' ? F.i : F.i) % 4], letzter = F.i === F.n - 1, leise = T === 'I' || T === 'P', M = TON.m, zieh = leise && F.i >= F.n - 2;
   // Schlagzeug: Pause fast ohne, letzter Takt eines Teils mit Wirbel
   if ((!leise || zieh) && hat(D.k[var_]) && !(letzter && q > 7)) { pieps('sine', 155, 42, .2, .85, w, M); TON.duck.gain.setValueAtTime(.35, t); TON.duck.gain.linearRampToValueAtTime(1, t + .2); }
@@ -83,7 +83,7 @@ function takt(t, n, eng) {
   if (T !== 'I' && !(T === 'A' && F.i < 4 && F.k === 1)) { const m = melodie(nr, T === 'B' ? 6 : F.k, runde)[F.i % 4][q]; if (m !== null) { const g = q % 8 === 0 ? [akk, akk + 2, akk + 4, akk + 7].reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a) : m; musikTon(T === 'P' ? 'triangle' : L.l, tonStufe(L, g, 2), st * (T === 'P' ? 3.4 : 2.2), T === 'P' ? .16 : L.l === 'triangle' ? .2 : .11, t, 2600).connect(TON.echo); } }
 }
 function tonSchritt(echt, tempo) {
-  const T = TON, c = T.c; if (!c || c.state !== 'running') return; const s = c.currentTime, L = LIED[S.nr % LIED.length]; jimmyMisch(); T.wind.gain.setTargetAtTime(S.an ? Math.min(.22, Math.max(0, tempo - 9) * .013) : 0, s, .1); T.echo.delayTime.setTargetAtTime(45 / L.bpm, s, .3);
+  const T = TON, c = T.c; if (!c || c.state !== 'running') return; const s = c.currentTime, L = LIED[(S.nr >> 1) % LIED.length]; jimmyMisch(); T.wind.gain.setTargetAtTime(S.an ? Math.min(.22, Math.max(0, tempo - 9) * .013) : 0, s, .1); T.echo.delayTime.setTargetAtTime(45 / L.bpm, s, .3);
   // in der Zeitkammer wird auch die Musik langsam, wenn du stehst
   T.f.frequency.setTargetAtTime(!S.an && !FILM.art ? 700 : S.kammer ? 500 + 9000 * S.zl : S.zl < .7 ? 480 : 9500, s, .07); if (T.lied !== S.nr) { T.lied = S.nr; T.n = 0; } if (T.naechste < s - .1) T.naechste = s + .04; while (T.naechste < s + .13) { takt(T.naechste, T.n++, tempo > 13 || BOSS.wach); T.naechste += 15 / L.bpm / (S.kammer ? Math.max(.3, S.zl) : 1); }
 }

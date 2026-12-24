@@ -21,11 +21,11 @@ function loescher(x, y, z, fliegt) {
   g.position.set(x, y, z); LEVELG.add(g); const k = { g, B, nadel: B.n, start: [x, y, z], fliegt, rotor: k0, lebt: true, t: 1.2, v: null, wach: !!fliegt, ph: Math.random() * 9, ruhe: null, schreck: 0 }; LOESCHER.push(k); return k;
 }
 /* Nach dem Bau des Levels: Sorten verteilen und jedem einen Feierabend geben */
-function sorten(nr) {
+function sorten(nr, rang) {
   const z = zufall(nr * 17 + 3), A = LOESCHER.filter(k => !k.fliegt);
   A.forEach((k, i) => {
-    if (nr >= 2 && i % 6 === 3) { k.schild = netz(KOERPER.tuer, k.g); k.ruhe = 'wache'; k.g.scale.setScalar(1.12); return; }
-    if (nr >= 1 && i % 5 === 2) { klein(k); for (const s of [-1, 1]) { const q = [k.start[0] + s * 1.15, k.start[2] + .5]; if (!stoesst(WELT, q[0], .06, q[1], .8, .3) && stoesst(WELT, q[0], -.4, q[1], .3, .1)) klein(loescher(q[0], 0, q[1])); } return; }
+    if (rang >= 4 && i % 6 === 3) { k.schild = netz(KOERPER.tuer, k.g); k.ruhe = 'wache'; k.g.scale.setScalar(1.12); return; }
+    if (rang >= 2 && i % 5 === 2) { klein(k); for (const s of [-1, 1]) { const q = [k.start[0] + s * 1.15, k.start[2] + .5]; if (!stoesst(WELT, q[0], .06, q[1], .8, .3) && stoesst(WELT, q[0], -.4, q[1], .3, .1)) klein(loescher(q[0], 0, q[1])); } return; }
     k.ruhe = RUHE_ART[Math.floor(z() * 5)]; const a = { kaffee: 'tasse', putz: 'besen', zeitung: 'zeitung' }[k.ruhe]; if (a) { k.sache = netz(SACHE[a], k.g, a === 'zeitung' ? 0 : -.5, a === 'besen' ? .75 : 1, a === 'zeitung' ? .4 : .3); } if (k.ruhe === 'schlaf') k.B.a.geometry = KOERPER.zu; k.g.rotation.y = z() * 6.28;
   });
 }
@@ -42,7 +42,7 @@ function schaumschuss(o, r, von, tempo) { const m = new THREE.Mesh(SCHAUMFORM, S
 function umhauen(k, dx, dy, dz) {
   if (!k.lebt || k.taub > 0) return; const q = k.g.position;
   if (k.schild) { const t = k.schild; k.schild = null; k.taub = .3; k.t = 1.8; wecken(k); szene.attach(t); SPLITTER.push({ o: t, v: [dx * .8, 7, dz * .8], t: 2 }); ton('klong'); lob('Tür weg!'); S.wackel = Math.max(S.wackel, .4); return; }
-  k.lebt = false; ton('treffer'); S.umgehauen = (S.umgehauen || 0) + 1; S.p.flow = Math.min(1, S.p.flow + .3); truemmer(k, dx, dz); if (!k.fliegt && !k.klein && LOESCHER.indexOf(k) % 3 === 1) liegt('nieter', q.x, q.y, q.z); if (WAFFE.hat.nieter !== undefined) { WAFFE.hat.nieter += 2; waffenZeile(); }
+  k.lebt = false; if (S.trick > 0) S.trick = Math.min(2, S.trick + .6); ton('treffer'); S.umgehauen = (S.umgehauen || 0) + 1; S.p.flow = Math.min(1, S.p.flow + .3); truemmer(k, dx, dz); if (!k.fliegt && !k.klein && LOESCHER.indexOf(k) % 3 === 1) liegt('nieter', q.x, q.y, q.z); if (WAFFE.hat.nieter !== undefined) { WAFFE.hat.nieter += 2; waffenZeile(); }
   // entzwei: jede Hälfte und die Mütze fliegen für sich
   k.g.visible = false; const m = k.klein ? .52 : 1, stueck = (o, y, v) => { const g = new THREE.Group(); g.position.set(q.x, q.y + y * m, q.z); g.rotation.y = k.g.rotation.y; g.scale.setScalar(m); o.forEach(n => { n.position.y -= y; g.add(n); }); szene.add(g); SPLITTER.push({ o: g, v, t: 2 }); };
   stueck([k.B.u], .6, [dx * .7 + Math.random() * 4 - 2, dy * .7, dz * .7 + Math.random() * 4 - 2]); stueck([k.B.o, k.B.a, k.nadel], 1.3, [dx + Math.random() * 4 - 2, dy + 3, dz + Math.random() * 4 - 2]); stueck([k.B.h], 1.8, [dx * .3 + Math.random() * 3 - 1.5, dy + 6, dz * .3]);

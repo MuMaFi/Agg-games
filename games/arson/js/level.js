@@ -1,5 +1,5 @@
 'use strict';
-/* Fünf eigene Level aus Bausteinen. Maße in Metern, gelaufen wird nach vorn in Richtung -z und in Querhallen seitlich. */
+/* Vierzehn Level aus Bausteinen, zwei je Ort. Maße in Metern, gelaufen wird nach vorn in Richtung -z und in Querhallen seitlich. */
 let LV = null;
 // Hülle um alle Abschnitte: LV.hallen = [{ z1, z0, x0, x1 }], von vorn nach hinten aneinandergereiht
 function buendeln(ab) {
@@ -75,34 +75,56 @@ function strecke(z) {
   c.ziel = saat => { c.boden(22); saftBaue(c.x, 0, c.z + 5); return c.zu(saat); };
   return c;
 }
+// Je Ort zwei Level hintereinander, der Boss kommt ganz zuletzt. saat hält Einrichtung und Fundorte fest
 const LEVELS = [
-  { name: 'Probelauf', motto: 'Erst mal warm werden', ziel: 70, baue() { const c = strecke(9);
+  { saat: 0, name: 'Probelauf', motto: 'Erst mal warm werden', ziel: 70, baue() { const c = strecke(9);
     c.boden(22).sag('Da vorn ist eine Lücke. Springen!').leer(4.5).boden(11).leer(5).boden(16).g(0, 4).l('nieter', -2, 11).sag('Mit Schwung rennst du Löscher einfach um!', 14).wand(1, 14).boden(14).sag('An dunklen Wänden kannst du laufen.', 30);
     c.boden(26).sperre(16).tuer(5).sag('Unter der Sperre durch und mit Tempo durchs Glas.', 24).sag('Rutsch unter dem Tisch durch. Vertrau mir.', 3).tischsaal(5).boden(16).sag('Orange Platten schleudern dich nach vorn.', 14).schleuder().boden(20).sag('Hier geht es ums Eck, den Pfeilen nach!', 8).quer(1, 'wand').boden(20).l('kies', 2, 8).sag('Haken gedrückt halten, du fliegst zum orangen Ring.', 12).haken(1).boden(20).g(-3, 6);
     c.sag('Tor zu! Wirf Jimmy oben auf die orange Waage.', 0).waagensaal(1, 1).boden(14).zick(1, 2).boden(18).g(0, 6).sag('Den Pfeilen nach, oder durch die Scheibe.', 4).schlange(2, 1, [1]).boden(14).seit(3).boden(16).scheibe().boden(20).sag('Orangensaft! Jimmy trifft den auch von hier.', 10).leer(6).ziel(1); } },
-  { name: 'Wandertag', motto: 'Boden wird überschätzt', ziel: 100, baue() { const c = strecke(9);
+  { saat: 7, name: 'Nachprüfung', motto: 'Diesmal mit Anlauf', ziel: 65, baue() { const c = strecke(9);
+    c.boden(20).leer(5).boden(16).g(0, 4).l('nieter', -2, 10).wand(-1, 14).boden(14).zick(1, 2).boden(26).f(0, 5, 14).f(3, 6, 4).sag('Haken gedrückt halten und an den fliegenden Löscher ran!', 18).sag('In der Luft wird alles langsam. Schieß, oder zieh dich gleich zum nächsten!', 6).leer(5).boden(16).g(-3, 6).g(3, 6);
+    c.quer(-1, 'wand').boden(16).seit(3).boden(16).sperre(10).scheibe().boden(16).haken(2).boden(20).g(0, 8).schlange(2, -1, [0]).boden(14).schleuder().boden(20).g(-3, 6).tischsaal(6).boden(16).wand(1, 16).boden(26).f(-3, 5, 16).f(3, 6, 8).g(0, 5).leer(6).ziel(8); } },
+  { saat: 1, name: 'Wandertag', motto: 'Boden wird überschätzt', ziel: 100, baue() { const c = strecke(9);
     c.boden(20).wand(1, 16).boden(12).g(0, 3).wand(-1, 18).boden(16).l('kies', 0, 10).sag('Von Wand zu Wand springen, nicht runterschauen.').zick(1, 3).boden(20).g(-3, 7).g(3, 4).quer(-1, 'wand').boden(16).fahrt(2).boden(14).sag('Hin und her, oder einfach mitten durch die Scheibe.', 4).schlange(3, 1, [1]);
     c.boden(14).schleuder().boden(24).g(-3, 6).l('korken', 3, 14).zick(-1, 4).boden(24).g(0, 6).f(0, 5, -6).sag('Zieh dich an den fliegenden Löscher ran und hau drauf!', 12).haken(2).boden(20).quer(1, 'platten', 3).boden(18).g(0, 5).wand(1, 18).boden(14).scheibe().tischsaal(6);
     c.boden(14).schleuder().boden(20).g(-3, 8).g(3, 8).quer(1, 'wand').boden(16).wand(-1, 16).boden(14).zick(1, 3).boden(18).g(0, 6).haken(2).boden(20).g(-3, 8).scheibe().waagensaal(-1, 2).ziel(2); } },
-  { name: 'Großraumbüro', motto: 'Alle wollen was von dir', ziel: 95, baue() { const c = strecke(9);
+  { saat: 8, name: 'Gipfelsturm', motto: 'Oben ist da, wo es wackelt', ziel: 90, baue() { const c = strecke(9);
+    c.boden(20).zick(-1, 3).boden(16).l('kies', 0, 8).haken(2).boden(20).g(-3, 7).g(3, 7).wand(-1, 16).boden(12).wand(1, 16).boden(26).f(-3, 5, 18).f(3, 6, 10).f(0, 7, 2).sag('Drei am Stück! Erst wieder landen, wenn alle platt sind.', 24).quer(1, 'platten', 2).boden(16).fahrt(2).boden(16);
+    c.schleuder().boden(20).g(0, 6).zick(1, 4).boden(20).l('korken', 0, 12).g(-3, 5).g(3, 5).scheibe().boden(16).haken(3).boden(20).quer(-1, 'haken', 2).boden(16).schlange(3, -1, [1]).boden(14).seit(3).boden(16).wand(-1, 18).boden(14).waagensaal(1, 2).ziel(9); } },
+  { saat: 2, name: 'Großraumbüro', motto: 'Alle wollen was von dir', ziel: 95, baue() { const c = strecke(9);
     c.boden(48, 12).l('nieter', 0, 40).m([-7, 32], [4, 28], [-2, 18], [7, 12], [-8, 8]).g(-4, 24).g(6, 20).g(0, 11).g(-6, 4).sag('Volles Haus! Umrennen, schießen oder Jimmy werfen.', 42).schlange(4, -1, [1, 2]).tischsaal(8).boden(20, 12).g(-5, 8).g(5, 8).quer(1, 'platten', 2);
     c.boden(16).sag('Zeitkammer! Stehst du still, steht auch die Zeit.', 8).kammer(36, [[-6, 14], [0, 18], [6, 14], [-8, 24], [8, 24], [0, 28]], [[-4, 10], [5, 20]]).boden(14).wand(-1, 16).boden(46, 12).l('korken', 0, 38).m([-5, 28], [6, 24], [0, 16]).g(-5, 24).g(6, 20).g(-2, 12).g(3, 8).f(0, 5, 10);
     c.waagensaal(-1, 3).quer(-1, 'wand').boden(16).tischsaal(9).boden(16).wand(1, 16).boden(14).kammer(34, [[-6, 12], [6, 12], [0, 17], [-8, 24], [8, 24], [-3, 29], [3, 29]], [[0, 9]]).boden(14).seit(3).boden(16).schlange(3, 1, [0, 2]).boden(30, 12).m([-7, 20], [7, 20]).g(-7, 14).g(7, 14).f(4, 5, 8).leer(6).ziel(3); } },
-  { name: 'Hangelstrecke', motto: 'Gut festhalten', ziel: 75, baue() { const c = strecke(9);
+  { saat: 9, name: 'Überstunden', motto: 'Feierabend war gestern', ziel: 75, baue() { const c = strecke(9);
+    c.boden(30, 12).l('nieter', 0, 22).m([-6, 18], [6, 14]).g(-5, 12).g(5, 9).g(0, 5).tischsaal(8).boden(16).wand(-1, 16).boden(46, 12).l('kies', 0, 38).m([-7, 30], [5, 26], [-3, 16], [7, 12]).g(-5, 26).g(6, 20).g(0, 13).f(-5, 5, 18).f(4, 6, 10).f(0, 6, 3).sag('Die Luftpost ist da. Von einem zum nächsten!', 36);
+    c.schlange(3, -1, [0, 1]).quer(-1, 'platten', 2).boden(16).kammer(36, [[-6, 13], [6, 13], [0, 19], [-8, 25], [8, 25], [0, 30]], [[-4, 9], [4, 21]]).boden(14).zick(1, 2).boden(18).g(0, 6).waagensaal(1, 3).boden(16).fahrt(2).boden(30, 12).m([-7, 20], [7, 20]).g(-6, 15).g(6, 15).f(0, 5, 8).tischsaal(9).boden(16).scheibe().boden(16).leer(6).ziel(10); } },
+  { saat: 3, name: 'Hangelstrecke', motto: 'Gut festhalten', ziel: 75, baue() { const c = strecke(9);
     c.boden(20).sag('Haken einfach gedrückt halten, dann fliegst du von Ring zu Ring.').haken(2).boden(26).g(0, 8).l('nieter', 3, 14).haken(4).boden(26).g(-3, 9).g(3, 6).wand(1, 16).boden(12).sag('Zur Seite drehen und wieder festhalten!', 4).quer(1, 'haken', 2).boden(16).fahrt(3).boden(16).haken(3).boden(20).schlange(2, 1, [0, 1]);
     c.boden(20).l('kies', 0, 14).g(0, 6).zick(-1, 3).boden(20).schleuder().boden(24).f(0, 5, 2).haken(5).boden(28).g(-3, 10).g(3, 8).quer(-1, 'haken', 3).boden(16).scheibe().boden(16).waagensaal(1, 2).boden(14).haken(3).boden(26).wand(-1, 16).ziel(4); } },
-  { name: 'Standzeit', motto: 'Zeit ist, was du draus machst', ziel: 100, baue() { const c = strecke(9);
+  { saat: 10, name: 'Tiefschacht', motto: 'Nicht nach unten sehen', ziel: 90, baue() { const c = strecke(9);
+    c.boden(20).haken(3).boden(20).g(0, 7).l('nieter', 3, 12).wand(-1, 16).boden(12).quer(-1, 'haken', 2).boden(16).haken(4).boden(26).f(-3, 5, 18).f(3, 6, 9).g(0, 5).zick(1, 3).boden(16).fahrt(3).boden(16).l('kies', 0, 8).schleuder().boden(24).g(-3, 8).g(3, 6);
+    c.haken(2).boden(20).pressen(2).boden(14).haken(5).boden(26).f(0, 5, 14).f(-4, 6, 6).quer(1, 'wand').boden(16).schlange(2, -1, [0]).boden(14).seit(3).boden(16).quer(1, 'haken', 3).boden(16).scheibe().boden(16).haken(3).boden(20).ziel(11); } },
+  { saat: 4, name: 'Standzeit', motto: 'Zeit ist, was du draus machst', ziel: 100, baue() { const c = strecke(9);
     c.boden(20).sag('Hier spinnt die Zeit: Sie läuft nur, wenn du läufst.', 6).kammer(30, [[-5, 14], [5, 14], [0, 20]], [[0, 10]]).boden(14).l('nieter', 0, 8).wand(1, 16).boden(14).sag('Pressen in Zeitlupe. Stehen bleiben, schauen, los.', 4).kammer(40, [[-8, 34], [8, 34]], [], 3).boden(16).haken(2).boden(20).quer(1, 'platten', 2);
     c.boden(14).kammer(44, [[-8, 12], [8, 12], [-3, 18], [3, 18], [-9, 26], [9, 26], [0, 30], [-5, 36], [5, 36]], [[-5, 9], [5, 9], [0, 24]]).boden(14).scheibe().boden(14).zick(1, 3).boden(16).fahrt(2).boden(16).quer(-1, 'wand').boden(14).tischsaal(7);
     c.boden(14).wand(-1, 16).boden(14).fahrt(3).boden(16).g(0, 6).kammer(36, [[-9, 10], [9, 10], [-6, 17], [6, 17], [0, 20], [-9, 27], [9, 27], [0, 31]], [[0, 13]], 0).boden(16).schleuder().boden(20).ziel(5); } },
-  { name: 'Versandlager', motto: 'Bitte nicht stürzen', ziel: 85, baue() { const c = strecke(9);
+  { saat: 11, name: 'Sommerzeit', motto: 'Eine Stunde fehlt immer', ziel: 105, baue() { const c = strecke(9);
+    c.boden(20).wand(1, 16).boden(14).kammer(34, [[-6, 12], [6, 12], [0, 18], [-8, 25], [8, 25]], [[0, 9]]).boden(14).l('kies', 0, 8).haken(2).boden(20).g(0, 6).kammer(40, [[-8, 34], [8, 34], [0, 35]], [], 3).boden(16).fahrt(3).boden(16).quer(-1, 'platten', 3).boden(16).zick(-1, 3).boden(26).f(-3, 5, 16).f(3, 6, 8);
+    c.schleuder().boden(20).g(-3, 6).g(3, 6).kammer(44, [[-8, 12], [8, 12], [0, 18], [-5, 24], [5, 24], [-9, 31], [9, 31], [0, 37]], [[-5, 9], [5, 9], [0, 28]]).boden(14).seit(3).boden(16).scheibe().boden(14).quer(1, 'wand').boden(14).waagensaal(-1, 2).boden(14).pressen(3).boden(14).wand(-1, 16).boden(20).ziel(12); } },
+  { saat: 5, name: 'Versandlager', motto: 'Bitte nicht stürzen', ziel: 85, baue() { const c = strecke(9);
     c.boden(16).sag('Das Band nimmt dich mit. Nutz den Schwung!', 4).band(30, 7, [[0, 20], [-3, 26]]).leer(8).boden(16).sag('Pressen! Los, sobald sie hochfahren.', 4).pressen(3).boden(14).waagensaal(-1, 2).boden(14).fahrt(3).boden(16).l('korken', 0, 8).quer(1, 'platten', 3).boden(14).tischsaal(9);
     c.band(26, 8, [[2, 16]]).leer(9).boden(18).pressen(4).boden(14).wand(1, 18).boden(14).schlange(3, 1, [2]).boden(14).quer(-1, 'haken', 2).boden(16).waagensaal(1, 4).band(24, 8).schleuder(17).boden(22).g(-3, 8).g(3, 8).scheibe().tischsaal(8).leer(6).ziel(6); } },
-  { name: 'Die Hauptpumpe', motto: 'Jetzt wird abgedreht', ziel: 105, baue() { const c = strecke(9);
+  { saat: 12, name: 'Rücksendung', motto: 'Alles kommt zurück', ziel: 95, baue() { const c = strecke(9);
+    c.boden(16).pressen(2).boden(14).band(26, 7, [[-3, 14], [3, 20]]).leer(8).boden(16).l('nieter', 0, 8).waagensaal(1, 3).boden(14).zick(-1, 3).boden(26).f(-3, 5, 18).f(3, 6, 10).f(0, 6, 3).quer(-1, 'platten', 3).boden(14).band(30, 8, [[0, 14], [-2, 24]]).schleuder(17).boden(22).g(-3, 8).g(3, 8).tischsaal(9);
+    c.boden(16).fahrt(3).boden(16).l('korken', 0, 8).pressen(4).boden(14).haken(2).boden(20).schlange(3, -1, [0, 2]).boden(14).quer(1, 'wand').boden(16).band(26, 8, [[2, 14]]).leer(9).boden(18).scheibe().tischsaal(8).boden(16).waagensaal(-1, 4).ziel(13); } },
+  { saat: 13, name: 'Rohrpost', motto: 'Unter Druck geht alles schneller', ziel: 100, baue() { const c = strecke(9);
+    c.boden(20).l('nieter', -2, 10).haken(2).boden(20).g(-3, 7).g(3, 7).pressen(3).boden(14).wand(1, 18).boden(14).zick(-1, 3).boden(26).f(0, 5, 18).f(-4, 6, 10).f(4, 6, 4).tischsaal(8).boden(16).l('korken', 0, 8).quer(1, 'haken', 2).boden(16).fahrt(3).boden(16);
+    c.kammer(36, [[-6, 12], [6, 12], [0, 18], [-9, 25], [9, 25], [0, 31]], [[0, 9]]).boden(14).schleuder().boden(20).g(0, 6).schlange(3, 1, [1]).boden(14).quer(-1, 'wand').boden(14).pressen(2).boden(14).seit(3).boden(16).l('kies', 0, 8).haken(4).boden(26).g(-3, 9).g(3, 9).f(0, 5, 5).waagensaal(1, 3).boden(14).scheibe().tischsaal(9).ziel(14); } },
+  { saat: 6, name: 'Die Hauptpumpe', motto: 'Jetzt wird abgedreht', ziel: 105, baue() { const c = strecke(9);
     c.boden(20).l('nieter', 2, 10).wand(1, 16).boden(14).g(0, 5).haken(2).boden(26).g(-3, 8).g(3, 6).quer(1, 'wand').boden(18).pressen(2).tischsaal(7).boden(14).haken(3).boden(20).g(-3, 8).g(3, 8).fahrt(2).boden(16).zick(1, 3).boden(20).g(0, 8).quer(-1, 'wand').boden(14).kammer(34, [[-6, 12], [6, 12], [0, 18], [-8, 25], [8, 25]], [[0, 9]]).boden(14).seit(3).boden(16).sag('Hinter der nächsten Halle wummert es. Mach dich bereit.').schleuder(); const zo = c.z - 7;
-    LV.marken.push([0, .05, zo + 3]); LV.plan.push({ art: 'arena', a: zo + 7, b: zo - 40, x: 0 }); kasten(-12, -1, zo - 40, 12, 0, zo + 7, 'bodenp'); LV.hinweise.push([zo + 6, 'Das ist die Hauptpumpe! Haken aufs orange Rad, dann draufhauen.'], [zo + 1, 'Schlag ihren Schaum zurück, dann ist sie kurz betäubt.']);
+    LV.marken.push([0, .05, zo + 3]); LV.plan.push({ art: 'arena', a: zo + 7, b: zo - 40, x: 0 }); kasten(-12, -1, zo - 40, 12, 0, zo + 7, 'bodenp'); LV.hinweise.push([zo + 6, 'Das ist die Hauptpumpe! Nur das orange Rad oben ist empfindlich: draufschießen oder mit dem Haken rauf und draufhauen.'], [zo + 1, 'Schlag ihren Schaum zurück, dann ist sie kurz betäubt.']);
     for (const s of [-1, 1]) { for (const d of [-4, -20, -36]) feder(s * 9, 0, zo + d, true); kasten(s * 9 - 1.5, 6, zo - 14, s * 9 + 1.5, 6.5, zo - 9); kasten(s * 9 - 1.5, 6, zo - 30, s * 9 + 1.5, 6.5, zo - 25); } liegt('kies', -5, 0, zo - 2); liegt('korken', 5, 0, zo - 2); bossBaue(zo); c.zu(5, 47); } }
 ];
 for (const l of LEVELS) Object.assign(l, { start: [0, .1, 4], tief: -13 });
-function ladeLevel(i) { ortWeg(); leere(); ortLicht(i); gegnerWeg(); saftWeg(); bossWeg(); waffenWeg(); raumWeg(); LV = LEVELS[i]; LV.hinweise = []; LV.marken = []; LV.plan = []; LV.hallen = []; LV.baue(); sorten(i); einrichten(i);
+function ladeLevel(i) { ortWeg(); leere(); ortLicht(i >> 1); gegnerWeg(); saftWeg(); bossWeg(); waffenWeg(); raumWeg(); LV = LEVELS[i]; LV.hinweise = []; LV.marken = []; LV.plan = []; LV.hallen = []; LV.baue(); sorten(LV.saat, i); einrichten(LV.saat, i);
   LV.hallen.forEach((h, n) => { if (h.z1 - h.z0 < 17) return; for (let z = h.z1 - 14, k = 0; z > h.z0 + 8; z -= 62, k++) { const s = k % 2 ? 1 : -1; schrift(k % 2 ? LV.name.toUpperCase() : 'HALLE ' + (i + 1) + '-' + (n + 1), s < 0 ? h.x0 + .07 : h.x1 - .07, 12.4, z, k % 2 ? 17 : 13, s < 0 ? Math.PI / 2 : -Math.PI / 2, '#3a403d', .42); } }); }

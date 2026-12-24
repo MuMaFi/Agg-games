@@ -56,7 +56,7 @@ const UHRFORM = bau([[['z', 3.1, 3.1, .3, 40], '#5d4a5c', 0, 0, 0, 1.57], [['z',
 function wanduhr(x, y, z, dreh) { const g = new THREE.Group(); netz(UHRFORM, g).castShadow = false; const a = netz(ZEIGER[0], g), b = netz(ZEIGER[1], g); a.castShadow = b.castShadow = false; g.position.set(x, y, z); g.rotation.y = dreh; LEVELG.add(g); DREHER.push({ a, b, v: .8 + Math.random() }); }
 const frei = (x, z, r, h = 1.7) => !stoesst(WELT, x, .06, z, h, r), grund = (x, z) => !!stoesst(WELT, x, -.4, z, .3, .15);
 /* Einrichten: läuft nach dem Bau über alle Abschnitte und stellt hin, was zum Ort passt */
-function einrichten(nr) {
+function einrichten(nr, platz) {
   const z = zufall(nr * 31 + 7), w = L => L[Math.floor(z() * L.length)], O = ORT, D = O.dicht || 1, frei2 = (x, q, r) => frei(x, q, r) && grund(x, q) && !LOESCHER.some(k => Math.hypot(k.start[0] - x, k.start[2] - q) < r + .7) && !LIEGT.some(k => Math.hypot(k.g.position.x - x, k.g.position.z - q) < 1.6);
   const gruppe = (G, x, q, s) => { for (const [art, dx, dz, dr = 0, y = 0] of G) { const X = x + dx * s, Q = q + dz; if (frei2(X, Q, ZEUGE[art][0] * .8)) zeug(art, X, y, Q, dr * s + (s < 0 ? .1 : 0)); } };
   for (const g of LV.plan) {
@@ -72,7 +72,7 @@ function einrichten(nr) {
   let n = 0; LV.hallen.forEach(h => { const l = h.z1 - h.z0; for (const s of [-1, 1]) { const x = s < 0 ? h.x0 : h.x1, a = [x, x - s * .06].sort((p, q) => p - q); kasten(a[0], 5.4, h.z0, a[1], 5.75, h.z1, 'streif', false); kasten(a[0], -5.6, h.z0, a[1], -4.4, h.z1, 'streif', false); const dreh = s < 0 ? Math.PI / 2 : -Math.PI / 2;
       for (let q = h.z1 - 11 - (s < 0 ? 0 : 16); q > h.z0 + 9; q -= 32) { n++; const X = x - s * .08; if (O.bild === 'uhr') { wanduhr(x - s * .2, 10.4, q, dreh); continue; } const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 6.1), new THREE.MeshLambertMaterial({ map: wandbild(O.bild), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(X, 9.3, q); m.rotation.y = dreh; LEVELG.add(m); }
       for (let q = h.z1 - 6 - (s < 0 ? 9 : 0); q > h.z0 + 4; q -= 19) plakat(O.plakate[n++ % O.plakate.length], x - s * .09, 2.9, q, dreh); } });
-  disketten(nr, z); zeugFertig();
+  disketten(platz, z); zeugFertig();
 }
 /* Balkone neben der Bahn: hier leben die Roboter, die nichts von dir wollen */
 function balkon(mx, s, q, z) {

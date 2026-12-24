@@ -57,3 +57,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#dfe5e1;color:#14201b;
 body.pc #tafel{display:grid}body.ohnehilfe #tafel{display:none}@media(max-height:460px){#tafel{font-size:12px;gap:1px 10px;padding:7px 10px}}
 body.pc #pauseb{display:none}body.finger-da #pauseb{display:block}body.pc #waffe{pointer-events:none}
 body.pc dl.maus,body.finger-da dl.finger{display:grid}body.pc dl.finger,body.finger-da dl.maus{display:none}
+
+/* Uhr in der Zeitlupe */
+#uhr{transition:color .15s,transform .15s}#uhr.zaeh{color:#ffb347;transform:scale(1.18)}
+body.pc:not(.ohnehilfe) #funk{max-width:min(80vw,max(300px,calc(100vw - 640px)))}
