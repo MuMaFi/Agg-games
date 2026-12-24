@@ -97,10 +97,11 @@ function schiene(dt, wx, wz) {
   }
 }
 
-// ---------- Tricks und Haltungsnote ----------
+// ---------- Tricks ----------
 // Abwechslung zählt: jeder neue Trick erhöht den Faktor voll, Wiederholungen bringen immer weniger
 function trick(n, pts, still) { const t = G.tr, c = t.c[n] || 0; t.p += pts * (1 + S.trick) * Math.max(.2, .8 ** c); if (!still || !c) { t.m += c ? .12 : 1; t.c[n] = c + 1; } else t.c[n] = c + .3; t.last = n; t.t = 1.05; UI.trick(n, t); }
 function trickStep(dt) { const t = G.tr, p = G.p; if (!t.m) return; if (p.ground && !p.rail) t.t -= dt * (p.slide || p.skim ? .45 : 1); if (t.t <= 0) wertung(1); }
 function wertung(k) {
-  const t = G.tr, ges = t.p * (1 + (t.m - 1) * .3) * k; G.tr = { p: 0, m: 0, t: 0, last: '', c: {} }; if (ges < 70) { UI.trick(); return; } const note = clamp(2.2 + 1.05 * Math.log2(1 + ges / 45), 0, 10); G.bestNote = Math.max(G.bestNote, note); const f = S.note ? 2 : 1, geld = Math.round(note * note / 7 * f * S.gold); G.gold += geld; if (note > 4) G.xp += G.need * .05 * (note - 4) * f; if (note >= 7) G.rausch = Math.max(G.rausch, (note - 5) * 1.7 * f); if (note >= 9) heal(12 * f); UI.note(note, geld, ges); Snd.play('jury', note);
+  const t = G.tr, ges = t.p * (1 + (t.m - 1) * .3) * k; G.tr = { p: 0, m: 0, t: 0, last: '', c: {} }; if (ges < 70) { UI.trick(); return; } const guete = clamp(2.2 + 1.05 * Math.log2(1 + ges / 45), 0, 10); G.bestTrick = Math.max(G.bestTrick, Math.round(ges)); // je mehr Punkte, desto mehr Pfand, Erfahrung und Tempo
+  const f = S.note ? 2 : 1, geld = Math.round(guete * guete / 7 * f * S.gold); G.gold += geld; if (guete > 4) G.xp += G.need * .05 * (guete - 4) * f; if (guete >= 7) G.rausch = Math.max(G.rausch, (guete - 5) * 1.7 * f); if (guete >= 9) heal(12 * f); UI.trick(); if (geld) Snd.play('coin');
 }

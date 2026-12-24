@@ -1,7 +1,7 @@
 // Viele gleiche Figuren in einem Zug zeichnen, mit oder ohne Vertex-Animation
 class Schar {
   /* d: gepacktes Modell oder { geo, mat }, o: { max, tint, vat } */
-  constructor(scene, d, max = 300, o = {}) {
+  constructor(scene, d, max = 345, o = {}) {
     this.max = max; this.n = 0; let g, mat;
     if (d.geo) { g = d.geo; mat = d.mat; }
     else {

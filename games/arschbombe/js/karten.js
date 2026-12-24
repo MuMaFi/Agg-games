@@ -2,11 +2,13 @@
 // biss: Schaden je Berührung, takt: Pause je Gegner, zeit/eile: Zuwachs je Reifeminute, menge: Gegner je Reifesekunde, start: Schonfrist in Sekunden, boss: Bossleben, wach: danach wird er müde
 // Überfüllt: vw Wut am Anfang, vj Sekunden je weitere Wut, vh Tempo am Anfang, vz Tempo je Sekunde, vr Sekunden, bis alle springen und Heilung versiegt
 const HART = { biss: 1.2, takt: .8, zeit: .23, eile: .05, menge: .85, start: 90, boss: 1, wach: 75, vw: -.3, vj: 18, vh: .92, vz: .03, vr: 36 };
-const RUNDE = 180, TEMPO = 1.75;
+const RUNDE = 300, TEMPO = 1.05;
+// Wellen sind für 180 Sekunden geschrieben und werden auf die Rundenlänge gestreckt. MENGE: Gegner am Anfang und am Ende der Runde, es wird erst spät voll. LAHM: ihr Tempo, EINZELN: Schaden je Treffer
+const DEHN = RUNDE / 180, MENGE = [18, 300], LAHM = .76, EINZELN = 1.3;
 const STUFEN = [
   { n: 'Bronze', c: '#d08a4a', hp: 1, dmg: 1, v: 1, mehr: 1, boss: 1, lohn: 1 },
-  { n: 'Silber', c: '#b9c7d6', hp: 1.05, dmg: 1, v: 1, mehr: 1.03, boss: 1.5, lohn: 1.3 },
-  { n: 'Gold', c: '#ffc928', hp: 1.12, dmg: 1.05, v: 1, mehr: 1.06, boss: 2.1, lohn: 1.6 }];
+  { n: 'Silber', c: '#b9c7d6', hp: 1.08, dmg: 1.05, v: 1, mehr: 1.03, boss: 1.4, lohn: 1.3 },
+  { n: 'Gold', c: '#ffc928', hp: 1.2, dmg: 1.12, v: 1, mehr: 1.06, boss: 1.95, lohn: 1.6 }];
 const KARTEN = {
   frei: {
     n: 'Freibad', d: 'Chlor, Pommes und viel zu viele Enten.', hp: 1, dmg: 1, lohn: 1, luft: ['wespe', 'wespe', 'moewe'], wo: 'Zieh den Stöpsel im leeren Becken.', ende: ['Freibad gerettet!', 'Und jetzt erst mal Pommes.'],
