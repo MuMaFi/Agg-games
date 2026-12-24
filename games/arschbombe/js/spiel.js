@@ -114,8 +114,10 @@ function step(dt) {
   if (Math.hypot(p.vx, p.vz) > 3 || p.bomb) for (const b of W.breaks) if (b.hp > 0 && Math.abs(b.x - p.x) < 2 && Math.hypot(b.x - p.x, b.z - p.z) < b.r * .8 + .45 && p.y < b.y + b.h + .2 && p.y > b.y - 1) zerbrechen(b);
   lootStep(dt); if (mode === 'play') interact(dt); ziele(dt); tipps();
 }
+/* Gold, das der Lauf bisher eingebracht hat. Am Ende kommen Startgeld und Siegprämie dazu */
+const verdienst = (extra = 0) => Math.round((extra + Math.sqrt(G.kills) * 2.1 + G.t * .28 + G.bossK * 50) * ST().lohn * KT().lohn * (1 + .1 * G.scharf));
 function over(win) {
   const q = SAVE.stat, s = ST(), K = KT(); G.win = win; G.aus = 1; q.laeufe = st_('laeufe') + 1; q.kills = st_('kills') + G.kills; if (win) { SAVE.siege++; if (sieg(G.map) <= G.tier) { SAVE.sieg[G.map] = G.tier + 1; if (G.tier < 2) G.frisch.push(['medaille', K.n + ' auf ' + STUFEN[G.tier + 1].n, 'Neue Schwierigkeit']); for (const k in KARTEN) if (KARTEN[k].bed?.[0] === G.map && KARTEN[k].bed[1] === G.tier && !KARTEN[k].bald) G.frisch.push(['karte', KARTEN[k].n, 'Neue Map']); } } else q.tode = st_('tode') + 1;
-  G.earned = Math.round((20 + Math.sqrt(G.kills) * 2.1 + G.t * .28 + G.bossK * 50 + (win ? 60 + 40 * G.tier : 0)) * s.lohn * K.lohn * (1 + .1 * G.scharf)); SAVE.coins += G.earned; G.rekord = G.kills > SAVE.best; SAVE.best = Math.max(SAVE.best, G.kills); zielT = 0; ziele(0); save(); Snd.play(win ? 'win' : 'dead'); Snd.wind(0);
+  G.earned = verdienst(20 + (win ? 60 + 40 * G.tier : 0)); SAVE.coins += G.earned; G.rekord = G.kills > SAVE.best; SAVE.best = Math.max(SAVE.best, G.kills); zielT = 0; ziele(0); save(); Snd.play(win ? 'win' : 'dead'); Snd.wind(0);
   setMode('tot'); G.totT = 0; if (win) { G.p.face = yaw; G.p.rail = null; UI.banner(...KT().ende, 1); hero.squash(5); FX.platsch(G.p.x, G.p.y, G.p.z, 9, 1, 12); } else { vib(200); FX.stern(G.p.x, G.p.y + 1, G.p.z, 0xffffff, 16); }
 }

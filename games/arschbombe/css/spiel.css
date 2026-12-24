@@ -158,3 +158,9 @@ body.pc #bbox{left:0;right:0;margin:auto;bottom:calc(70px + var(--b));width:max-
 @media(orientation:portrait) and (max-height:700px){#mlogo{width:min(92vw,440px);aspect-ratio:7}}
 /* Heimknopf der Website: im Hochformat in die Ecke bzw. unter den Schriftzug, damit er ihn nicht verdeckt */
 @media(orientation:portrait){html #heimKnopf{right:4px!important}}@media(orientation:portrait) and (max-height:700px){html #heimKnopf{right:16px!important;top:60px!important}}
+
+/* Pfand und Gold oben rechts, Besiegte neben dem Level */
+#zz{flex-direction:column;align-items:flex-end;gap:4px}#zz .z{gap:6px;padding:1px 9px 4px 5px;min-width:104px;background:#0c1a30b8;text-shadow:none;font-size:22px;line-height:26px}#zz .z i{width:28px;height:28px;flex:none}#zz .z b{margin-left:auto}#zp b{color:#a8f0a0}#zg b{color:var(--gelb)}#zz .hopp i{animation:hopp .24s steps(6)}@keyframes hopp{40%{transform:scale(1.35) rotate(-8deg)}}
+#lvz{display:flex;justify-content:center;align-items:center;gap:5px;white-space:nowrap;font-size:17px}#lvz i{width:19px;height:19px;margin-left:5px}
+@media(orientation:portrait){#spur,#hud:has(#boss:not([hidden])) #spur{top:calc(248px + var(--t))}#trick{top:calc(250px + var(--t))}#hud:has(#toast.on,#runde.on,#ziel.on,#boss:not([hidden])) #trick{top:calc(415px + var(--t))}}
+@media(orientation:portrait){#clock{min-height:33px}}
