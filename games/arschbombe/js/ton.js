@@ -47,12 +47,13 @@ const Snd = {
   c: null, last: {}, mus: .35, sfx: .8, step: 0, next: 0, heat: 0, lied: 'menu',
   init() {
     if (this.c) { if (this.c.state !== 'running') this.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    const c = this.c = new A({ latencyHint: 'interactive' }), cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; cp.connect(c.destination); this.gs = c.createGain(); this.gm = c.createGain(); this.gs.connect(cp); this.gm.connect(cp); this.vol();
+    const c = this.c = new A({ latencyHint: 'interactive' }), cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; cp.connect(c.destination); this.gs = c.createGain(); this.gm = c.createGain(); this.gs.connect(cp); /* Musik läuft durch einen Tiefpass: in Menüs klingt sie dumpf */ this.mf = c.createBiquadFilter(); this.mf.type = 'lowpass'; this.mf.Q.value = .5; this.mf.frequency.value = 20000; this.gm.connect(this.mf).connect(cp); this.vol();
     const b = this.nb = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const L = c.sampleRate * .9 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < L; i++) { const t = i / L; q[i] = (Math.random() * 2 - 1) * (1 - t) ** 2.6 * (.6 + .4 * Math.sin(i * .012 + k)); } } this.hall = c.createConvolver(); this.hall.buffer = ir; const hg = c.createGain(); hg.gain.value = .5; this.hall.connect(hg).connect(this.gm); this.hs = c.createConvolver(); this.hs.buffer = ir; const h2 = c.createGain(); h2.gain.value = .28; this.hs.connect(h2).connect(this.gs);
     const w = c.createBufferSource(); w.buffer = b; w.loop = true; this.wf = c.createBiquadFilter(); this.wf.type = 'bandpass'; this.wf.Q.value = .8; this.wg = c.createGain(); this.wg.gain.value = 0; w.connect(this.wf).connect(this.wg).connect(this.gs); w.start(); this.next = c.currentTime + .1; c.resume(); this.laden();
   },
   vol() { if (this.c) { this.gs.gain.value = this.sfx * .75; this.gm.gain.value = this.mus * .3; } },
+  dumpf(an) { if (!this.c || this.zu === an) return; this.zu = an; const f = this.mf.frequency, t = this.c.currentTime; f.cancelScheduledValues(t); f.setTargetAtTime(an ? 420 : 20000, t, an ? .07 : .22); },
   /* Fahrtwind: v 0..1 */
   wind(v) { if (!this.c || this.c.state !== 'running') return; const t = this.c.currentTime; this.wg.gain.setTargetAtTime(v * v * .22, t, .08); this.wf.frequency.setTargetAtTime(350 + v * 1700, t, .1); },
   tone(f, f2, len, type = 'sine', v = .3, at = 0, out, hall) { const c = this.c, o = c.createOscillator(), g = c.createGain(), t = (at || c.currentTime); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + len); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(out || this.gs); if (hall) g.connect(this.hs); o.start(t); o.stop(t + len + .02); },
@@ -86,7 +87,7 @@ const Snd = {
     akk(S, f, t, len) { const c = S.c, g = c.createGain(), q = c.createBiquadFilter(), d = len * .9; q.type = 'lowpass'; q.frequency.value = 2400; g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.075, t + .03); g.gain.setValueAtTime(.075, t + d * .75); g.gain.linearRampToValueAtTime(.001, t + d); for (const v of [.994, 1, 1.007]) { const o = c.createOscillator(); o.type = v === 1 ? 'square' : 'sawtooth'; o.frequency.value = f * v; o.connect(g); o.start(t); o.stop(t + d + .02); } g.connect(q); q.connect(S.gm); q.connect(S.hall); },
     vib(S, f, t, len) { S.tone(f, f, Math.min(1.2, len * 1.6), 'sine', .3, t, S.gm); S.tone(f * 4, f * 4, .12, 'sine', .06, t, S.gm); S.tone(f, f, .5, 'sine', .15, t, S.hall); }
   },
-  /* eigenes Stück: läuft lückenlos in Schleife, beim Boss etwas schneller, in der Pause hält es an */
+  /* eigenes Stück: läuft lückenlos in Schleife, beim Boss etwas schneller, am Ende der Runde hält es an */
   stueck(on, welt, boss) {
     const M = MUSIK[welt], c = this.c; if (!M) { this.band?.halt(); this.band = null; return false; }
     if (this.band?.welt !== welt) {

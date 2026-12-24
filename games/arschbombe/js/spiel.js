@@ -19,9 +19,9 @@ const LEER = ['foes', 'shots', 'bad', 'gems', 'drops', 'puddles', 'warn', 'welle
 function newRun() {
   UI.zQ.length = 0; wahlPruefen(); if (W.key !== SAVE.map) weltWechsel();
   const vom = mode === 'menu' ? hero.root.rotation.y : PI;
-  const C = CHARS[SAVE.char]; S = { dmg: 1, rate: 1, size: 1, speed: 1, maxhp: 100, regen: .45, armor: 0, crit: .05, critd: 2, luck: 0, magnet: 1, jumps: 1, xp: 1, count: 0, bomb: 1, bombr: 1, gold: 1, freeze: 0, pop: 0, steal: 0, revive: 0, slide: 1, glatt: 0, grind: 0, trick: 0, note: 0, nachwelle: 0, dorn: 0, kette: 0, kasse: 0, flug: 0, gleit: 0, frost: 0, flex: 0 };
+  const C = CHARS[SAVE.char]; S = { dmg: 1, rate: 1, size: 1, speed: 1, maxhp: 100, regen: .45, armor: 0, crit: .05, critd: 2, luck: 0, magnet: 1, jumps: 1, xp: 1, count: 0, bomb: 1, bombr: 1, gold: 1, freeze: 0, pop: 0, steal: 0, revive: 0, slide: 1, glatt: 0, grind: 0, trick: 0, note: 0, nachwelle: 0, dorn: 0, kette: 0, key: 0, kasse: 0, flug: 0, gleit: 0, frost: 0, flex: 0 };
   for (const k in C.s) S[k] += C.s[k]; for (const k in PERM) S[k] += PERM[k].v * (SAVE.perm[k] || 0);
-  G = { map: SAVE.map, tier: SAVE.tier, ov: 0, nach: 0, flexT: 0, ohne: 0, ohneB: 0, eis: 0, scharf: 0, finale: 0, tot: {}, eng: 0, engS: 0, essT: 0, frisch: [], t: 0, st: 0, stage: 0, lv: 1, xp: 0, need: 4, kills: 0, gold: 0, opened: 0, pend: 0, lvT: 0, weapons: [], tomes: {}, items: {}, foes: [], shots: [], bad: [], gems: [], drops: [], puddles: [], bolts: [], strahl: [], tuerme: [], wirbel: [], hiebe: [], warn: [], wellen: [], tinte: [], flieger: [], spaeter: [], chests: [], showers: [], bells: [], sossen: [], rer: 3, boss: null, bossDone: 0, stoepsel: 1, spawnT: 0, eliteT: 40, evT: 24, chain: 0, chainT: 0, bestChain: 0, bossK: 0, bestSlide: 0, bestTrick: 0, ringe: 0, tief: 0, evos: 0, schlange: 0, bahn: {}, grab: 0, dieb: 0, rausch: 0, dealt: {}, earned: 0, wut: 0, hast: 1, stealN: 0, neu: [], tr: { p: 0, m: 0, t: 0, last: '', c: {} }, tut: SAVE.best ? 9 : 0,
+  G = { map: SAVE.map, tier: SAVE.tier, ov: 0, nach: 0, flexT: 0, ohne: 0, ohneB: 0, eis: 0, scharf: 0, finale: 0, tot: {}, eng: 0, engS: 0, essT: 0, frisch: [], t: 0, st: 0, stage: 0, lv: 1, xp: 0, need: 4, kills: 0, gold: 0, opened: 0, pend: 0, lvT: 0, weapons: [], tomes: {}, items: {}, foes: [], shots: [], bad: [], gems: [], drops: [], puddles: [], bolts: [], strahl: [], tuerme: [], wirbel: [], hiebe: [], warn: [], wellen: [], tinte: [], flieger: [], spaeter: [], chests: [], showers: [], bells: [], sossen: [], rer: 3, bann: {}, banR: 3, boss: null, bossDone: 0, stoepsel: 1, spawnT: 0, eliteT: 40, evT: 24, chain: 0, chainT: 0, bestChain: 0, bossK: 0, bestSlide: 0, bestTrick: 0, ringe: 0, tief: 0, evos: 0, schlange: 0, bahn: {}, grab: 0, dieb: 0, rausch: 0, dealt: {}, earned: 0, wut: 0, hast: 1, stealN: 0, neu: [], tr: { p: 0, m: 0, t: 0, last: '', c: {} }, tut: SAVE.best ? 9 : 0,
     p: { x: 0, y: 0, z: 8, vx: 0, vy: 0, vz: 0, hp: 0, inv: 1, bT: 0, ground: 1, jumps: 0, coy: 0, slide: 0, slideCd: 0, slN: 0, bomb: 0, apex: 0, face: PI, flip: 0, vg: 0, r: .45, rail: null, rs: 0, rv: 0, rphi: 0, rw: 0, rT: 0, railCd: 0, swim: 0, skim: 0, luft: 0, stoss: 0, gl: 0, rolle: 1, turn: 0, pit: 0, rol: 0, wT: 0 } };
   G.p.hp = S.maxhp; addWeapon(C.w); heldWechsel(SAVE.char); film = zl = null; freezeT = shake = 0; setStage(G.tier); yaw = menuWinkel(); G.auf = { t: 0, k: 0, s: 0, a: yaw, b: TAU - .95 }; Object.assign(G.p, { ...W.start, face: vom, inv: 4 });
   for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 1 + i * .5; spawn(Object.keys(KT().runden[0].wellen[0][1])[0], W.ziel.x + Math.sin(a) * r, W.ziel.z + Math.cos(a) * r); } setMode('play'); el('hud').classList.add('kino');
@@ -38,7 +38,7 @@ function setStage(i) {
 }
 // Kalles volle Kasse: Pfand in der Tasche macht Schaden
 const kasse = () => Math.min(.8, G.gold * S.kasse), NACH = 30;
-const chestCost = () => Math.round(14 * 1.25 ** G.opened + G.stage * 20), beute = () => 1 + .25 * G.scharf;
+/* Schlüssel: je mehr, desto öfter umsonst, aber nie sicher */ const gratis = (k = S.key) => k / (k + 1), chestCost = () => Math.round(14 * 1.25 ** G.opened + G.stage * 20), beute = () => 1 + .25 * G.scharf;
 
 // ---------- Beute ----------
 const bodenHoch = (x, z, y) => Math.max(groundAt(x, z, y), waterAt(x, z));
@@ -59,10 +59,10 @@ function nimm(g) {
 }
 
 // ---------- Interaktion ----------
-function oeffne(c) { c.auf = .001; SAVE.stat.boxen = st_('boxen') + 1; Snd.play('chest'); FX.ring(c.x, c.y, c.z, 2.6, 0xffc928, .4, .3); FX.stern(c.x, c.y + .8, c.z, c.free || c.gold ? 0xffc928 : 0xbdf3ff, 14); vib(15); const g = c.free || c.gold ? 9 : 4; G.spaeter.push({ t: .5, f: () => fund(g) }); }
+function oeffne(c) { c.auf = .001; SAVE.stat.boxen = st_('boxen') + 1; Snd.play('chest'); FX.ring(c.x, c.y, c.z, 2.6, 0xffc928, .4, .3); FX.stern(c.x, c.y + .8, c.z, c.free || c.gold ? 0xffc928 : 0xbdf3ff, 14); vib(15); const g = c.free || c.gold ? 9 : 4; G.spaeter.push({ t: .06, f: () => fund(g) }); }
 function interact(dt) {
   const p = G.p; let act = null; const nah = (q, r, h) => Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < h;
-  for (let i = G.chests.length - 1; i >= 0; i--) { const c = G.chests[i]; if (c.auf) { c.auf += dt; if (c.auf > 2.2) G.chests.splice(i, 1); continue; } if (nah(c, 1.9, 2)) { const cost = c.free ? 0 : chestCost(); if (G.gold >= cost) { if (cost && Math.random() < Math.min(.5, S.luck * .22)) { Z.add('GEHT AUFS HAUS!', c.x, c.y + 2.6, c.z, 0xffc928, 1.2, 1.3); Snd.play('ziel'); } else { G.gold -= cost; if (!c.free) G.opened++; } oeffne(c); } else act = act || { t: `Kühlbox: ${cost} Pfand nötig` }; } }
+  for (let i = G.chests.length - 1; i >= 0; i--) { const c = G.chests[i]; if (c.auf) { c.auf += dt; if (c.auf > 2.2) G.chests.splice(i, 1); continue; } if (nah(c, 1.9, 2)) { const cost = c.free ? 0 : chestCost(); if (G.gold >= cost) { if (cost && Math.random() < gratis()) { Z.add('GEHT AUFS HAUS!', c.x, c.y + 2.6, c.z, 0xffc928, 1.2, 1.3); Snd.play('ziel'); } else { G.gold -= cost; if (!c.free) G.opened++; } oeffne(c); } else act = act || { t: `Kühlbox: ${cost} Pfand nötig` }; } }
   for (const s of G.showers) if (!s.done) { if (nah(s, 3.6, 3)) { s.k += dt / 3; for (let i = 0; i < 2; i++) P.add(s.x + rnd(-.5, .5), s.y + 2.5, s.z + rnd(-.3, .5), 0, -3, 0, { s: .2, t: .5, spr: 1, col: 0xbdf3ff }); if (s.k >= 1) { s.done = 1; segen(); return; } act = { t: `Dusche: ${Math.round(s.k * 100)} %` }; } else s.k = Math.max(0, s.k - dt * .15); }
   for (const b of G.bells) if (!b.done && nah(b, 3, 3)) act = { t: 'Glocke läuten: 3 Eliten', f() { b.done = 1; Snd.play('boss'); elite(3); } };
   for (const b of G.sossen) if (!b.done && nah(b, 2.6, 3)) act = { t: 'Höllensoße: Gegner +20\u00a0%, Beute +25\u00a0%', f() { b.done = 1; G.scharf++; Snd.play('zisch'); Snd.play('boss'); shake = Math.max(shake, .7); vib(60); FX.ring(b.x, b.y, b.z, 7, 0xff5a20, .5, .3); for (let i = 0; i < 26; i++) FX.flamme(b.x + rnd(-1, 1), b.y + rnd(.2, 2.6), b.z + rnd(-1, 1), 1.6); hero.face('yeah', 1); toast('Schärfe ' + G.scharf, 'Mehr Gegner, mehr Beute.'); } };
@@ -87,11 +87,15 @@ let cards = [], cardDone = null;
 function weiter() { setMode('play'); G.p.inv = Math.max(G.p.inv, .7); zeitlupe(.45, .15); }
 function levelUp() { setMode('pick'); const draw = () => UI.karten('Level ' + (G.lv - G.pend + 1), offers(), 1, () => { G.pend--; if (G.pend > 0) draw(); else { G.lvT = 0; G.lvP = G.t + Math.min(14, 6 + G.t / 40); /* Stufen bündeln, damit der Schwung bleibt */ weiter(); } }); draw(); }
 function segen() { setMode('pick'); Snd.play('level'); const ks = Object.keys(TOMES).filter(k => k !== 'count').sort(() => Math.random() - .5).slice(0, 3); UI.karten('Frisch geduscht', ks.map(k => { const q = Math.max(1, rarity(6)), v = TOMES[k].v * RAR[q].m; return { q, ic: k, n: STAT[k], tag: 'Segen der Dusche', d: `${wert(k, v)} dauerhaft`, f() { S[k] += v; if (k === 'maxhp') heal(v); } }; }), 0, weiter); }
-// Nur Legendäres hält das Spiel an, alles andere gibt es im Vorbeilaufen
+// Jede Kühlbox hält kurz an und zeigt, was drin ist: behalten oder für diese Runde verbannen
 function fund(b) {
-  const q = rarity(b), id = pick(Object.keys(ITEMS).filter(k => ITEMS[k].r === q && offen('i:' + k))), it = ITEMS[id], p = G.p, f = () => { for (const k in it.s) S[k] += it.s[k]; if (it.s.maxhp) heal(it.s.maxhp); G.items[id] = (G.items[id] || 0) + 1; UI.slots(); };
-  if (q < 3) { f(); const n = G.items[id], c = parseInt(RAR[q].c.slice(1), 16); UI.ziel({ ic: id, n: it.n + (n > 1 ? ' x' + n : ''), d: it.d, q }); Snd.play(q > 1 ? 'legende' : 'pick'); FX.ring(p.x, p.y, p.z, 2.4 + q, c, .4, .3); FX.stern(p.x, p.y + 1.4, p.z, c, 8 + q * 5); return; }
-  setMode('pick'); Snd.play('legende'); UI.karten('Kühlbox geöffnet', [{ q, ic: id, n: it.n, tag: 'Fundstück' + (G.items[id] ? ' × ' + (G.items[id] + 1) : ''), d: it.d, f }], 0, weiter);
+  if (mode !== 'play') { G.spaeter.push({ t: .1, f: () => fund(b) }); return; }
+  let q = rarity(b), L = []; const da = r => Object.keys(ITEMS).filter(k => ITEMS[k].r === r && offen('i:' + k) && !G.bann[k]);
+  for (const r of [q, q - 1, q - 2, q - 3, q + 1, q + 2, q + 3]) if (r >= 0 && r < 4 && (L = da(r)).length) { q = r; break; }
+  if (!L.length) { G.gold += 25; return; }
+  const id = pick(L), it = ITEMS[id], p = G.p, n = G.items[id] || 0, c = parseInt(RAR[q].c.slice(1), 16);
+  const f = () => { for (const k in it.s) S[k] += it.s[k]; if (it.s.maxhp) heal(it.s.maxhp); G.items[id] = n + 1; UI.slots(); FX.ring(p.x, p.y, p.z, 2.4 + q, c, .4, .3); FX.stern(p.x, p.y + 1.4, p.z, c, 8 + q * 5); };
+  setMode('pick'); UI.kiste({ q, ic: id, n: it.n, tag: n ? `Du hast schon ${n}` : 'Neues Fundstück', d: it.d + (it.s.key ? ` (dann ${Math.round(gratis(S.key + it.s.key) * 100)}\u00a0%)` : ''), f }, () => { G.bann[id] = 1; G.banR--; }, weiter);
 }
 
 // ---------- Ablauf ----------
