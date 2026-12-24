@@ -25,10 +25,10 @@ class Schar {
     return this.n++;
   }
   tint(i, r, g, b) { if (i < 0) return; const k = i * 3; this.c[k] = r; this.c[k + 1] = g; this.c[k + 2] = b; }
-  /* Laufzyklus: ph in Zyklen, pose > 0 blendet mit k zur Pose */
+  /* Laufzyklus: ph in Zyklen, pose > 0 blendet mit k zur Pose. Stop-Motion: ganze Bilder ohne Übergang, Posen in drei Rucken */
   frame(i, ph, pose = 0, k = 0, flash = 0) {
     if (i < 0) return; const f = this.f, q = i * 4; ph = (ph - Math.floor(ph)) * 8; const a = ph | 0;
-    if (pose) { f[q] = a; f[q + 1] = 7 + pose; f[q + 2] = k; } else { f[q] = a; f[q + 1] = (a + 1) & 7; f[q + 2] = ph - a; } f[q + 3] = flash;
+    if (pose) { f[q] = a; f[q + 1] = 7 + pose; f[q + 2] = k < .25 ? 0 : k < .75 ? .5 : 1; } else { f[q] = f[q + 1] = a; f[q + 2] = 0; } f[q + 3] = flash;
   }
   end() {
     const n = this.n; this.m.count = n; this.m.visible = n > 0; if (!n) return; const u = (b, k) => { b.updateRange.offset = 0; b.updateRange.count = n * k; b.needsUpdate = true; };

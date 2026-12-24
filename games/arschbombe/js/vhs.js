@@ -20,7 +20,7 @@ const VHS = {
         }` })); m.frustumCulled = false; this.s.add(m);
   },
   zeig() {
-    if ((SAVE.opt.vhs ?? 1) === 0) return; if (!this.s.children.length) this.bauen(); renderer.getDrawingBufferSize(this.g);
+    if (this.aus || (SAVE.opt.vhs ?? 1) === 0) return; if (!this.s.children.length) this.bauen(); renderer.getDrawingBufferSize(this.g);
     if (!this.u.b.value || !this.n.equals(this.g)) { this.u.b.value?.dispose(); const t = this.u.b.value = new THREE.FramebufferTexture(this.g.x, this.g.y); t.minFilter = t.magFilter = THREE.LinearFilter; this.n.copy(this.g); }
     const k = Math.max(1, this.g.y / 480); this.u.p.value.set(k / this.g.x, k / this.g.y); renderer.copyFramebufferToTexture(this.o || (this.o = new THREE.Vector2()), this.u.b.value); const a = renderer.autoClear; renderer.autoClear = false; renderer.render(this.s, this.c); renderer.autoClear = a;
   }

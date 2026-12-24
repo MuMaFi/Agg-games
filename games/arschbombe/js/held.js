@@ -8,22 +8,24 @@ const SCHEMEN = new THREE.ShaderMaterial({ depthFunc: THREE.GreaterDepth, depthW
 // Waffe in der rechten Hand: [Modell, Lage, Drehung, Größe, Farbe]. Die Längsachse +z zeigt bei angewinkeltem Arm nach oben
 const HAND = { uwe: ['stab', [0, 0, 0], [0, -.22, 0], [1, 1, 1]], gerda: ['nudel', [.1, 0, -.3], [0, -.4, 0], [.92, .92, 1.45], 0xff78b4], kalle: ['schale', [0, -.03, .07], [PI / 2, 0, 0], [.95, .95, .95]], ronny: ['hantel', [0, 0, .01], [0, 0, 0], [1, 1, 1]], mia: ['band', [0, 0, 0], [0, -.35, 0], [1, 1, 1]], dieter: ['beil', [0, 0, .03], [0, -.62, -PI / 2], [1.1, 1.1, 1.1]], schorsch: ['gewehr', [0, 0, 0], [PI / 2, 0, 0], [1, 1, 1]], olga: ['eis', [-.4, 0, .74], [0, -.5, PI / 2], [1.9, 1.9, 1.9]] };
 class Hero {
-  constructor(id) {
+  constructor(id, welt = 'frei') {
     const d = M_HELDEN[id], C = heroCache[id] = heroCache[id] || { tex: pixTex(d.tex), g: Object.fromEntries(Object.entries(d.parts).map(([k, p]) => [k, unpackMesh(p)])) };
-    this.id = id; this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.tilt); this.tilt.add(this.body); this.body.position.y = .6; this.root.scale.setScalar(d.scale); this.scale = d.scale;
+    const T = schneider(id, welt, C), stoff = T && lambert({ map: T.tex }); this.id = id; this.welt = welt; this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.tilt); this.tilt.add(this.body); this.body.position.y = .6; this.root.scale.setScalar(d.scale); this.scale = d.scale;
     this.mat = lambert({ map: C.tex }); this.j = { body: this.body }; const o = { body: [0, .6, 0] };
-    for (const k of ['torso', 'head', 'oaL', 'oaR', 'uaL', 'uaR', 'obL', 'obR', 'usL', 'usR']) { const m = new THREE.Mesh(C.g[k].clone(), this.mat), p = HPAR[k]; m.geometry.faces = C.g[k].faces; o[k] = d.parts[k].o; m.position.set(o[k][0] - o[p][0], o[k][1] - o[p][1], o[k][2] - o[p][2]); this.j[p].add(m); this.j[k] = m; m.frustumCulled = false; m.renderOrder = 2; const z = new THREE.Mesh(m.geometry, SCHEMEN); z.frustumCulled = false; z.renderOrder = 1; m.add(z); }
+    for (const k of ['torso', 'head', 'oaL', 'oaR', 'uaL', 'uaR', 'obL', 'obR', 'usL', 'usR']) { const z0 = T?.zeig[k], m = new THREE.Mesh(z0 ? ausschnitt(C.g[k], z0) : C.g[k].clone(), this.mat), p = HPAR[k]; if (z0 === 0) m.geometry.setIndex([]); m.geometry.faces = C.g[k].faces; o[k] = d.parts[k].o; m.position.set(o[k][0] - o[p][0], o[k][1] - o[p][1], o[k][2] - o[p][2]); this.j[p].add(m); this.j[k] = m; m.frustumCulled = false; m.renderOrder = 2; const z = new THREE.Mesh(m.geometry, SCHEMEN); z.frustumCulled = false; z.renderOrder = 1; m.add(z); if (T?.teile[k]) for (const [f, n] of [[stoff, 2], [SCHEMEN, 1]]) { const q = new THREE.Mesh(T.teile[k], f); q.frustumCulled = false; q.renderOrder = n; m.add(q); } }
     const H = HAND[id]; if (H) { const w = this.hand = new THREE.Mesh(unpackMesh(M_KLEIN.m[H[0]]), lambert({ map: KLTEX, alphaTest: .5, color: H[4] || 0xffffff })); w.position.set(H[1][0] - .01, H[1][1] - .275, H[1][2] + .03); w.rotation.set(...H[2]); w.scale.set(...H[3]); w.frustumCulled = false; w.renderOrder = 2; this.j.uaR.add(w); }
     // Skater: Dose in der Hand, das Brett hängt an der Figur, nicht am Körper
-    if (d.parts.brett) { const w = this.hand = new THREE.Mesh(C.g.dose, lambert({ map: C.tex })), b = this.brett = new THREE.Mesh(C.g.brett, lambert({ map: C.tex, side: THREE.DoubleSide })); w.position.set(-.01, -.275, .05); this.j.uaR.add(w); this.root.add(b); b.rotation.order = 'YXZ'; for (const q of [w, b]) { q.frustumCulled = false; q.renderOrder = 2; } this.bq = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }; }
-    this.hieb = 0; this.hs = 1; this.flex = 0; this.c = {}; this.ph = 0; this.t = rnd(9); this.sq = 0; this.sv = 0; this.faceT = 0; this.blink = 2; this.hurt = 0; this.spin = 0;
+    if (d.parts.dose) { const w = this.hand = new THREE.Mesh(C.g.dose, this.mat); w.position.set(-.01, -.275, .05); w.frustumCulled = false; w.renderOrder = 2; this.j.uaR.add(w); }
+    if (d.parts.brett) { const b = this.brett = new THREE.Mesh(C.g.brett, lambert({ map: C.tex, side: THREE.DoubleSide })); if (welt === 'eis') { const g = b.geometry = ausschnitt(C.g.brett, [0, 27]), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i), P.getY(i) - .1, P.getZ(i) * 1.14); this.flach = .1; } /* im Winter ein Snowboard ohne Rollen */ this.root.add(b); b.rotation.order = 'YXZ'; b.frustumCulled = false; b.renderOrder = 2; this.bq = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }; }
+    this.hieb = 0; this.hs = 1; this.flex = 0; this.c = {}; this.ph = 0; this.t = rnd(9); this.sq = 0; this.sv = 0; this.faceT = 0; this.blink = 2; this.hurt = 0; this.spin = 0; this.wurf = 0; this.sa = 1; this.sh = this.sw = this.su = 0;
   }
   face(k, dur = 0) { this.want = k; this.faceT = dur; }
   squash(v) { this.sv += v; }
   _face(k) { if (this.cur === k) return; this.cur = k; const g = this.j.head.geometry; g.setAttribute('uv', g.faces[k] || g.faces.n); }
   // Fahren statt laufen: seitlich auf dem Brett, ab und zu anschieben, im Sprung ein Kickflip, auf Seilen quer
   fahren(s, T, dt, m) {
-    const b = this.bq, t = this.t, q = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }, r = clamp(s.run, 0, 1.25), seit = (a, tief) => { Object.assign(T, { bry: -1.12, try: -.12, hry: 1.02, hrx: 0, hrz: 0, trx: .16 + tief * .3, brx: 0, by: .165 - tief * .16, tLx: -.18 - tief * .75, tRx: -.18 - tief * .75, kL: .32 + tief * 1.3, kR: .32 + tief * 1.3, tLz: .34, tRz: -.34, aLx: .1, aRx: -.15, aLz: .75 + a, aRz: -.6 - a, eL: -.45, eR: -.9 }); };
+    this.trag = 0;
+    const t = this.t, q = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }, r = clamp(s.run, 0, 1.25), seit = (a, tief) => { Object.assign(T, { bry: -1.12, try: -.12, hry: 1.02, hrx: 0, hrz: 0, trx: .16 + tief * .3, brx: 0, by: .165 - tief * .16, tLx: -.18 - tief * .75, tRx: -.18 - tief * .75, kL: .32 + tief * 1.3, kR: .32 + tief * 1.3, tLz: .34, tRz: -.34, aLx: .1, aRx: -.15, aLz: .75 + a, aRz: -.6 - a, eL: -.45, eR: -.9 }); };
     if (m === 'ground') {
       const n = r > .12 && s.sp < 13 ? (this.sch = ((this.sch || 0) + dt * (.62 + r * .2)) % 1) : (this.sch = .5), w = n < .42 ? Math.sin(n / .42 * PI) : 0, v = Math.sin(n / .42 * TAU); seit(Math.sin(t * 2.2) * .08 + (r > .12 ? .12 : 0), r > .12 ? .16 : .02);
       if (w > 0) { T.bry += .85 * w; T.hry -= .75 * w; T.trx += .3 * w; T.tRx = lerp(T.tRx, .15 - v * .75, w); T.kR = lerp(T.kR, .35 + Math.max(0, -v) * .8, w); T.tRz = lerp(T.tRz, -.42, w); T.by -= .1 * w; T.aLx += .5 * v * w; T.aRx -= .5 * v * w; }
@@ -31,13 +33,24 @@ class Hero {
     } else if (m === 'air') { const up = clamp(s.vy / 12, -1, 1); seit(.35, up > 0 ? .55 * up : .2); T.by = .3; q.y = .1 + .1 * Math.max(0, up); q.rx = -up * .35; q.rz = (s.flip || 0) * TAU * 1; q.ry = 0;
     } else if (m === 'slide') { seit(.3, .85); T.trz = -.25; T.aLz = 1.5; T.aRz = -.35; T.aRx = .5; T.eR = -.2; q.ry = Math.sin(t * 9) * .06 + .5; T.brz = (s.turn || 0) * -.4 + .12;
     } else if (m === 'rail') { seit(.5 + Math.sin(t * 5) * .15, .38); T.bry = -.2; T.hry = .1; T.trz = Math.sin(t * 4.3) * .12; q.ry = PI / 2; q.y = -.1;
-    } else if (m === 'swim') { q.x = 0; q.y = .42; q.z = .75; q.rx = -.12; T.aLx = T.aRx = -2.1; T.aLz = .12; T.aRz = -.12; T.eL = T.eR = -.2;
-    } else if (m === 'bomb') { q.y = .3; q.rx = .5; q.z = -.1; q.ry = t * 9;
-    } else { q.x = -.72; q.z = .05; q.y = m === 'dead' ? 0 : .75; q.rx = m === 'dead' ? 0 : -PI / 2 + .12; q.rz = 0; }
-    const g = 1 - Math.exp(-18 * dt); for (const i in q) b[i] = i === 'rz' && s.flip > 0 ? q[i] : b[i] + (q[i] - b[i]) * g; const e = this.brett; e.position.set(b.x, b.y, b.z); e.rotation.set(b.rx, b.ry, b.rz); return m === 'ground' || m === 'air' || m === 'rail' || m === 'slide' ? 1 : 0;
+    } else if (m === 'swim') { q.x = 0; q.y = .42; q.z = .75; q.rx = -.12; this.trag = 2; T.aLx = T.aRx = -2.1; T.aLz = .12; T.aRz = -.12; T.eL = T.eR = -.2;
+    } else if (m === 'dead') { q.x = -1.05; q.z = .1; q.y = .25; q.rz = PI; q.ry = .5; /* liegt mit den Rollen nach oben daneben */
+    } else { this.trag = 1; T.aLx = .06; T.aLz = .44; T.eL = -.12; T.fL = -.22; if (m === 'dance') { T.aRx = -2.75 + .22 * Math.sin(t * 7.6); T.aRz = -.2; T.eR = -.3; T.trz = .07 * Math.sin(t * 3.8); T.brz = 0; T.bry = .22 * Math.sin(t * 3.8); T.try = 0; T.hrz = -.12 * Math.sin(t * 3.8); } }
+    const auf = m === 'ground' || m === 'air' || m === 'rail' || m === 'slide'; if (auf && this.flach) T.by -= this.flach; this.bz = q; return m === 'ground' || m === 'air' || m === 'rail' || m === 'slide' ? 1 : 0;
+  }
+  // Das Brett sitzt dort, wo die Hände sind: 1 unter dem linken Arm, 2 mit beiden Händen vor sich, sonst unter den Füßen
+  brettLage(s, dt) {
+    const b = this.bq, q = this.bz, t = this.trag, V = this.bv || (this.bv = [new THREE.Vector3(), new THREE.Vector3()]); this.tz = t && t === this.ta ? this.tz + dt : 0; this.ta = t; if (t) { this.root.updateMatrixWorld(true); ['uaL', 'uaR'].forEach((n, i) => this.root.worldToLocal(this.j[n].localToWorld(V[i].set(0, -.28, .03)))); if (t === 1) Object.assign(q, { x: V[0].x + .05 - (this.flach || 0), y: V[0].y + .17, z: V[0].z + .02, rx: -.2, ry: 0, rz: PI / 2 }); else Object.assign(q, { x: (V[0].x + V[1].x) / 2, y: (V[0].y + V[1].y) / 2 - .13, z: (V[0].z + V[1].z) / 2 + .5 }); }
+    const g = t && this.tz > .25 ? 1 : 1 - Math.exp(-(t ? 14 : 18) * dt); for (const i in q) b[i] = i === 'rz' && s.flip > 0 ? q[i] : b[i] + (q[i] - b[i]) * g; const e = this.brett; e.position.set(b.x, b.y, b.z); e.rotation.set(b.rx, b.ry, b.rz);
   }
   /* s: { mode, sp (m/s), run 0..1, vy, dance, lean } */
+  // Stop-Motion: Die Haltung wird nur zwölfmal je Sekunde neu gestellt (ruhig stehend achtmal) und dazwischen gehalten, wie eine Figur aus Knete.
+  // Gibt zurück, ob gerade neu gestellt wurde. Schläge, Würfe, Treffer und neue Bewegungen kommen sofort
   pose(s, dt) {
+    this.sa += dt; const jetzt = s.mode !== this.sm || this.hieb > this.sh || this.wurf > this.sw || this.hurt > this.su; if (this.sa < (jetzt ? .03 : s.mode === 'dance' || s.mode === 'ground' && s.run < .1 ? .124 : .082)) return false;
+    dt = Math.min(this.sa, .2); this.sa = 0; this.sm = s.mode; this._pose(s, dt); this.sh = this.hieb; this.sw = this.wurf || 0; this.su = this.hurt; return true;
+  }
+  _pose(s, dt) {
     this.t += dt; const t = this.t, m = s.mode, T = { by: 0, brx: 0, bry: 0, brz: 0, trx: 0, try: 0, trz: 0, hrx: 0, hry: 0, hrz: 0, aLx: 0, aLz: .16, aRx: 0, aRz: -.16, eL: -.3, eR: -.3, fL: 0, fR: 0, tLx: 0, tLz: .03, tRx: 0, tRz: -.03, kL: .05, kR: .05 }; let k = 16;
     if (m === 'ground') {
       const r = clamp(s.run, 0, 1.25), i = 1 - Math.min(1, r * 2.2); this.ph += dt * (3.5 + s.sp * 1.22) / this.scale; const f = this.ph, S = Math.sin(f), C = Math.cos(f), A = .55 + .5 * Math.min(1, r), q = Math.min(1, r * 1.6);
@@ -61,9 +74,9 @@ class Hero {
     if (this.hieb > 0) { this.hieb -= dt; const h = 1 - clamp(this.hieb / .24, 0, 1); T.aRx = -1.35; T.eR = -.15; T.aRz = lerp(-.9, .5, h) * this.hs; T.try += this.hs * lerp(-.8, .8, h); k = 40; }
     if (this.flex > 0 || (m === 'dance' && this.id === 'ronny')) { this.flex -= dt; const w = Math.sin(t * 15) * .07; T.aLx = T.aRx = 0; T.eL = T.eR = 0; T.aLz = 1.5 + w; T.aRz = -1.5 + w; T.fL = 1.85 + w; T.fR = -1.85 + w; T.trx = -.14; T.hry = Math.sin(t * 5) * .5; T.try = Math.sin(t * 5) * .22; k = Math.max(k, 26); }
     const c = this.c, q = 1 - Math.exp(-k * dt); for (const n in T) c[n] = c[n] === undefined ? T[n] : c[n] + (T[n] - c[n]) * q;
-    this.sv += (-this.sq * 420 - this.sv * 21) * dt; this.sq += this.sv * dt; this.sq = clamp(this.sq, -.45, .4); const sy = 1 + this.sq, sx = 1 - this.sq * .55, j = this.j, R = (o, x, y, z) => o.rotation.set(x, y, z);
+    for (let i = Math.ceil(dt / .017), h = dt / i; i > 0; i--) { this.sv += (-this.sq * 420 - this.sv * 21) * h; this.sq = clamp(this.sq + this.sv * h, -.45, .4); } const sy = 1 + this.sq, sx = 1 - this.sq * .55, j = this.j, z_ = () => rnd(-.016, .016), R = (o, x, y, z) => o.rotation.set(x + z_(), y + z_(), z + z_()); /* von Hand gestellt sitzt nichts zweimal ganz gleich */
     this.tilt.scale.set(sx, sy, sx); this.body.position.y = .6 + c.by; if (s.flip > 0 && !this.brett) this.spin = s.flip * TAU; else this.spin = m === 'bomb' ? this.spin * .85 : 0;
-    R(this.body, c.brx + this.spin, c.bry, c.brz); R(j.torso, c.trx, c.try, c.trz); R(j.head, c.hrx, c.hry, c.hrz); R(j.oaL, c.aLx, 0, c.aLz); R(j.oaR, c.aRx, 0, c.aRz); R(j.uaL, c.eL, 0, c.fL); R(j.uaR, c.eR, 0, c.fR); R(j.obL, c.tLx, 0, c.tLz); R(j.obR, c.tRx, 0, c.tRz); R(j.usL, c.kL, 0, 0); R(j.usR, c.kR, 0, 0);
+    R(this.body, c.brx + this.spin, c.bry, c.brz); R(j.torso, c.trx, c.try, c.trz); R(j.head, c.hrx, c.hry, c.hrz); R(j.oaL, c.aLx, 0, c.aLz); R(j.oaR, c.aRx, 0, c.aRz); R(j.uaL, c.eL, 0, c.fL); R(j.uaR, c.eR, 0, c.fR); R(j.obL, c.tLx, 0, c.tLz); R(j.obR, c.tRx, 0, c.tRz); R(j.usL, c.kL, 0, 0); R(j.usR, c.kR, 0, 0); if (this.brett) this.brettLage(s, dt);
     this.blink -= dt; if (this.blink < -.12) this.blink = rnd(1.5, 4.5); this.faceT -= dt; this._face(this.faceT > 0 ? this.want : this.hurt > 0 || m === 'dead' ? 'aua' : m === 'dance' || m === 'bomb' || m === 'rail' ? 'yeah' : this.blink < 0 ? 'zu' : 'n');
   }
 }

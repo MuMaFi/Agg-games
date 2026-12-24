@@ -9,13 +9,13 @@ ORTE.eis = {
   turm: [-40, -11], plug: [-40, -46], boss: [-40, -50], truhen: [[-40, 15, -9.5, PI, 1], [-58, null, 78, PI / 2, 1], [76, 5.3, 58, -PI / 2, 0]], aussen: [22 / 255, .5, 0],
   hz: (a, r) => 5 + sm(100, 250, r) * (20 + 12 * Math.sin(a * 2 + 2) + 8 * Math.sin(a * 5 + 1)),
   licht: [
-    { top: 0x3f8fe0, bot: 0xffe3d0, cl: 0xffffff, cs: 0xb4bfe6, sun: 0xffe2b8, si: 2.5, dir: [66, 50, 60], hs: 0xdcebff, hg: 0x9fb0d4, hi: 1.6, fog: 0xe2ebf6, wa: 0x7fe0ee, wb: 0x1f76a8, wc: 0xffffff, n: 0, fn: 46, ff: 190, wetter: { n: 420, s: .06, v: [.4, -1.3, .2], w: .5, c: 0xffffff } },
-    { top: 0x5f7596, bot: 0xb9c6da, cl: 0xd9e2ee, cs: 0x7f8fae, sun: 0xe6ecff, si: 1.5, dir: [-60, 60, 30], hs: 0xd0dcf0, hg: 0x8b9ab8, hi: 1.75, fog: 0xb4c2d6, wa: 0x86c8dc, wb: 0x2a6488, wc: 0xf4fbff, n: 0, fn: 26, ff: 118, wetter: { n: 1500, s: .075, v: [6.5, -4.2, 2.4], w: .9, c: 0xffffff } },
-    { top: 0x070d2c, bot: 0x24507a, cl: 0x5a7cae, cs: 0x18284c, sun: 0xbfd8ff, si: 1.5, dir: [-46, 78, 50], hs: 0x8fb0e0, hg: 0x4d5f92, hi: 1.5, fog: 0x1c3a62, wa: 0x3fc8e8, wb: 0x123f78, wc: 0xd6f4ff, n: 1, po: 1, wetter: { n: 380, s: .065, v: [.3, -1, .1], w: .6, c: 0xe6f2ff } }],
+    { sun: 0xffe2b8, si: 2.5, dir: [66, 50, 60], hs: 0xdcebff, hg: 0x9fb0d4, hi: 1.6, wa: 0x7fe0ee, wb: 0x1f76a8, wc: 0xffffff, n: 0, fn: 46, ff: 190, wetter: { n: 420, s: .06, v: [.4, -1.3, .2], w: .5, c: 0xffffff } },
+    { sun: 0xe6ecff, si: 1.5, dir: [-60, 60, 30], hs: 0xd0dcf0, hg: 0x8b9ab8, hi: 1.75, wa: 0x86c8dc, wb: 0x2a6488, wc: 0xf4fbff, n: 0, fn: 26, ff: 118, wetter: { n: 1500, s: .075, v: [6.5, -4.2, 2.4], w: .9, c: 0xffffff } },
+    { sun: 0xbfd8ff, si: 1.5, dir: [-46, 78, 50], hs: 0x8fb0e0, hg: 0x4d5f92, hi: 1.5, wa: 0x3fc8e8, wb: 0x123f78, wc: 0xd6f4ff, n: 1, wetter: { n: 380, s: .065, v: [.3, -1, .1], w: .6, c: 0xe6f2ff } }],
   zorn: [
-    { top: 0x40557c, bot: 0xb8a9b8, cl: 0xc9cede, cs: 0x66719a, sun: 0xffd0a0, hs: 0xb9c8e2, hg: 0x7f8bb0, fog: 0xa9b4ca },
-    { top: 0x2c3654, bot: 0x7f8bb0, cl: 0xa4b0cc, cs: 0x4a5678, sun: 0xd0dcff, hs: 0xa8b6d6, hg: 0x6a7698, fog: 0x8492b0 },
-    { top: 0x1c0a24, bot: 0x7a3a24, cl: 0xb0704a, cs: 0x402438, sun: 0xffb070, hs: 0xd0987a, hg: 0x6a4a5a, fog: 0x54303a }],
+    { sun: 0xffd0a0, hs: 0xb9c8e2, hg: 0x7f8bb0 },
+    { sun: 0xd0dcff, hs: 0xa8b6d6, hg: 0x6a7698 },
+    { sun: 0xffb070, hs: 0xd0987a, hg: 0x6a4a5a }],
   glatt: (x, z) => shapeD(ORTE.eis.flaechen.bahn, x, z) < 0, // auch auf den Linien der Eisbahn rutscht man
   boden(x, z, c) {
     const { e, n2, n12, dk, nz, bahn, teich, heiss, holz, teppich } = c, wob = (n2 - .5) * 1.4 + (e - .5) * .5, tief = bowlD(BOWLS[0], x, z); let l = 22, s = .94 + n12 * .1 + (n2 - .5) * .06;

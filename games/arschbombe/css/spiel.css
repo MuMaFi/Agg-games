@@ -169,3 +169,4 @@ body.pc #bbox{left:0;right:0;margin:auto;bottom:calc(70px + var(--b));width:max-
 #cinfo .stk{display:flex;gap:14px;flex-wrap:nowrap}.stk span{display:flex;align-items:center;gap:5px;flex:none}.stk .ic{width:22px;height:22px}.stk .punkte{margin:0;gap:2px}.stk .punkte s,.stk .punkte u{width:10px;height:12px}
 @media(orientation:landscape) and (max-height:460px){#chars{gap:5px}#chars button{width:56px!important}}@media(orientation:portrait) and (max-width:480px){#chars{gap:2px}#chars small{font-size:14px;letter-spacing:-1px}#cinfo .stk{gap:9px}.stk .punkte s,.stk .punkte u{width:9px}}
 @media(orientation:landscape){html #heimKnopf{right:170px!important}}
+@media(orientation:landscape) and (max-width:900px) and (max-height:460px){#chars{gap:4px}#chars button{width:53px!important}}@media(orientation:landscape) and (max-width:720px){#chars button{width:42px!important}#chars{gap:3px}}@media(orientation:portrait) and (max-width:380px){#cinfo{font-size:15px}}

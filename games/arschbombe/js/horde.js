@@ -131,7 +131,7 @@ function biss(e) { // jeder Gegner in seinem Takt
 function hit(d, e, nur) {
   const p = G.p; if (e && S.dorn && e.hp > 0 && e.nt <= 0) { e.nt = .5; hurt(e, 14 + G.lv * 2, 'dorn', (e.x - p.x) * 5, (e.z - p.z) * 5); } if (p.inv > 0 || p.bomb || mode !== 'play') return; if (S.flex && G.flexT <= 0) return flexen(); G.ohne = 0; d *= (1 - Math.min(.75, S.armor)) * wucht(); p.hp -= d; p.leid = (p.leid || 0) + d; FXS.u.h.value = 1; if (!nur) p.inv = .5;
   if (!nur || !(p.leT > G.t) || p.hp <= 0) { p.leT = G.t + .24; shake = Math.max(shake, nur ? .3 : .5); Snd.play('hurt'); hero.hurt = .4; hero.squash(nur ? -1.2 : -2); vib(nur ? 24 : 45); Z.add('-' + Math.ceil(p.leid), p.x + rnd(-.4, .4), p.y + 2, p.z, 0xff4a62, Math.min(1.7, .85 + p.leid / S.maxhp * 2.4), .8); p.leid = 0; } if (G.tr.m) wertung(.5);
-  if (p.hp <= 0) { if (S.revive > 0) { S.revive--; p.hp = S.maxhp * .6; p.inv = 3; FX.platsch(p.x, p.y, p.z, 14, 1, 14); hash(); around(p.x, p.z, 14, e => hurt(e, 150, 'bomb', (e.x - p.x) * 3, (e.z - p.z) * 3)); toast('Rettungsring', 'Er hat dich vor dem Aus gerettet.'); Snd.play('bomb', 10); } else over(false); }
+  if (p.hp <= 0) { if (S.revive > 0) { S.revive--; p.hp = S.maxhp * .6; p.inv = 3; FX.platsch(p.x, p.y, p.z, 14, 1, 14); hash(); around(p.x, p.z, 14, e => hurt(e, 150, 'bomb', (e.x - p.x) * 3, (e.z - p.z) * 3)); S.sanit ? (S.sanit = 0, toast('Erste Hilfe', 'Malte rappelt sich auf und macht weiter.'), hero.face('yeah', 1.5)) : toast('Rettungsring', 'Er hat dich vor dem Aus gerettet.'); Snd.play('bomb', 10); } else over(false); }
 }
 
 // Muskelspiel: Der erste Treffer prallt ab, alles ringsum ist kurz weg vom Fenster

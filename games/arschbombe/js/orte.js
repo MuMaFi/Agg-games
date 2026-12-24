@@ -11,13 +11,13 @@ ORTE.frei = {
   sand: [['c', 70, 38, 15], ['c', 62, 64, 11], ['r', 77, 27, 7, 11, 2], ['c', 24, -46, 6], ['c', 52, -64, 8]],
   turm: [-46, 29], plug: [-46, -6], boss: [-46, -10], truhen: [[-46, 15, 30.5, PI, 1], [9, 4.83, 32, PI, 0], [-15.5, 13, -63, 0, 1]],
   licht: [
-  { top: 0x2a86ee, bot: 0xbfeaff, cl: 0xffffff, cs: 0x93bfe6, sun: 0xfff0c8, si: 3.0, dir: [60, 95, 48], hs: 0xdcefff, hg: 0xb7b98c, hi: 1.9, fog: 0xbfe6f8, wa: 0x4fe0ea, wb: 0x1577d8, wc: 0xf2ffff, n: 0 },
-  { top: 0x4a3f9e, bot: 0xffb069, cl: 0xffd9a0, cs: 0xb7588a, sun: 0xffa24a, si: 3.4, dir: [-90, 42, 34], hs: 0xffcdb8, hg: 0xa07a8a, hi: 1.75, fog: 0xf5a878, wa: 0xf7a48a, wb: 0x7a3f9e, wc: 0xfff0c8, n: 0 },
-  { top: 0x070c2e, bot: 0x31479a, cl: 0x6b82cc, cs: 0x222e6c, sun: 0xbfd0ff, si: 1.5, dir: [-50, 80, -64], hs: 0x8fa4f0, hg: 0x4a5590, hi: 1.55, fog: 0x26367c, wa: 0x3ff0e0, wb: 0x1565d0, wc: 0xd8fff8, n: 1 }],
+  { sun: 0xfff0c8, si: 3.0, dir: [60, 95, 48], hs: 0xdcefff, hg: 0xb7b98c, hi: 1.9, wa: 0x4fe0ea, wb: 0x1577d8, wc: 0xf2ffff, n: 0 },
+  { sun: 0xffa24a, si: 3.4, dir: [-90, 42, 34], hs: 0xffcdb8, hg: 0xa07a8a, hi: 1.75, wa: 0xf7a48a, wb: 0x7a3f9e, wc: 0xfff0c8, n: 0 },
+  { sun: 0xbfd0ff, si: 1.5, dir: [-50, 80, -64], hs: 0x8fa4f0, hg: 0x4a5590, hi: 1.55, wa: 0x3ff0e0, wb: 0x1565d0, wc: 0xd8fff8, n: 1 }],
   zorn: [
-  { top: 0x27408f, bot: 0x93add8, cl: 0xb4c3e4, cs: 0x4f6098, sun: 0xffdf9e, hs: 0xb4c4ee, hg: 0x8f8f86, fog: 0x90a8d0 },
-  { top: 0x24124a, bot: 0xd9542f, cl: 0xe89a7a, cs: 0x6a2a5a, sun: 0xff8a3a, hs: 0xe8a8a8, hg: 0x7a5a70, fog: 0xc9623f },
-  { top: 0x0a0520, bot: 0x2a6474, cl: 0x4f8494, cs: 0x182a4c, sun: 0xb0f4ff, hs: 0x80c4d0, hg: 0x3e4e78, fog: 0x1e4358 }],
+  { sun: 0xffdf9e, hs: 0xb4c4ee, hg: 0x8f8f86 },
+  { sun: 0xff8a3a, hs: 0xe8a8a8, hg: 0x7a5a70 },
+  { sun: 0xb0f4ff, hs: 0x80c4d0, hg: 0x3e4e78 }],
   boden(x, z, c) {
     const { e, n2, n12, dk, sa, nz } = c; let l = 0, s = 1, d = 99, b = null;
     if (x < 0) { if (x > -72 && x < -20 && z > -44 && z < 32) { b = BOWLS[0]; d = bowlD(b, x, z); } } else if (z > 0) { b = BOWLS[1]; d = bowlD(b, x, z); } else { b = BOWLS[2]; d = bowlD(b, x, z); }

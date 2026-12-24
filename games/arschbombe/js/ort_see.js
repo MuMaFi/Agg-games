@@ -10,13 +10,13 @@ ORTE.see = {
   turm: [44, -7], plug: [44, -40], boss: [44, -44], truhen: [[44, 15, -5.5, PI, 1], [-69.6, null, 75.6, PI / 2, 1], [-51.4, 12, -59.4, 0, 0]], aussen: [33 / 255, .5, 0],
   hz: (a, r) => 5 + sm(100, 250, r) * (15 + 10 * Math.sin(a * 2 + .6) + 6 * Math.sin(a * 5 + 2)),
   licht: [
-    { top: 0x4f9fdc, bot: 0xffe9cc, cl: 0xfffaf0, cs: 0xb9b4d2, sun: 0xffe6b0, si: 2.9, dir: [74, 54, 58], hs: 0xe6f1ff, hg: 0xa9b184, hi: 1.85, fog: 0xe9ebdf, wa: 0x86dccb, wb: 0x1f7d92, wc: 0xfdfff2, n: 0, fn: 34, ff: 176 },
-    { top: 0x2c74c4, bot: 0xffd083, cl: 0xfff0c4, cs: 0xd4835c, sun: 0xffb850, si: 3.5, dir: [-78, 46, -36], hs: 0xffe4bd, hg: 0xa1905c, hi: 1.65, fog: 0xf3c988, wa: 0xa9d98a, wb: 0x2c8a72, wc: 0xfffbdc, n: 0 },
-    { top: 0x051226, bot: 0x1d5757, cl: 0x5c9c9a, cs: 0x173747, sun: 0xcfe9ff, si: 1.45, dir: [52, 80, 44], hs: 0x86b6c8, hg: 0x4a634c, hi: 1.5, fog: 0x163d45, wa: 0x31d2ae, wb: 0x0e577a, wc: 0xd6fff0, n: 1, wetter: { n: 340, s: .17, v: [.15, .04, .1], w: 1.3, bl: 1.5, gl: 1, c: 0xc6ff45 } }],
+    { sun: 0xffe6b0, si: 2.9, dir: [74, 54, 58], hs: 0xe6f1ff, hg: 0xa9b184, hi: 1.85, wa: 0x86dccb, wb: 0x1f7d92, wc: 0xfdfff2, n: 0, fn: 34, ff: 176 },
+    { sun: 0xffb850, si: 3.5, dir: [-78, 46, -36], hs: 0xffe4bd, hg: 0xa1905c, hi: 1.65, wa: 0xa9d98a, wb: 0x2c8a72, wc: 0xfffbdc, n: 0 },
+    { sun: 0xcfe9ff, si: 1.45, dir: [52, 80, 44], hs: 0x86b6c8, hg: 0x4a634c, hi: 1.5, wa: 0x31d2ae, wb: 0x0e577a, wc: 0xd6fff0, n: 1, wetter: { n: 340, s: .17, v: [.15, .04, .1], w: 1.3, bl: 1.5, gl: 1, c: 0xc6ff45 } }],
   zorn: [
-    { top: 0x3d5a78, bot: 0xb9b48c, cl: 0xc9cbb8, cs: 0x5f6a70, sun: 0xffe08a, hs: 0xbccbd6, hg: 0x8a8a68, fog: 0xa9ad90 },
-    { top: 0x3a1f2a, bot: 0xd8702a, cl: 0xe8a468, cs: 0x7a3a34, sun: 0xff9030, hs: 0xe8b890, hg: 0x7a5a44, fog: 0xc27838 },
-    { top: 0x120820, bot: 0x5a4a1c, cl: 0x9a8a4a, cs: 0x33281c, sun: 0xffe9a0, hs: 0xc4b070, hg: 0x57503c, fog: 0x443a1c }],
+    { sun: 0xffe08a, hs: 0xbccbd6, hg: 0x8a8a68 },
+    { sun: 0xff9030, hs: 0xe8b890, hg: 0x7a5a44 },
+    { sun: 0xffe9a0, hs: 0xc4b070, hg: 0x57503c }],
   boden(x, z, c) {
     const { e, n2, n12, dk, sa, nz, kies, beton, camp, wald } = c, grube = Math.hypot(x - 44, z + 40) - 28, see = bowlD(BOWLS[1], x, z), wob = (n2 - .5) * 1.5 + (e - .5) * .6; let l = 33, s = 1;
     if (grube + wob * .5 < 0) {
