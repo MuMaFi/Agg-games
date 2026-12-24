@@ -1,5 +1,5 @@
 # Baut ARSON als Android-App und legt das APK im Release "arson-app" ab.
-# Der Download-Link im ARSON-Menü zeigt immer dorthin:
+# Der Download-Link bleibt immer gleich:
 #   https://github.com/MuMaFi/Agg-games/releases/download/arson-app/ARSON-Android.apk
 #
 # Läuft von selbst, sobald sich ARSON ändert; von Hand:
