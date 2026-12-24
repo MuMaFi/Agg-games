@@ -141,6 +141,6 @@ function tick(raw) {
   Snd.lied = !G ? 'menu' : W.ort.lied ? W.ort.lied[G.boss ? 3 : G.stage] : G.boss ? 'boss' : G.stage; Snd.heat = G ? Math.min(1, G.st / RUNDE) : 0; Snd.tick(mode !== 'pause' && mode !== 'end' && mode !== 'tot' && mode !== 'laden', G ? G.map : 'menu', !!(G && G.boss));
 }
 function loop(now) {
-  requestAnimationFrame(loop); if (now - lastT < 10.5) return; /* 120-Hz-Displays: jedes zweite Bild reicht und spart Akku */ const raw = (now - lastT) / 1000; lastT = now; fps = lerp(fps, 1 / Math.max(raw, .004), .05); if (!document.hidden && raw < .2) { slow = fps < 46 ? slow + raw : Math.max(0, slow - raw * .5); if (slow > 2 && resScale > .5) { resScale -= .12; slow = 0; fps = 60; resize(); } } tick(raw); renderer.render(scene, cam);
+  requestAnimationFrame(loop); if (now - lastT < 10.5) return; /* 120-Hz-Displays: jedes zweite Bild reicht und spart Akku */ const raw = (now - lastT) / 1000; lastT = now; fps = lerp(fps, 1 / Math.max(raw, .004), .05); if (!document.hidden && raw < .2) { slow = fps < 46 ? slow + raw : Math.max(0, slow - raw * .5); if (slow > 2 && resScale > .5) { resScale -= .12; slow = 0; fps = 60; resize(); } } tick(raw); renderer.render(scene, cam); VHS.zeig();
 }
 const starten = () => los().catch(e => { el('ladet').textContent = 'Fehler beim Start: ' + e.message; console.error(e); }); starten();
