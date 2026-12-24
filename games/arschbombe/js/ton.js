@@ -41,8 +41,8 @@ const KLANG = {
 };
 // Mindestabstand in Millisekunden
 const LUECKE = { hit: 70, kill: 70, gem: 60, coin: 70, pfft: 160, shot: 110, spritz: 180, zap: 160, splash: 110, land: 110, plopp: 90, klatsch: 90, bruch: 90, blubb: 130, quak: 300, rausch: 240, grind: 170, moewe: 500, zisch: 260, puff: 90, hieb: 110, quietsch: 300, ice: 120, wurf: 90, elite: 500, boss: 700 };
-/* Eigene Musik: [Datei in musik/, Schleifenanfang, Schleifenende in Sekunden], macht werkzeug/schleife.py. Ohne Eintrag spielt das eingebaute Stück. */
-const MUSIK = { menu: ['musik/menu.mp3', .1, 64.1], frei: null, see: null, eis: null };
+/* Eigene Musik: [Datei in musik/, Schleifenanfang, Schleifenende in Sekunden, Lautstärke], macht werkzeug/schleife.py. Ohne Eintrag spielt das eingebaute Stück. */
+const MUSIK = { menu: ['musik/menu.mp3', .1, 64.1], frei: ['musik/freibad.mp3', .1, 54.9571, 1.45], see: null, eis: null };
 const Snd = {
   c: null, last: {}, mus: .35, sfx: .8, step: 0, next: 0, heat: 0, lied: 'menu',
   init() {
@@ -94,7 +94,7 @@ const Snd = {
       fetch(M[0]).then(r => r.arrayBuffer()).then(b => new Promise((ja, nein) => c.decodeAudioData(b, ja, nein))).then(b => { if (!B.weg) B.b = b; }).catch(() => {});
     }
     const B = this.band, rate = boss ? 1.08 : 1, an = on && this.mus > .01; if (B.s && (!an || B.rate !== rate)) B.stopp();
-    if (an && B.b && !B.s) { const q = B.s = c.createBufferSource(); q.buffer = B.b; q.loop = true; q.loopStart = M[1]; q.loopEnd = M[2]; q.playbackRate.value = B.rate = rate; q.connect(B.g); B.t0 = c.currentTime; q.start(0, B.pos); B.g.gain.cancelScheduledValues(c.currentTime); B.g.gain.setTargetAtTime(2.4, c.currentTime, .15); } return true;
+    if (an && B.b && !B.s) { const q = B.s = c.createBufferSource(); q.buffer = B.b; q.loop = true; q.loopStart = M[1]; q.loopEnd = M[2]; q.playbackRate.value = B.rate = rate; q.connect(B.g); B.t0 = c.currentTime; q.start(0, B.pos); B.g.gain.cancelScheduledValues(c.currentTime); B.g.gain.setTargetAtTime(2.4 * (M[3] || 1), c.currentTime, .15); } return true;
   },
   tick(on, welt = 'frei', boss = false) {
     const c = this.c; if (!c || c.state !== 'running') return; if (this.stueck(on, welt, boss)) return; if (!on || this.mus < .01) { this.next = Math.max(this.next, c.currentTime + .05); return; } if (this.next < c.currentTime - .3) this.next = c.currentTime + .02; if (this.war !== this.lied) { this.war = this.lied; this.step = 0; this.next = c.currentTime + .1; }

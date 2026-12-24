@@ -4,9 +4,9 @@
     python3 werkzeug/schleife.py lied.wav games/arschbombe/musik/menu.mp3 [Sekunden]
 
 Schneidet Stille am Anfang und den leiser werdenden Schluss ab, möglichst
-auf Taktlänge genau, legt etwas Hall darüber und lässt den Hall vom Ende in
-den Anfang hineinklingen. Mit Sekunden als dritter Angabe wird genau dort
-geschnitten und auch der eigene Ausklang mitgenommen. Gibt [Schleifenanfang, Schleifenende] aus.
+auf Taktlänge genau. Hall gibt es nur vom letzten Ton, er klingt in den Anfang
+hinein; das Stück selbst bleibt unverändert. Mit Sekunden als dritter Angabe wird genau dort
+geschnitten und statt Hall der eigene Ausklang mitgenommen. Gibt [Schleifenanfang, Schleifenende] aus.
 Braucht ffmpeg und numpy.
 """
 import subprocess, sys
@@ -60,7 +60,8 @@ def main(quelle, ziel, laenge=None, hall=.14):
     y = x[:ende]; rng = np.random.default_rng(4)
     t = np.arange(int(SR * 1.6)) / SR; h = rng.standard_normal((len(t), 2)) * np.exp(-t * 4.2)[:, None]; h[:int(SR * .012)] = 0
     h = np.apply_along_axis(lambda v: np.convolve(v, np.ones(9) / 9, 'same'), 0, h); h /= np.sqrt((h ** 2).sum(0))
-    nass = falten(y, h) * hall; L = len(y); z = y + nass[:L]; rest = nass[L:]; k = min(len(rest), L); z[:k] += rest[:k]
+    nass = falten(y, h) * hall; L = len(y); z = y.copy(); rest = nass[L:]; k = min(len(rest), L)
+    if not laenge: z[:k] += rest[:k]  # Hall nur als Nachklang des Endes, nie über dem ganzen Stück
     if laenge: aus = x[ende:]; k = min(len(aus), L); z[:k] += aus[:k]  # der eigene Ausklang klingt in den Anfang hinein
     b = 0 if laenge else int(SR * .03); weiter = x[ende:ende + b]  # winzige Überblendung gegen Knackser
     if laenge: pass  # nichts zu flicken, die Naht liegt auf dem Takt
