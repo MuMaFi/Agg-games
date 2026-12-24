@@ -17,7 +17,7 @@ const zeitlupe = (d, k) => { if (!zl || zl.t * (1 - zl.k) < d * (1 - k)) zl = { 
 const LEER = ['foes', 'shots', 'bad', 'gems', 'drops', 'puddles', 'warn', 'wellen', 'tinte', 'flieger', 'spaeter', 'tuerme', 'strahl', 'bolts', 'chests', 'showers', 'bells', 'sossen', 'wirbel', 'hiebe'];
 
 function newRun() {
-  UI.zQ.length = 0; wahlPruefen(); if (W.key !== SAVE.map) weltWechsel();
+  KS.weg(); UI.zQ.length = 0; wahlPruefen(); if (W.key !== SAVE.map) weltWechsel();
   const vom = mode === 'menu' ? hero.root.rotation.y : PI;
   const C = CHARS[SAVE.char]; S = { dmg: 1, rate: 1, size: 1, speed: 1, maxhp: 100, regen: .45, armor: 0, crit: .05, critd: 2, luck: 0, magnet: 1, jumps: 1, xp: 1, count: 0, bomb: 1, bombr: 1, gold: 1, freeze: 0, pop: 0, steal: 0, revive: 0, slide: 1, glatt: 0, grind: 0, trick: 0, note: 0, nachwelle: 0, dorn: 0, kette: 0, key: 0, kasse: 0, flug: 0, gleit: 0, frost: 0, flex: 0 };
   for (const k in C.s) S[k] += C.s[k]; for (const k in PERM) S[k] += PERM[k].v * (SAVE.perm[k] || 0);
@@ -59,7 +59,7 @@ function nimm(g) {
 }
 
 // ---------- Interaktion ----------
-function oeffne(c) { c.auf = .001; SAVE.stat.boxen = st_('boxen') + 1; Snd.play('chest'); FX.ring(c.x, c.y, c.z, 2.6, 0xffc928, .4, .3); FX.stern(c.x, c.y + .8, c.z, c.free || c.gold ? 0xffc928 : 0xbdf3ff, 14); vib(15); const g = c.free || c.gold ? 9 : 4; G.spaeter.push({ t: .06, f: () => fund(g) }); }
+function oeffne(c) { c.auf = .001; SAVE.stat.boxen = st_('boxen') + 1; Snd.play('chest'); FX.ring(c.x, c.y, c.z, 2.6, 0xffc928, .4, .3); FX.stern(c.x, c.y + .8, c.z, c.free || c.gold ? 0xffc928 : 0xbdf3ff, 14); vib(15); const g = c.free || c.gold ? 9 : 4; G.spaeter.push({ t: .06, f: () => fund(g, c) }); }
 function interact(dt) {
   const p = G.p; let act = null; const nah = (q, r, h) => Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < h;
   for (let i = G.chests.length - 1; i >= 0; i--) { const c = G.chests[i]; if (c.auf) { c.auf += dt; if (c.auf > 2.2) G.chests.splice(i, 1); continue; } if (nah(c, 1.9, 2)) { const cost = c.free ? 0 : chestCost(); if (G.gold >= cost) { if (cost && Math.random() < gratis()) { Z.add('GEHT AUFS HAUS!', c.x, c.y + 2.6, c.z, 0xffc928, 1.2, 1.3); Snd.play('ziel'); } else { G.gold -= cost; if (!c.free) G.opened++; } oeffne(c); } else act = act || { t: `Kühlbox: ${cost} Pfand nötig` }; } }
@@ -88,14 +88,14 @@ function weiter() { setMode('play'); G.p.inv = Math.max(G.p.inv, .7); zeitlupe(.
 function levelUp() { setMode('pick'); const draw = () => UI.karten('Level ' + (G.lv - G.pend + 1), offers(), 1, () => { G.pend--; if (G.pend > 0) draw(); else { G.lvT = 0; G.lvP = G.t + Math.min(14, 6 + G.t / 40); /* Stufen bündeln, damit der Schwung bleibt */ weiter(); } }); draw(); }
 function segen() { setMode('pick'); Snd.play('level'); const ks = Object.keys(TOMES).filter(k => k !== 'count').sort(() => Math.random() - .5).slice(0, 3); UI.karten('Frisch geduscht', ks.map(k => { const q = Math.max(1, rarity(6)), v = TOMES[k].v * RAR[q].m; return { q, ic: k, n: STAT[k], tag: 'Segen der Dusche', d: `${wert(k, v)} dauerhaft`, f() { S[k] += v; if (k === 'maxhp') heal(v); } }; }), 0, weiter); }
 // Jede Kühlbox hält kurz an und zeigt, was drin ist: behalten oder für diese Runde verbannen
-function fund(b) {
-  if (mode !== 'play') { G.spaeter.push({ t: .1, f: () => fund(b) }); return; }
+function fund(b, box) {
+  if (mode !== 'play') { G.spaeter.push({ t: .1, f: () => fund(b, box) }); return; }
   let q = rarity(b), L = []; const da = r => Object.keys(ITEMS).filter(k => ITEMS[k].r === r && offen('i:' + k) && !G.bann[k]);
   for (const r of [q, q - 1, q - 2, q - 3, q + 1, q + 2, q + 3]) if (r >= 0 && r < 4 && (L = da(r)).length) { q = r; break; }
-  if (!L.length) { G.gold += 25; return; }
+  if (!L.length) { G.gold += 25; if (box) box.auf = .3; return; }
   const id = pick(L), it = ITEMS[id], p = G.p, n = G.items[id] || 0, c = parseInt(RAR[q].c.slice(1), 16);
   const f = () => { for (const k in it.s) S[k] += it.s[k]; if (it.s.maxhp) heal(it.s.maxhp); G.items[id] = n + 1; UI.slots(); FX.ring(p.x, p.y, p.z, 2.4 + q, c, .4, .3); FX.stern(p.x, p.y + 1.4, p.z, c, 8 + q * 5); };
-  setMode('pick'); UI.kiste({ q, ic: id, n: it.n, tag: n ? `Du hast schon ${n}` : 'Neues Fundstück', d: it.d + (it.s.key ? ` (dann ${Math.round(gratis(S.key + it.s.key) * 100)}\u00a0%)` : ''), f }, () => { G.bann[id] = 1; G.banR--; }, weiter);
+  let ja = 0; setMode('pick'); UI.kiste({ q, ic: id, n: it.n, tag: n ? `Du hast schon ${n}` : 'Neues Fundstück', d: it.d + (it.s.key ? ` (dann ${Math.round(gratis(S.key + it.s.key) * 100)}\u00a0%)` : ''), f() { ja = 1; f(); } }, () => { G.bann[id] = 1; G.banR--; }, () => { KS.ende(ja); weiter(); }, box);
 }
 
 // ---------- Ablauf ----------
