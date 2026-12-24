@@ -27,8 +27,8 @@ android {
 
   buildFeatures { buildConfig true }
 
-  /* Fünf Apps aus einer Hülle: alle Spiele mit Übersicht, nur Pocketcraft,
-     nur Found Tape, ARSON oder Rendernail, jede mit eigenem Namen und Symbol. Verschiedene
+  /* Sechs Apps aus einer Hülle: alle Spiele mit Übersicht, nur Pocketcraft,
+     nur Found Tape, ARSON, Arschbombe oder Rendernail, jede mit eigenem Namen und Symbol. Verschiedene
      Kennungen, also können alle nebeneinander installiert sein. Die Spiele
      legt der Workflow je Variante unter src/<variante>/assets ab. */
   flavorDimensions 'app'
@@ -59,6 +59,14 @@ android {
       applicationId 'de.agg.arson'
       versionName "2.${fassung}"
       buildConfigField 'String', 'START', '"games/arson/index.html"'
+      buildConfigField 'boolean', 'EINZELN', 'true'
+    }
+    /* Arschbombe, ebenso: Workflow „Arschbombe-App bauen“, Release „arschbombe-app“. */
+    arschbombe {
+      dimension 'app'
+      applicationId 'de.agg.arschbombe'
+      versionName "2.${fassung}"
+      buildConfigField 'String', 'START', '"games/arschbombe/index.html"'
       buildConfigField 'boolean', 'EINZELN', 'true'
     }
     /* Rendernail (Thumbnails, Animationen, Video-Editor, Skins). Baut der

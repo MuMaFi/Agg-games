@@ -1,0 +1,1 @@
+Arschbombe als Android-App. Datei `Arschbombe-Android.apk` auf dem Telefon oder Tablet laden, öffnen und einmal *Unbekannte Apps installieren* erlauben. Läuft komplett offline. Jede neue Fassung lässt sich über diese installieren, der Spielstand bleibt erhalten.

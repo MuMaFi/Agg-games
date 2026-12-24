@@ -13,6 +13,7 @@ und genau die brauchen die 3D-Spiele.
 | `alle`        | AGG Games   | `de.agg.spiele`      | `index.html` (Übersicht)       |
 | `rendernail`  | Rendernail  | `de.agg.rendernail`  | `games/rendernail/index.html`  |
 | `arson`       | ARSON       | `de.agg.arson`       | `games/arson/index.html`       |
+| `arschbombe`  | Arschbombe  | `de.agg.arschbombe`  | `games/arschbombe/index.html`  |
 
 Beide lassen sich nebeneinander installieren. In der Pocketcraft-App fehlt
 der Knopf zur Übersicht (die Seite erkennt die App an `AGGApp/einzeln` im

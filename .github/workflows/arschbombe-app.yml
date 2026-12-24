@@ -1,0 +1,71 @@
+# Baut Arschbombe als Android-App und legt das APK im Release "arschbombe-app" ab.
+# Der Download-Link bleibt immer gleich:
+#   https://github.com/MuMaFi/Agg-games/releases/download/arschbombe-app/Arschbombe-Android.apk
+#
+# Läuft von selbst, sobald sich Arschbombe ändert; von Hand:
+# Actions -> "Arschbombe-App bauen" -> Run workflow.
+name: Arschbombe-App bauen
+
+on:
+  push:
+    branches: [claude/igg-games-website-new-games-virj29]
+    paths:
+      - 'games/arschbombe/**'
+      - 'android/app/src/arschbombe/**'
+      - '.github/workflows/arschbombe-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arschbombe-app
+  cancel-in-progress: true
+
+env:
+  RELEASE: arschbombe-app
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Arschbombe als Beiwerk einlegen
+        run: |
+          set -eu
+          ziel=android/app/src/arschbombe/assets/games
+          rm -rf android/app/src/arschbombe/assets && mkdir -p "$ziel"
+          rsync -a games/arschbombe "$ziel/"
+          cp games/heim.js "$ziel/"
+          du -sh "$ziel"
+
+      - name: Bauen
+        working-directory: android
+        run: gradle --no-daemon -Pfassung=${{ github.run_number }} assembleArschbombeRelease
+
+      - name: Prüfen und ins Release legen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cp android/app/build/outputs/apk/arschbombe/release/app-arschbombe-release.apk Arschbombe-Android.apk
+          werkzeug="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$werkzeug/apksigner" verify --print-certs Arschbombe-Android.apk | head -3
+          "$werkzeug/aapt2" dump badging Arschbombe-Android.apk | grep -E "^package|application-label:|sdkVersion" || true
+          ls -lh Arschbombe-Android.apk
+          gh release view "$RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$RELEASE" --repo "$GITHUB_REPOSITORY" --title "Arschbombe-App" --notes-file .github/arschbombe-release.md
+          gh release upload "$RELEASE" Arschbombe-Android.apk --repo "$GITHUB_REPOSITORY" --clobber
