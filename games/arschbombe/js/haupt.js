@@ -8,12 +8,12 @@ const setGrid = () => { const h = SAVE.opt.jit === 0 ? 4000 : 250; PS1.grid.valu
 renderer.domElement.addEventListener('webglcontextrestored', () => { renderer.shadowMap.needsUpdate = true; resize(); });
 // Anzeigen im Spiel schrumpfen auf kleinen Bildschirmen mit, dazu der Regler aus den Optionen
 function hudGroesse() { document.documentElement.style.setProperty('--hz', (clamp(VW > VH ? VH / 420 : VW / 430, .66, 1) * (SAVE.opt.hud ?? 1)).toFixed(3)); }
-// Läuft es zu langsam, spart das Spiel zuerst am Licht: 1 keine Schatten, 2 keine VHS-Farben, 3 nur noch weiches Himmelslicht und weniger Teilchen.
-// Erst ganz zuletzt (4) wird das Bild etwas gröber, aber nie mehr verpixelt. Die Stufe bleibt gespeichert, damit es beim nächsten Start gleich flüssig läuft
+// Läuft es zu langsam, spart das Spiel zuerst am Licht: 1 keine VHS-Farben, 2 keine Schatten und nur noch weiches Himmelslicht, weniger Teilchen.
+// Erst ganz zuletzt (3) wird das Bild etwas gröber, aber nie mehr verpixelt. Die Stufe bleibt gespeichert, damit es beim nächsten Start gleich flüssig läuft
 const GUETE = {
-  licht() { const o = SAVE.opt.licht ?? 1; return o === 2 ? 0 : o === 0 ? 3 : Math.min(3, SAVE.guete || 0); },
-  setze() { const n = this.licht(); resScale = (SAVE.guete || 0) > 3 ? .8 : 1; if (W.sun) { W.spar = n; W.sun.castShadow = n < 1; W.sun.visible = n < 3; P.max = n > 2 ? 380 : 760; lichtAn(scene, renderer, G ? G.stage : 0); } VHS.aus = n > 1; const i = el('o_licht'); if (i) i.checked = n < 1; resize(); },
-  runter() { slow = -1.5; fps = 60; if ((SAVE.guete || 0) > 3) return; SAVE.guete = (SAVE.opt.licht ?? 1) !== 1 ? 4 : (SAVE.guete || 0) + 1; save(); this.setze(); }
+  licht() { const o = SAVE.opt.licht ?? 1; return o === 2 ? 0 : o === 0 ? 2 : Math.min(2, SAVE.guete || 0); },
+  setze() { const n = this.licht(); resScale = (SAVE.guete || 0) > 2 ? .8 : 1; if (W.sun) { W.spar = n; W.sun.castShadow = W.sun.visible = n < 2; P.max = n > 1 ? 380 : 760; lichtAn(scene, renderer, G ? G.stage : 0); } VHS.aus = n > 0; const i = el('o_licht'); if (i) i.checked = n < 2; resize(); },
+  runter() { slow = -1.5; fps = 60; if ((SAVE.guete || 0) > 2) return; SAVE.guete = (SAVE.opt.licht ?? 1) !== 1 ? 3 : (SAVE.guete || 0) + 1; save(); this.setze(); }
 };
 function resize() { VW = innerWidth; VH = innerHeight; hudGroesse(); const pr = Math.min(devicePixelRatio, 1.25) * resScale; renderer.setPixelRatio(pr); renderer.setSize(VW, VH, false); cam.aspect = VW / VH; cam.updateProjectionMatrix(); setGrid(); if (Z) { Z.u.v.value.set(VW, VH); FXS.u.v.value.set(VW, VH); P.u.uH.value = VH * pr * .9; } }
 addEventListener('resize', resize);
