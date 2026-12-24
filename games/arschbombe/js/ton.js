@@ -37,6 +37,7 @@ const KLANG = {
   pin: [{ d: ['holz_1', 'holz_2'], v: .5, r: x => 1.1 + Math.min(14, x) * .05, s: .01 }], ring: [{ d: ['glocke'], v: .4, r: x => 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, x | 0)] / 12), s: 0, h: 1 }],
   auf: [{ d: ['glocke'], v: x => Math.min(.5, .28 + x * .025), r: x => .8 * 2 ** (x * 2 / 12), s: 0 }, { d: ['swisch_4', 'swisch_1'], v: .26, r: x => 1.1 + x * .04 }], kiste: [{ d: ['schlag_1', 'schlag_3'], v: .5, r: x => 1 + x * .03, s: .02 }, { d: ['klopf'], v: .42, s: .02 }], stufe: [{ d: ['wumm_1'], v: .5 }, { d: ['muenze_2'], v: .6 }, { d: ['gut_2'], v: .4, r: x => .9 + x * .14, s: 0 }],
   walze: [{ d: ['glocke'], v: .3, r: x => .9 * 2 ** (x / 12), s: 0 }, { d: ['klick_1', 'klick_2'], v: .35, r: 1.2 }],
+  knopf: [{ d: ['plopp_1', 'plopp_2'], v: .26, r: 1.5, s: .06 }],
   // Gewinn: Schublade, Münzen und ein D-Dur-Akkord aus Glocken nach oben, passend zur Fanfare. Je seltener, desto mehr Münzen
   zack: [{ d: ['knall_gross'], v: .45, r: 1.25 }, { d: ['klopf'], v: .5, r: .85 }, ...[[.636, 0, .36], [1.273, .05, .34], [1.604, .12, .34], [1.907, .19, .36], [2.546, .27, .42]].map(([r, t, v], i) => ({ d: ['glocke'], r, t, v, s: 0, h: i > 3 })), { d: ['muenze_2'], v: .6, t: .06 }, { d: ['muenze_1'], v: .5, r: 1.1, t: .2 }, { d: ['chip_1', 'chip_2'], v: .35, t: .3 }, { d: ['muenze_1'], v: x => x > 0 ? .45 : 0, r: 1.25, t: .36 }, { d: ['muenze_2'], v: x => x > 1 ? .5 : 0, r: 1.2, t: .48 }],
   level: [{ d: ['gut_2'], v: .4, s: .01 }, { d: ['glocke'], v: .3, r: 1.5, s: .01, t: .1, h: 1 }], chest: [{ d: ['klopf'], v: .5 }, { d: ['muenze_2'], v: .6, t: .12 }, { d: ['glocke'], v: .3, r: 1.26, t: .22, h: 1 }], legende: [{ d: ['fanfare'], v: .5, s: 0 }, { d: ['popper_1'], v: .35 }],
@@ -44,7 +45,7 @@ const KLANG = {
   arie: [{ d: ['katze_1', 'katze_2'], v: .6, r: x => .9 * 2 ** ([0, 4, 7, 12, 11, 7, 9, 12][x % 8] / 12), s: 0, h: 1 }], boss: [{ d: ['gong_1'], v: .8, r: .62, s: .02, h: 1 }, { d: ['donner'], v: .8, r: .85 }], dead: [{ d: ['pfeife_wackel'], v: .5, s: .02 }, { d: ['platsch_gross'], v: .5, t: 1.5 }], win: [{ d: ['fanfare_lang'], v: .6, s: 0 }, { d: ['popper_1'], v: .5, t: .1 }, { d: ['popper_2'], v: .4, t: .5 }]
 };
 // Mindestabstand in Millisekunden
-const LUECKE = { hit: 70, kill: 70, gem: 60, coin: 70, pfft: 160, shot: 110, spritz: 180, zap: 160, splash: 110, land: 110, plopp: 90, klatsch: 90, bruch: 90, blubb: 130, quak: 300, rausch: 240, grind: 170, moewe: 500, zisch: 260, puff: 90, hieb: 110, quietsch: 300, ice: 120, wurf: 90, elite: 500, boss: 700 };
+const LUECKE = { knopf: 400, hit: 70, kill: 70, gem: 60, coin: 70, pfft: 160, shot: 110, spritz: 180, zap: 160, splash: 110, land: 110, plopp: 90, klatsch: 90, bruch: 90, blubb: 130, quak: 300, rausch: 240, grind: 170, moewe: 500, zisch: 260, puff: 90, hieb: 110, quietsch: 300, ice: 120, wurf: 90, elite: 500, boss: 700 };
 /* Eigene Musik: [Datei in musik/, Schleifenanfang, Schleifenende in Sekunden, Lautstärke], macht werkzeug/schleife.py. Ohne Eintrag spielt das eingebaute Stück. */
 const MUSIK = { menu: ['musik/menu.mp3', .1, 64.1], frei: ['musik/freibad.mp3', .1, 54.9571, 1.45], see: ['musik/baggersee.mp3', .1, 54.9571, 1.14], eis: null };
 const Snd = {
