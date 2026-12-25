@@ -38,7 +38,7 @@ class Marken {
   }
   begin() { this.n = 0; }
   put(st, x, y, z, rx, p, al, col, yaw = 0, rz = rx) {
-    if (this.n >= this.max) return; let gx = 0, gz = 0; const e = Math.min(1.5, rx * .6 + .3), t = terrain(x, z); if (Math.abs(y - t) < .6 && Math.abs(x) < 94 && Math.abs(z) < 94) { gx = clamp((terrain(x + e, z) - terrain(x - e, z)) / (2 * e), -1.6, 1.6); gz = clamp((terrain(x, z + e) - terrain(x, z - e)) / (2 * e), -1.6, 1.6); }
+    if (this.n >= this.max) return; let gx = 0, gz = 0; const e = Math.min(1.5, rx * .6 + .3), t = terrain(x, z); if (Math.abs(y - t) < .6 && Math.abs(x) < W.h - 2 && Math.abs(z) < W.h - 2 && !(W.K && (Math.abs(terrain(x + e, z) - terrain(x - e, z)) > 2.6 || Math.abs(terrain(x, z + e) - terrain(x, z - e)) > 2.6))) { gx = clamp((terrain(x + e, z) - terrain(x - e, z)) / (2 * e), -1.6, 1.6); gz = clamp((terrain(x, z + e) - terrain(x, z - e)) / (2 * e), -1.6, 1.6); }
     const i = this.n++, a = this.a, o = i * 16, s = Math.sin(yaw), c = Math.cos(yaw), h = Array.isArray(col) ? col : hex(col); a[o] = c * rx; a[o + 1] = (gx * c - gz * s) * rx; a[o + 2] = -s * rx; a[o + 3] = 0; a[o + 4] = 0; a[o + 5] = 1; a[o + 6] = 0; a[o + 7] = 0; a[o + 8] = s * rz; a[o + 9] = (gx * s + gz * c) * rz; a[o + 10] = c * rz; a[o + 11] = 0; a[o + 12] = x; a[o + 13] = y + .05; a[o + 14] = z; a[o + 15] = 1;
     const q = this.q.array, k = i * 4; q[k] = st; q[k + 1] = p; q[k + 2] = al; this.r.array[i * 2] = rx; this.r.array[i * 2 + 1] = rz; this.co.array.set(h, i * 3);
   }

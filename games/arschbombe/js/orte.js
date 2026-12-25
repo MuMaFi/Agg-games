@@ -75,8 +75,12 @@ ORTE.frei = {
   for (const [x, z] of [[21, -41], [55, -70], [82, 44], [60, 22], [23, -53], [84, 18], [72, 66], [58, -58]]) { const y = stell('palme', x, z, R() * TAU, 1 + R() * .3, { dy: -.1, a: 0, wind: .16 }); schatten(x, x, z, z, 1.4, .4); kiste(x, z, .8, .8, y, y + 5, { tree: 1 }); }
   for (let i = 0, k = 0; i < 700 && k < 70; i++) { const x = r2(86), z = r2(86), d = deckD(x, z); if (d < .7 || (d > 3 && R() < .7) || !freeSpot(x, z, 1) || layerAt(x, z) > 2) continue; k++; stell('busch' + (R() * 3 | 0), x, z, R() * TAU, .8 + R() * .7, { a: .4, wind: .03 }); }
   for (let i = 0, k = 0; i < 6000 && k < 1900; i++) { const x = r2(88), z = r2(88), l = layerAt(x, z); if (l > 2 || (W.nz(x * .12 + 5, z * .12) < .42 && R() < .8)) continue; k++; if (k % 3) { const bl = l === 1 && R() < .5; R(); R(); if (!bl) R(); continue; } if (l === 1 && R() < .5) K.put('blume', x, terrain(x, z) - .03, z, R() * TAU, .9 + R() * .5, 1, .1); else K.put('buschel', x, terrain(x, z) - .03, z, R() * TAU, .8 + R() * .7, .7 + R() * .6, .12); }
-  // Hecke und Stadt dahinter
-  for (let i = -92; i <= 92; i += 4) for (const s of [-1, 1]) { if (!(s > 0 && Math.abs(i + 33) < 9)) S.put('hecke', i, 5.1 + R() * .5, s * 92.6, (R() < .5) * PI, 1, .9 + R() * .25); S.put('hecke', s * 92.6, 5.1 + R() * .5, i, HALB + (R() < .5) * PI, 1, .9 + R() * .25); }
-  for (let i = 0; i < 46; i++) { const a = i * TAU / 46 + r2(.04), r = 122 + R() * 26, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) < 104) continue; const y = HZ(a, r) - .6; if (i % 3 === 1) S.put('haus' + (R() * 3 | 0), x, y, z, Math.round(Math.atan2(-x, -z) / .4) * .4, 1.5); else S.put(R() < .4 ? 'pappel' : 'baum' + (R() * 3 | 0), x, y - .5, z, R() * TAU, 1.8 + R() * .8, 1.8 + R() * .8); } S.put('kirche', -72, HZ(3.6, 150) - 1, -128, .5, 1.35); S.put('haus2', 118, 6, -98, -.8, 1.6);
+  this.horizont(arguments[0], 1);
+  },
+  // Hecke und Stadt dahinter. tor: Lücke für den Eingang
+  horizont({ R, r2, S, HALB, HZ }, tor) {
+  const f = W.h / 96, o = W.h - 96, n = 46 * f;
+  for (let i = -92 - o; i <= 92 + o; i += 4) for (const s of [-1, 1]) { if (!(s > 0 && tor && Math.abs(i + 33) < 9)) S.put('hecke', i, 5.1 + R() * .5, s * (92.6 + o), (R() < .5) * PI, 1, .9 + R() * .25); S.put('hecke', s * (92.6 + o), 5.1 + R() * .5, i, HALB + (R() < .5) * PI, 1, .9 + R() * .25); }
+  for (let i = 0; i < n; i++) { const a = i * TAU / n + r2(.04), r = (122 + R() * 26) * f, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) < 104 + o) continue; const y = HZ(a, r / f) - .6; if (i % 3 === 1) S.put('haus' + (R() * 3 | 0), x, y, z, Math.round(Math.atan2(-x, -z) / .4) * .4, 1.5); else S.put(R() < .4 ? 'pappel' : 'baum' + (R() * 3 | 0), x, y - .5, z, R() * TAU, 1.8 + R() * .8, 1.8 + R() * .8); } S.put('kirche', -72, HZ(3.6, 150) - 1, -128 - o, .5, 1.35); S.put('haus2', 118 + o, 6, -98, -.8, 1.6);
   }
 };

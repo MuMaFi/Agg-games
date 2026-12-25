@@ -55,8 +55,10 @@ function vorwaermen() {
 }
 const W_SAG = { frei: 'Wasser einlassen …', see: 'Zelte aufbauen …', eis: 'Schnee schippen …' };
 // Andere Map: alte abräumen, neue bauen. sag = 1 zeigt dabei das Ladebild
-function weltWechsel() { baueWelt(scene, SAVE.map); lichtAn(scene, renderer, 0); if (hero) { heldWechsel(UI.wahl || SAVE.char); vorwaermen(); } }
-async function zurMap() { if (W.key === SAVE.map || mode !== 'menu') return; const e = el('laden'); el('ladet').textContent = W_SAG[SAVE.map]; el('ladeb').style.transform = 'scaleX(.4)'; e.hidden = false; void e.offsetWidth; e.classList.remove('weg'); await new Promise(r => setTimeout(r, 330)); weltWechsel(); el('ladeb').style.transform = 'scaleX(1)'; await new Promise(r => setTimeout(r, 90)); e.classList.add('weg'); setTimeout(() => e.hidden = true, 500); }
+function weltWechsel(saat = 0) { baueWelt(scene, SAVE.map, saat); lichtAn(scene, renderer, 0); if (hero) { heldWechsel(G ? SAVE.char : UI.wahl || SAVE.char); vorwaermen(); } }
+async function zurMap() { if (W.key !== SAVE.map && mode === 'menu') await ladeBild(W_SAG[SAVE.map], weltWechsel); }
+// Ladebild zeigen, dahinter f ausführen, wieder ausblenden
+async function ladeBild(sag, f) { const e = el('laden'); el('ladet').textContent = sag; el('ladeb').style.transform = 'scaleX(.4)'; e.hidden = false; void e.offsetWidth; e.classList.remove('weg'); await new Promise(r => setTimeout(r, 330)); f(); el('ladeb').style.transform = 'scaleX(1)'; await new Promise(r => setTimeout(r, 90)); e.classList.add('weg'); setTimeout(() => e.hidden = true, 500); }
 async function los() {
   const sag = (t, p) => { el('ladet').textContent = t; el('ladeb').style.transform = `scaleX(${p})`; return new Promise(r => setTimeout(r, 30)); };
   setMode('laden'); await sag('Luftmatratzen aufpumpen …', .15); bauen(); await sag('Enten zählen …', .4); await Promise.all([...LOAD, document.fonts?.load('700 24px Freibad', 'ABCabc123').catch(() => 0), document.fonts?.load('400 24px Freibad', 'ABCabc123').catch(() => 0)]); wahlPruefen(); await sag(W_SAG[SAVE.map], .65); baueWelt(scene, SAVE.map); lichtAn(scene, renderer, 0);
@@ -116,7 +118,7 @@ function heldZeichnen(dt) {
   const m = (mode === 'tot' || mode === 'end') && G.win ? 'dance' : mode === 'tot' ? 'dead' : p.rail ? tube ? 'slide' : 'rail' : p.bomb ? 'bomb' : !p.ground ? 'air' : p.swim ? 'swim' : p.slide || p.skim ? 'slide' : 'ground'; if (dt > 0) hero.pose({ mode: m, sp, run: p.ground ? clamp(sp / 7, 0, 1.2) : 0, vy: p.vy, turn: p.turn, lean: sp > 9 ? .08 : 0, flip: p.flip }, dt); r.rotation.set(p.pit, p.face, p.rol, 'YXZ');
   const v = Math.hypot(sp, p.vy); TR.step(p.x, p.y + (p.slide || p.skim || (p.rail && p.rail.art === 'rutsche') ? .12 : .85), p.z, mode === 'play' ? clamp((v - 13) / 14, 0, 1) : 0, cam.position, p.bomb ? .75 : .42); TR.c.value.set(p.bomb ? 0xffffff : G.rausch > 0 ? 0xffc928 : 0xbff4ff);
 }
-function kamHindernis(x, y, z, dx, dy, dz, dist) { let d = dist; for (let i = 2; i <= 14; i++) { const q = dist * i / 14, a = x + dx * q, b = y + dy * q, c = z + dz * q; let h = b < terrain(a, c) + .35 || Math.abs(a) > 90 || Math.abs(c) > 90; if (!h) for (const s of near(a, c)) if (!s.one && !s.tree && a > s.x0 - .2 && a < s.x1 + .2 && c > s.z0 - .2 && c < s.z1 + .2 && b > s.y0 && b < topOf(s, a, c) + .3) h = 1; if (h) { d = Math.max(1.6, dist * (i - 1.4) / 14); break; } } return d; }
+function kamHindernis(x, y, z, dx, dy, dz, dist) { let d = dist; for (let i = 2; i <= 14; i++) { const q = dist * i / 14, a = x + dx * q, b = y + dy * q, c = z + dz * q; let h = b < terrain(a, c) + .35 || Math.abs(a) > W.h - 6 || Math.abs(c) > W.h - 6; if (!h) for (const s of near(a, c)) if (!s.one && !s.tree && a > s.x0 - .2 && a < s.x1 + .2 && c > s.z0 - .2 && c < s.z1 + .2 && b > s.y0 && b < topOf(s, a, c) + .3) h = 1; if (h) { d = Math.max(1.6, dist * (i - 1.4) / 14); break; } } return d; }
 const KA = { d: null, y: null, x: 0, z: 0, rol: 0, h: .5, ab: 0, ru: 0 }, _ko = {}, menuWinkel = () => (VH > VW ? PI - .4 : 2.5) + Math.sin(time * .17) * .13;
 // Auftakt jeder Runde: Hocke auf dem Zehner, Absprung mit Salto, die Kamera schwenkt in Zeitlupe von vorn hinter die Figur, dann abwärts
 function auftakt(dt) {

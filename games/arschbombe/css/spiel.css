@@ -188,3 +188,11 @@ body.pc #bbox{left:0;right:0;margin:auto;bottom:calc(70px + var(--b));width:max-
 @media(orientation:portrait) and (max-height:700px){#nah .nz:nth-child(2){display:none}}
 @media(orientation:landscape){#hud:has(#boss.mini:not([hidden])) #spur{top:calc(70px + var(--t))}}#boss.mini .bb::before,#boss.mini .bb::after{display:none}
 @media(orientation:landscape) and (max-height:460px){#nah{margin-bottom:47px;padding:2px 7px 4px}#endf:not([hidden])~#endz{display:none}#endz .nz~.nz{display:none}}#endz[hidden]{display:none}
+
+/* ---- Beim Start: Map oder Infinity ---- */
+#modus{overflow-y:auto!important}#mkarten{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:min(920px,100% - 32px);margin:auto;padding:16px 0 calc(16px + var(--b));flex:none}
+.mo{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;background:var(--weiss);color:var(--ink);border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);font-size:19px;line-height:1.25;text-align:left}.mo .mb{border:0;border-bottom:4px solid var(--ink);aspect-ratio:16/8}.mo>span{flex:1;padding:12px 14px 10px}.mo small{display:block;font-size:17px;color:#4c5a72}.mo b{display:block;font-size:38px;line-height:1.05;margin-bottom:6px}.mo em{padding:8px 14px 10px;border-top:3px solid var(--ink);background:var(--gelb);font-weight:700;font-size:18px}.mo.map em{background:#dfe6e6}
+.mo.inf{background:var(--rot);color:#fff;text-shadow:0 2px 0 #0005}.mo.inf small{color:#ffe08a}.mo.inf em{color:var(--ink);text-shadow:none}.mo:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}.mo:focus-visible{outline:6px solid var(--gelb)}
+@media(hover:hover){.mo:hover{outline:6px solid var(--gelb)}}
+@media(max-height:460px){#mkarten{gap:14px;padding:10px 0 calc(12px + var(--b))}.mo{display:grid;grid-template-columns:38% 1fr;grid-template-rows:1fr auto;font-size:17px;line-height:1.2}.mo .mb{grid-row:1/3;aspect-ratio:auto;border-bottom:0;border-right:4px solid var(--ink);min-height:150px}.mo>span{padding:8px 10px 6px}.mo small{font-size:16px}.mo b{font-size:28px;margin-bottom:3px}.mo em{padding:5px 10px 7px;font-size:17px}}
+@media(orientation:portrait){#mkarten{grid-template-columns:1fr;max-width:460px;gap:18px}.mo .mb{aspect-ratio:16/7}.mo b{font-size:34px}}

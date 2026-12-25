@@ -47,4 +47,8 @@ const KARTEN = {
         wellen: [[0, { schneeball: 2, tasse: 2, lebkuchen: 4, pinguin: 3 }], [22, { eisbaer: 1, eule: 2, pinguin: 4 }], [52, { eisbaer: 2, kugler: 2, schneemann: 2, lebkuchen: 4 }], [88, { eisbaer: 2, eule: 3, tasse: 3, schneeball: 3 }], [122, { eisbaer: 3, kugler: 3, eule: 3, schneemann: 2, lebkuchen: 4 }]] }]
   }
 };
-const KT = () => KARTEN[G.map], RD = () => KARTEN[G.map].runden[G.tier], ST = () => STUFEN[G.tier];
+const KT = () => KARTEN[G.map], RD = () => KARTEN[G.map].runden[G.tier], ST = () => STUFEN[G.inf ? Math.min(2, G.welt) : G.tier];
+// Infinity: Nach jedem Boss führt der Strudel in eine neu gewürfelte Welt. G.tier läuft Bronze, Silber, Gold durch und bestimmt Uhrzeit, Gegner und Boss.
+// REIFE: So viele Sekunden älter sind die Gegner zu Beginn jeder weiteren Welt
+// ZAEH, WUCHT: dazu wachsen Leben und Schaden mit jeder Welt um diesen Faktor, damit es nie bequem wird
+const REIFE = 230, ZAEH = 1.3, WUCHT = 1.32, reif = () => G.inf ? G.t - G.t0 + G.welt * REIFE : G.t;

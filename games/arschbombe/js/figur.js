@@ -28,7 +28,7 @@ function spielerStep(dt) {
   // Arschbombe: kann nur, wer S.bombe hat (Olga). Den Sprung vom Turm am Anfang macht jeder
   if (S.bombe && !p.ground && inp.sp > 0 && !p.bomb && p.y - Math.max(terrain(p.x, p.z), waterAt(p.x, p.z)) > 1) { p.bomb = 1; p.bT = 0; p.vy = Math.min(-14, p.vy - 8); p.apex = Math.max(p.apex, p.y); p.vx *= .55; p.vz *= .55; inp.sp = 0; p.ziel = bombZiel(p); Snd.play('dive'); hero.squash(-1.8); }
   p.flip = Math.max(0, p.flip - dt * 2.4); const py = p.y; if (!p.ground) { p.vy -= (p.bomb ? 95 : p.vy > 0 && !inp.jump && p.stoss <= 0 ? 44 : 30) * dt; p.stoss -= dt; p.vy = Math.max(p.vy, p.bomb ? -54 : -32); if (S.gleit && inp.jump && !p.bomb && p.vy < -4.2 && p.gl < 1.8) { p.gl += dt; p.vy = lerp(p.vy, -4.2, Math.min(1, dt * 16)); trick('Gleitflug', 8, 1); if (Math.random() < .5) P.add(p.x + rnd(-.7, .7), p.y + 1.2, p.z + rnd(-.7, .7), -p.vx * .1, rnd(0, 1), -p.vz * .1, { s: .3, t: .4, puff: 1, col: 0xffffff, g: 0 }); } p.y += p.vy * dt; p.apex = Math.max(p.apex, p.y); }
-  p.x = clamp(p.x + p.vx * dt, -W.lim, W.lim); p.z = clamp(p.z + p.vz * dt, -W.lim, W.lim); wand(p);
+  const ox = p.x, oz = p.z; p.x = clamp(p.x + p.vx * dt, -W.lim, W.lim); p.z = clamp(p.z + p.vz * dt, -W.lim, W.lim); wand(p); if (W.K) klippe(p, ox, oz);
   // Boden und Wasser
   const bombe = p.bomb;
   let g = groundAt(p.x, p.z, Math.max(py, p.y)), on = hitSolid; const wa = waterAt(p.x, p.z); let sw = 0, sk = 0; sp = Math.hypot(p.vx, p.vz); p.dach = on;
@@ -53,6 +53,11 @@ function spielerStep(dt) {
 }
 const _bf = {}, bodenFarbe = l => _bf[l] = _bf[l] || (W.kf[l] ? W.kf[l].reduce((a, v) => a * 256 + Math.min(255, v * 1.08 | 0), 0) : 0xd8c8a0);
 function wand(p) { for (const s of near(p.x, p.z)) if (!s.one && !s.off && !s.ax && p.y < topOf(s, p.x, p.z) - .65 && p.y + 1.6 > s.y0 && p.x > s.x0 - p.r && p.x < s.x1 + p.r && p.z > s.z0 - p.r && p.z < s.z1 + p.r) { const a = p.x - s.x0 + p.r, b = s.x1 + p.r - p.x, c = p.z - s.z0 + p.r, d = s.z1 + p.r - p.z, m = Math.min(a, b, c, d); if (m === a) { p.x -= a; p.vx = Math.min(0, p.vx); } else if (m === b) { p.x += b; p.vx = Math.max(0, p.vx); } else if (m === c) { p.z -= c; p.vz = Math.min(0, p.vz); } else { p.z += d; p.vz = Math.max(0, p.vz); } } }
+// Plattformkanten in Infinity sind Wände. Wer im Sprung fast oben ist, kommt noch hinauf
+function klippe(p, ox, oz) {
+  const st = p.ground ? .65 : 1.05, g = v => Math.round(v / 14.4) * 14.4, y = p.y + st, bx = g(p.x), sx = ox < bx ? -1 : 1; if ((p.x - bx) * sx < p.r && terrain(bx - sx * .06, oz) > y) { p.x = bx + sx * p.r; if (p.vx * sx < 0) p.vx = 0; }
+  const bz = g(p.z), sz = oz < bz ? -1 : 1; if ((p.z - bz) * sz < p.r && terrain(p.x, bz - sz * .06) > y) { p.z = bz + sz * p.r; if (p.vz * sz < 0) p.vz = 0; } if (terrain(p.x, p.z) > y && terrain(ox, oz) <= y) { p.x = ox; p.z = oz; }
+}
 function launch(v) { const p = G.p; p.vy = v; p.bomb = 0; p.ziel = null; p.gl = 0; p.ground = 0; p.coy = 0; p.slide = 0; p.jumps = S.jumps; p.apex = p.y; p.flip = 1; p.stoss = .6; Snd.play('pad'); hero.squash(4); vib(12); }
 function ring_(h) { const p = G.p; h.t = h.t0 = 14; G.ringe++; p.jumps = S.jumps; p.vy = Math.max(p.vy, 0) + 4.5; p.apex = Math.max(p.apex, p.y); const s = Math.hypot(p.vx, p.vz) || 1, k = Math.min(30, s + 2.5) / s; p.vx *= k; p.vz *= k; p.stoss = .25; G.gold += 3 * S.gold; trick('Rettungsring', 45); Snd.play('ring', G.tr.m); FX.stern(h.x, h.y, h.z, 0xffe14d, 10); Z.add('+3', h.x, h.y + 1, h.z, 0xffc928, .8); vib(10); }
 

@@ -74,10 +74,14 @@ ORTE.eis = {
     const weg = (x, z) => shapeD(ORTE.eis.flaechen.bahn, x, z) < 3 || shapeD(ORTE.eis.flaechen.teich, x, z) < 1.5 || shapeD(ORTE.eis.flaechen.heiss, x, z) < 2 || bowlD(BOWLS[0], x, z) < 4 || deckD(x, z) < 2;
     streu(74, 3200, (x, z) => { if (weg(x, z) || Math.hypot(x, z) < 26 || W.nz(x * .05 + 3, z * .05 + 8) < .46 && Math.max(Math.abs(x), Math.abs(z)) < 74 || !frei(x, z, 2.8)) return false; baum('tanne' + (R() * 3 | 0), x, z, .85 + R() * .4, { r: 1.9, wind: .03 }); }, 88); streu(14, 900, (x, z) => { if (weg(x, z) || Math.hypot(x, z) < 22 || !frei(x, z, 3)) return false; baum('kahl', x, z, .9 + R() * .4, { wind: .02 }); }, 86);
     streu(46, 1600, (x, z) => { if (weg(x, z) || Math.hypot(x, z) < 18 || !frei(x, z, 1.5)) return false; if (R() < .45) { const s = .6 + R() * .7, y = stell('fels' + (R() * 3 | 0), x, z, R() * TAU, s, { a: .5 }); if (s > .8) kiste(x, z, 1.9 * s, 1.7 * s, y - 1, y + 1.05 * s, { one: 1 }); } else stell('haufen', x, z, R() * TAU, .7 + R() * .9, { a: .25 }); });
+    this.horizont(arguments[0]);
+  },
+  horizont({ R, r2, E, HALB, HZ }) {
+    const f = W.h / 96, o = W.h - 96, n = 70 * f;
     // ---------- Waldrand und Horizont ----------
-    for (let i = -92; i <= 92; i += 4) for (const s of [-1, 1]) { E.put('waldrand', i, 4.7 + R() * .6, s * 92.8, (R() < .5) * PI, 1.05, .85 + R() * .4, .02); E.put('waldrand', s * 92.8, 4.7 + R() * .6, i, HALB + (R() < .5) * PI, 1.05, .85 + R() * .4, .02); }
-    for (let i = 0; i < 70; i++) { const a = i * TAU / 70 + r2(.03), r = 116 + R() * 38, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) < 103) continue; E.put('tanne' + (R() * 2 | 0), x, HZ(a, r) - 1, z, R() * TAU, 1.5 + R() * .9, 1.4 + R() * .9); }
-    for (let i = 0; i < 13; i++) { const a = i / 13 * TAU + r2(.12), r = 188 + R() * 26; E.put('gipfel', Math.cos(a) * r, HZ(a, r) - 5, Math.sin(a) * r, R() * TAU, 1.5 + R() * .9, 1.3 + R() * 1.1); } for (const [a, r, w] of [[2.2, 118, .3], [-.3, 122, -1.2], [1.35, 124, 2.6], [-1.9, 120, 0]]) { const x = Math.cos(a) * r, z = Math.sin(a) * r, y = HZ(a, r) - .8; E.put('huette', x, y, z, w, 1.7); }
+    for (let i = -92 - o; i <= 92 + o; i += 4) for (const s of [-1, 1]) { E.put('waldrand', i, 4.7 + R() * .6, s * (92.8 + o), (R() < .5) * PI, 1.05, .85 + R() * .4, .02); E.put('waldrand', s * (92.8 + o), 4.7 + R() * .6, i, HALB + (R() < .5) * PI, 1.05, .85 + R() * .4, .02); }
+    for (let i = 0; i < n; i++) { const a = i * TAU / n + r2(.03), r = (116 + R() * 38) * f, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) < 103 + o) continue; E.put('tanne' + (R() * 2 | 0), x, HZ(a, r / f) - 1, z, R() * TAU, 1.5 + R() * .9, 1.4 + R() * .9); }
+    for (let i = 0; i < 13; i++) { const a = i / 13 * TAU + r2(.12), r = (188 + R() * 26) * f; E.put('gipfel', Math.cos(a) * r, HZ(a, r / f) - 5, Math.sin(a) * r, R() * TAU, 1.5 + R() * .9, 1.3 + R() * 1.1); } for (const [a, r, w] of [[2.2, 118, .3], [-.3, 122, -1.2], [1.35, 124, 2.6], [-1.9, 120, 0]]) { const x = Math.cos(a) * r * f, z = Math.sin(a) * r * f, y = HZ(a, r) - .8; E.put('huette', x, y, z, w, 1.7); }
   },
   step(dt) {
     if ((this.ft = (this.ft || 0) - dt) > 0) return; this.ft = .07; const D = (x, y, z, s, t) => { if (Math.hypot(cam.position.x - x, cam.position.z - z) < 60) P.add(x, y, z, rnd(-.3, .3), rnd(1, 2), rnd(-.3, .3), { s, t, puff: 1, col: 0xf4faff, g: 0, w: .5 }); };
