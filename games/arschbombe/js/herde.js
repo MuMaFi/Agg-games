@@ -1,5 +1,3 @@
-// Stop-Motion in vier Bildern: halb hin, ein Stück darüber hinaus, Endlage, halten. Ohne Übergänge
-const ruck = u => [.5, 1.13, 1, 1][u * 4 | 0];
 // Viele gleiche Figuren in einem Zug zeichnen, mit oder ohne Vertex-Animation
 class Schar {
   /* d: gepacktes Modell oder { geo, mat }, o: { max, tint, vat } */
@@ -27,11 +25,9 @@ class Schar {
     return this.n++;
   }
   tint(i, r, g, b) { if (i < 0) return; const k = i * 3; this.c[k] = r; this.c[k + 1] = g; this.c[k + 2] = b; }
-  /* Laufzyklus: ph in Zyklen, pose > 0 blendet mit k zur Pose. Je Schritt vier harte Bilder, siehe ruck */
-  frame(i, ph, pose = 0, k = 0, flash = 0) {
-    if (i < 0) return; const f = this.f, q = i * 4; ph = (ph - Math.floor(ph)) * 2; const h = ph | 0, w = ruck(ph - h) * 2, a = (this.ke + h * 4 + (w > 1 ? 2 : 0)) & 7; k = k < .3 ? 0 : k < .75 ? .55 : 1;
-    if (pose) { f[q] = a; f[q + 1] = 7 + pose; f[q + 2] = k; } else { f[q] = a; f[q + 1] = (a + 2) & 7; f[q + 2] = w > 1 ? w - 1 : w; } f[q + 3] = flash;
-  }
+  /* Stop-Motion: n = laufende Nummer der Haltung, vier je Laufzyklus (Schritt, Mitte, Schritt, Mitte), ohne Übergänge. pose > 0: Angriff.
+     flash: 0..1 weiß, darüber zerfällt die Figur (2 = ganz weg) */
+  frame(i, n, pose = 0, k = 0, flash = 0) { if (i < 0) return; const f = this.f, q = i * 4; f[q] = (this.ke + (n & 3) * 2) & 7; if (pose) { f[q + 1] = 7 + pose; f[q + 2] = k < .3 ? 0 : k < .75 ? .55 : 1; } else { f[q + 1] = f[q]; f[q + 2] = 0; } f[q + 3] = flash; }
   end() {
     const n = this.n; this.m.count = n; this.m.visible = n > 0; if (!n) return; const u = (b, k) => { b.updateRange.offset = 0; b.updateRange.count = n * k; b.needsUpdate = true; };
     u(this.m.instanceMatrix, 16); if (this.c) u(this.m.instanceColor, 3); if (this.fa) u(this.fa, 4);

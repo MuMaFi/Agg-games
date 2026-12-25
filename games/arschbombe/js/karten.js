@@ -4,9 +4,12 @@
 const HART = { biss: 1.2, takt: .8, zeit: .23, eile: .05, menge: .85, start: 90, boss: 1, wach: 75, vw: -.3, vj: 18, vh: .92, vz: .03, vr: 36 };
 const RUNDE = 300, TEMPO = 1.05;
 // Wellen sind für 180 Sekunden geschrieben und werden auf die Rundenlänge gestreckt. MENGE: Gegner am Anfang und am Ende der Runde, es wird erst spät voll. LAHM: ihr Tempo, EINZELN: Schaden je Treffer
-const DEHN = RUNDE / 180, MENGE = [18, 300], LAHM = .76, EINZELN = 1.3;
+const DEHN = RUNDE / 180, MENGE = [6, 300], LAHM = .76, EINZELN = 1.3;
+// Fahrplan jeder Runde in Sekunden: zwei Mini-Bosse und zwei angekündigte Schwärme als feste Höhepunkte. Dazwischen ist bewusst weniger los
+const PLAN = [[90, 'mini', 0], [120, 'schwarm'], [210, 'schwarm'], [240, 'mini', 1]];
+const MINIS = { frei: [['flamingo', 'Dicke Dörte'], ['hai', 'Hai-Heiko']], see: [['grill', 'Grill-Gunnar'], ['zelt', 'Zelt-Zorro']], eis: [['schneemann', 'Frosti der Große'], ['eisbaer', 'Eisbär Bernd']] };
 const STUFEN = [
-  { n: 'Bronze', c: '#d08a4a', hp: 1, dmg: 1, v: 1, mehr: 1, boss: 1, lohn: 1 },
+  { n: 'Bronze', c: '#d08a4a', hp: .92, dmg: .95, v: 1, mehr: 1, boss: 1, lohn: 1 },
   { n: 'Silber', c: '#b9c7d6', hp: 1.08, dmg: 1.05, v: 1, mehr: 1.03, boss: 1.4, lohn: 1.3 },
   { n: 'Gold', c: '#ffc928', hp: 1.2, dmg: 1.12, v: 1, mehr: 1.06, boss: 1.95, lohn: 1.6 }];
 const KARTEN = {
