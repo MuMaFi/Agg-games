@@ -11,18 +11,28 @@ function buendeln(ab) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); LEVELG.add(new THREE.Mesh(g, L[0].material));
   }
 }
+// Alles, was sich nie bewegt, wird je Anstrich und 40 Meter ein einziges Netz. Gerechnet wird weiter mit den Kästen in WELT
+function verschmelzen() {
+  const frei = new Set([...GLAS, BOSS.k, ...RAUM.tische.map(t => t.k), ...RAUM.waagen.map(w => w.k), ...RAUM.tore.map(t => t.k), ...RAUM.fahrer.map(f => f.k), ...RAUM.pressen.map(p => p.k)].filter(Boolean).map(k => k.bild)), S = new Set(['hell', 'plat', 'bodenp', 'lauf', 'dunkel', 'holz', 'streif', 'rahmen', 'pfeilb', 'schau', 'fenster', 'feder'].map(k => STOFF[k])), T = new Map();
+  for (const o of LEVELG.children) { if (!o.isMesh || o.isInstancedMesh || frei.has(o) || o.children.length || !S.has(o.material) || !o.geometry.index) continue; const k = o.material.uuid + Math.floor(o.position.z / 40); if (!T.has(k)) T.set(k, []); T.get(k).push(o); }
+  for (const L of T.values()) {
+    let nv = 0, ni = 0; for (const o of L) { nv += o.geometry.attributes.position.count; ni += o.geometry.index.count; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni), v = new THREE.Vector3(); let n = 0, j = 0;
+    for (const o of L) { o.updateMatrix(); const g = o.geometry, p = g.attributes.position, q = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < g.index.count; i++) I[j++] = g.index.getX(i) + n; for (let i = 0; i < p.count; i++, n++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrix).toArray(P, n * 3); v.fromBufferAttribute(q, i).transformDirection(o.matrix).toArray(N, n * 3); U[n * 2] = u.getX(i); U[n * 2 + 1] = u.getY(i); } LEVELG.remove(o); g.dispose(); }
+    const g = new THREE.BufferGeometry(), m = L[0].material; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.castShadow = [STOFF.plat, STOFF.lauf, STOFF.dunkel, STOFF.holz].includes(m); o.matrixAutoUpdate = false; LEVELG.add(o);
+  }
+}
 function huelle(y0, y1, saat) {
   const ab = LEVELG.children.length;
   const H = LV.hallen, zA = H[0].z1, zE = H[H.length - 1].z0; lichtHalle(zE, zA, y0, y1, H); let r = saat * 7919 + 3; const z = () => (r = r * 16807 % 2147483647) / 2147483647;
   H.forEach((h, i) => {
-    kasten(h.x0 - 1, y0, h.z0, h.x0, y1, h.z1); kasten(h.x1, y0, h.z0, h.x1 + 1, y1, h.z1); kasten(h.x0, y0 - 1, h.z0, h.x1, y0, h.z1, 'dunkel', false); kasten(h.x0, y1, h.z0, h.x1, y1 + 1, h.z1, 'dunkel').bild.castShadow = false;
+    kasten(h.x0 - 1, y0, h.z0, h.x0, y1, h.z1); kasten(h.x1, y0, h.z0, h.x1 + 1, y1, h.z1); kasten(h.x0, y0 - 1, h.z0, h.x1, y0, h.z1, 'glut', false); kasten(h.x0, y1, h.z0, h.x1, y1 + 1, h.z1, 'hell').bild.castShadow = false;
     if (!i) kasten(h.x0, y0, h.z1, h.x1, y1, h.z1 + 1); const n = H[i + 1]; if (!n) { kasten(h.x0, y0, h.z0 - 1, h.x1, y1, h.z0); return; }
     const breit = h.x1 - h.x0 > n.x1 - n.x0, w = breit ? h : n, e = breit ? n : h, a = breit ? h.z0 - 1 : h.z0; if (e.x0 - 1 > w.x0) kasten(w.x0, y0, a, e.x0 - 1, y1, a + 1); if (w.x1 > e.x1 + 1) kasten(e.x1 + 1, y0, a, w.x1, y1, a + 1);
   });
-  for (let q = zA - 8; q > zE; q -= 14) { const h = H.find(k => q <= k.z1 && q > k.z0), m = (h.x0 + h.x1) / 2, b = (h.x1 - h.x0) / 2 - 7; kasten(m - b, y1 - .15, q - 1.2, m + b, y1 - .02, q + 1.2, 'licht', false); }
+  for (let q = zA - 8; q > zE; q -= 14) { const h = H.find(k => q <= k.z1 && q > k.z0), m = (h.x0 + h.x1) / 2, b = (h.x1 - h.x0) / 2 - 7; kasten(m - b, y1 - .15, q - 1.2, m + b, y1 - .02, q + 1.2, 'licht', false); for (const s of [-1, 1]) { const x = s < 0 ? h.x0 + 1.3 : h.x1 - 1.3; kasten(x - .3, 13.25, q - 7.3, x + .3, 13.5, q - 6.7, 'holz', false); kasten(x - .22, 13.2, q - 7.22, x + .22, 13.25, q - 6.78, 'licht', false); kasten(Math.min(x, x + s * 1.3), 13.32, q - 7.05, Math.max(x, x + s * 1.3), 13.42, q - 6.95, 'holz', false); } }
   // kaputte Platten, Rohre und Beobachtungsfenster
   for (const h of H) for (let q = h.z1 - 5, n = 0; q > h.z0 + 6; q -= 7, n++) { const s = z() < .5 ? -1 : 1, x = d => s > 0 ? [h.x1 - d, h.x1] : [h.x0, h.x0 + d], y = Math.floor((y0 + 6 + z() * (y1 - y0 - 11)) / 2) * 2, L = (d, a, b, c, e, m) => kasten(x(d)[0], a, c, x(d)[1], b, e, m, false);
-    if (n % 3 === 2) { L(.12, y - .15, y + 2.15, q - 3.65, q + 3.65, 'dunkel'); L(.16, y, y + 2, q - 3.5, q + 3.5, 'fenster'); }
+    if (n % 3 === 2) { L(.08, y, y + 2, q - 3.5, q + 3.5, 'fenster'); for (const v of [y - .08, y + 2]) L(.2, v - .06, v + .14, q - 3.7, q + 3.7, 'rahmen'); for (const v of [q - 3.7, q + 3.5]) L(.2, y - .14, y + 2.14, v, v + .2, 'rahmen'); }
     else { L(.03, y, y + 2, q - 2, q + (z() < .5 ? 0 : 2), 'loch'); L(.34, y + .5, y + .68, q - 2, q, 'dunkel'); L(.28, y + 1.2, y + 1.3, q - 2, q, 'holz'); const k = L(.1, y - 1.5, y + .5, q - 2, q, 'hell'); k.bild.rotation.z = s * (.25 + z() * .3); k.bild.position.x -= s * .35; } }
   buendeln(ab);
 }
@@ -30,28 +40,34 @@ const feder = (x, y, z, hoch, br = 1.2) => { kasten(x - br, y, z - 1.2, x + br, 
 const wandMitTuer = (x, z, br, h) => { kasten(x - br, 0, z - .2, x - 3, h, z); kasten(x + 3, 0, z - .2, x + br, h, z); kasten(x - 3, 4, z - .2, x + 3, h, z); kasten(x - 3, 0, z - .15, x + 3, 4, z - .05, 'glas'); };
 function anker(x, y, z) { kasten(x - .5, y, z - .5, x + .5, y + .6, z + .5, 'holz'); kasten(x - .06, y + .6, z - .06, x + .06, 18, z + .06, 'dunkel', false); const r = new THREE.Mesh(new THREE.TorusGeometry(.75, .13, 8, 20), new THREE.MeshLambertMaterial({ color: '#f0752a', emissive: '#7a2c05' })); r.rotation.x = Math.PI / 2; r.position.set(x, y - .1, z); LEVELG.add(r); }
 function pfeil(x, y, z, s) { for (const v of [-1, 1]) { const k = kasten(x - 1.1, y - .22, z, x + 1.1, y + .22, z + .12, 'feder', false); k.bild.position.y += v * .66; k.bild.rotation.z = -s * v * .75; } }
+/* Laufwand: weiß mit orangen Pfeilen in Laufrichtung, auf beiden Seiten. dx, dz: Richtung */
+STOFF.pfeilb = (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 128; g.fillStyle = '#fff'; g.beginPath(); for (const [i, [x, y]] of [[24, 10], [66, 10], [112, 64], [66, 118], [24, 118], [70, 64]].entries()) i ? g.lineTo(x, y) : g.moveTo(x, y); g.fill(); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color('#ff6a10').multiplyScalar(1.5), alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -2 }); })();
+const PFEILFORM = [false, true].map(m => { const g = new THREE.PlaneGeometry(1.7, 1.7), u = g.attributes.uv; if (m) for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); return g; });
+function laufwand(x0, y0, z0, x1, y1, z1, dx, dz) {
+  const k = kasten(x0, y0, z0, x1, y1, z1, 'lauf'), quer = !!dx, L = quer ? x1 - x0 : z1 - z0, n = Math.max(2, Math.round(L / 3.2)); for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const w = (i + .5) / n * L, links = quer ? s * dx < 0 : s * dz > 0, o = new THREE.Mesh(PFEILFORM[links ? 1 : 0].clone(), STOFF.pfeilb); o.position.set(quer ? x0 + w : s > 0 ? x1 + .015 : x0 - .015, 2.7, quer ? s > 0 ? z1 + .015 : z0 - .015 : z0 + w); o.rotation.y = quer ? s > 0 ? 0 : Math.PI : s * Math.PI / 2; LEVELG.add(o); } return k;
+}
 // Jeder Baustein hängt sich vorn an; c.z ist die aktuelle Kante, c.x die Mitte der Bahn. plan merkt sich die Abschnitte für die Prüfung.
 function strecke(z) {
   const c = { z, x: 0, b: 6, hz: z }, merk = (art, l, s, mehr) => { LV.plan.push({ art, a: c.z, b: c.z - l, s, x: c.x, ...mehr }); c.z -= l; return c; };
   const halle = () => { LV.hallen.push({ z1: c.hz, z0: c.z, x0: c.x - 12, x1: c.x + 12 }); c.hz = c.z; };
   c.boden = (l, b = 6) => { c.b = b; LV.marken.push([c.x, .05, c.z - 2, 0, b + 1]); kasten(c.x - b, -1, c.z - l, c.x + b, 0, c.z, 'bodenp'); return merk('boden', l, 0, { br: b }); };
   c.leer = l => merk('leer', l);
-  c.wand = (s, l) => { const x = c.x + s * 3.9; kasten(x - .5, -4, c.z - l + 1, x + .5, 9, c.z - .5, 'lauf'); return merk('wand', l, s); };
-  c.zick = (s, n) => { for (let i = 0; i < n; i++) { const x = c.x + (i % 2 ? -s : s) * 2.8, a = c.z - .5 - i * 12; kasten(x - .5, -4, a - 15, x + .5, 10, a, 'lauf'); } return merk('zick', n * 12 + 5, s); };
-  c.seit = n => { for (let i = 0; i < n; i++) { const x = c.x + (i % 2 ? 3 : -3), a = c.z - 3 - i * 9.5; kasten(x - 3.1, -1, a - 7.2, x + 3.1, 0, a + .1, 'bodenp'); } return merk('seit', n * 9.5 + 3); };
+  c.wand = (s, l) => { const x = c.x + s * 3.9; laufwand(x - .5, -4, c.z - l + 1, x + .5, 9, c.z - .5, 0, -1); return merk('wand', l, s); };
+  c.zick = (s, n) => { for (let i = 0; i < n; i++) { const x = c.x + (i % 2 ? -s : s) * 2.8, a = c.z - .5 - i * 12; laufwand(x - .5, -4, a - 15, x + .5, 10, a, 0, -1); } return merk('zick', n * 12 + 5, s); };
+  c.seit = n => { for (let i = 0; i < n; i++) { const x = c.x + (i % 2 ? 3 : -3), a = c.z - 3 - i * 9.5; kasten(x - 3.1, -1, a - 7.2, x + 3.1, 0, a + .1, 'plat'); } return merk('seit', n * 9.5 + 3); };
   c.haken = n => { for (let i = 0; i < n; i++) anker(c.x + (i % 2 ? 1.5 : -1.5), 10, c.z - 12 - i * 17); return merk('haken', 25 + (n - 1) * 17); };
   c.schleuder = (l = 15) => { feder(c.x, 0, c.z + 1.6, false, c.b - .4); return merk('schleuder', l); };
   // Seitwärts: 16 m tiefe Querhalle, s = Richtung, art = wand | platten | haken
   c.quer = (s, art, n = 1) => {
     halle(); const m = c.z - 8, L = art === 'wand' ? 17 : art === 'platten' ? n * 9.5 + 3 : 25 + (n - 1) * 17, x0 = c.x, x1 = c.x + s * (12 + L), K = (a, b, z0, z1, y0, y1, st) => kasten(Math.min(x0 + s * a, x0 + s * b), y0, z0, Math.max(x0 + s * a, x0 + s * b), y1, z1, st);
     kasten(x0 - 6, -1, c.z - 16, x0 + 6, 0, c.z, 'bodenp'); kasten(x1 - 6, -1, c.z - 16, x1 + 6, 0, c.z, 'bodenp'); LV.marken.push([x0, .05, m + 3, -s * Math.PI / 2, 6], [x1, .05, m, 0, 6]);
-    if (art === 'wand') K(6.5, 5 + L, m - 4.4, m - 3.4, -4, 9, 'lauf'); if (art === 'platten') for (let i = 0; i < n; i++) { const q = m + (i % 2 ? 2.6 : -2.6); K(8.8 + i * 9.5, 16.1 + i * 9.5, q - 3.2, q + 3.2, -1, 0); } if (art === 'haken') for (let i = 0; i < n; i++) anker(x0 + s * (18 + i * 17), 10, m + (i % 2 ? 1.2 : -1.2));
+    if (art === 'wand') laufwand(Math.min(x0 + s * 6.5, x0 + s * (5 + L)), -4, m - 4.4, Math.max(x0 + s * 6.5, x0 + s * (5 + L)), 9, m - 3.4, s, 0); if (art === 'platten') for (let i = 0; i < n; i++) { const q = m + (i % 2 ? 2.6 : -2.6); K(8.8 + i * 9.5, 16.1 + i * 9.5, q - 3.2, q + 3.2, -1, 0, 'plat'); } if (art === 'haken') for (let i = 0; i < n; i++) anker(x0 + s * (18 + i * 17), 10, m + (i % 2 ? 1.2 : -1.2));
     for (let i = 0; i < 3; i++) pfeil(x0 + s * (i * 2.6 - 2.6), 3.4, c.z - 16, s); LV.hallen.push({ z1: c.z, z0: c.z - 16, x0: Math.min(x0, x1) - 12, x1: Math.max(x0, x1) + 12 }); merk('quer', 16, s, { sub: art, n, x0, x1, m }); c.x = x1; c.hz = c.z; c.b = 6; return c;
   };
   c.sperre = d => { kasten(c.x - 12, 1.15, c.z + d - 2, c.x + 12, 8, c.z + d, 'dunkel'); return c; };
   c.tuer = (d, b = 6) => { wandMitTuer(c.x, c.z + d, b, 8); return c; };
   c.g = (x, d) => { loescher(c.x + x, 0, c.z + d); return c; }; c.f = (x, y, d) => { loescher(c.x + x, y, c.z + d, true); return c; }; c.l = (art, x, d) => { liegt(art, c.x + x, 0, c.z + d); return c; };
-  c.m = (...L) => { for (const [q, d] of L) { const x = c.x + q; kasten(x - 1.8, 0, c.z + d - .8, x + 1.8, .9, c.z + d + .8, 'dunkel'); kasten(x - 1.8, .9, c.z + d - .1, x + 1.8, 1.7, c.z + d + .1); } return c; };
+  c.m = (...L) => { for (const [q, d] of L) { const x = c.x + q; kasten(x - 1.8, 0, c.z + d - .8, x + 1.8, 1.7, c.z + d + .8, 'plat'); } return c; };
   // Räume über die ganze Hallenbreite. weg = Wegpunkte [x, Abstand, Aktion] für die automatische Prüfung
   const raum = (l, weg) => { c.b = 12; LV.marken.push([c.x, .05, c.z - 2, 0, 13]); kasten(c.x - 12, -1, c.z - l, c.x + 12, 0, c.z, 'bodenp'); return merk('raum', l, 0, { weg: weg.map(([x, d, a]) => ({ x: c.x + x, z: c.z - d, a })) }); };
   const mauer = (d, l0, l1, h = 6, y = 0) => kasten(c.x + Math.min(l0, l1), y, c.z - d - .2, c.x + Math.max(l0, l1), h, c.z - d + .2), glas = (d, l0, l1, h = 4, y = 0) => kasten(c.x + l0, y, c.z - d - .06, c.x + l1, h, c.z - d + .06, 'glas'), L = (x, d) => loescher(c.x + x, 0, c.z - d), F = (x, y, d) => loescher(c.x + x, y, c.z - d, true);
@@ -62,12 +78,12 @@ function strecke(z) {
   // Waage hoch oben an der Seite, Tor voraus: Jimmy muss fliegen
   c.waagensaal = (s = 1, n = 2) => { kasten(c.x + Math.min(s * 8.4, s * 12), 0, c.z - 18, c.x + Math.max(s * 8.4, s * 12), 3, c.z - 12, 'dunkel'); const T = tor(c.x, c.z - 25); waage(c.x + s * 10.2, 3, c.z - 15, T); mauer(25, -12, -3, 9); mauer(25, 3, 12, 9); mauer(25, -3, 3, 9, 5); for (let i = 0; i < n; i++) L((i % 2 ? 5 : -5) * (i > 1 ? .5 : 1), 18 + i * 1.5); return raum(32, [[0, 6], [0, 8, 'jimmy'], [0, 22], [0, 30]]); };
   // Zeitkammer: Glastüren an beiden Enden, innen steht die Zeit, wenn du stehst
-  c.kammer = (l, G, M = [], pressen = 0) => { for (const d of [1, l - 1]) { mauer(d, -12, -3, 8); mauer(d, 3, 12, 8); mauer(d, -3, 3, 8, 4); glas(d, -3, 3); } schrift('ZEITKAMMER', c.x, 5.7, c.z - .78, 9, 0, '#d9621c', .9); kammer(c.x - 12, c.z - 1, c.x + 12, c.z - l + 1); for (const [x, d] of G) L(x, d); for (const [x, d] of M) { kasten(c.x + x - 1.8, 0, c.z - d - .8, c.x + x + 1.8, .9, c.z - d + .8, 'dunkel'); kasten(c.x + x - 1.8, .9, c.z - d - .1, c.x + x + 1.8, 1.7, c.z - d + .1); } const W = [[0, 4]]; for (let i = 0; i < pressen; i++) { const d = l / 2 + (i - (pressen - 1) / 2) * 9; presse(c.x, c.z - d, 24, i * .4); W.push([0, d - 3.4, 'presse'], [0, d + 3]); } return raum(l, [...W, [0, l - 3]]); };
+  c.kammer = (l, G, M = [], pressen = 0) => { for (const d of [1, l - 1]) { mauer(d, -12, -3, 8); mauer(d, 3, 12, 8); mauer(d, -3, 3, 8, 4); glas(d, -3, 3); } schrift('ZEITKAMMER', c.x, 5.7, c.z - .78, 9, 0, '#d9621c', .9); kammer(c.x - 12, c.z - 1, c.x + 12, c.z - l + 1); for (const [x, d] of G) L(x, d); for (const [x, d] of M) { kasten(c.x + x - 1.8, 0, c.z - d - .8, c.x + x + 1.8, 1.7, c.z - d + .8, 'plat'); } const W = [[0, 4]]; for (let i = 0; i < pressen; i++) { const d = l / 2 + (i - (pressen - 1) / 2) * 9; presse(c.x, c.z - d, 24, i * .4); W.push([0, d - 3.4, 'presse'], [0, d + 3]); } return raum(l, [...W, [0, l - 3]]); };
   // Pressen: durchrennen, wenn sie hochfahren
   c.pressen = n => { schrift('VORSICHT PRESSE', c.x - 11.93, 3, c.z - 7, 8, Math.PI / 2, '#d9621c', .8); schrift('VORSICHT PRESSE', c.x + 11.93, 3, c.z - 7, 8, -Math.PI / 2, '#d9621c', .8); const W = [[0, 3]]; for (let i = 0; i < n; i++) { presse(c.x, c.z - 8 - i * 8.5, 24, i * .37 % 1); W.push([0, 8 + i * 8.5 - 3.4, 'presse'], [0, 8 + i * 8.5 + 2.6]); } return raum(n * 8.5 + 8, W); };
   c.band = (l, v = 7, G = []) => { band(c.x - 5, c.z - 1, c.x + 5, c.z - l + 1, v); for (const [x, d] of G) L(x, d); return c.boden(l, 6); };
   // Fahrende Plattformen über dem Schacht
-  c.fahrt = n => { const K = []; for (let i = 0; i < n; i++) { const a = c.z - 3.2 - i * 9.2; K.push(fahrer(kasten(c.x - 3.5, -.8, a - 6.8, c.x + 3.5, 0, a + .1, 'lauf'), 0, 3.2, 5.5, i * .33)); } return merk('fahrt', n * 9.2 + 3.2, 0, { K }); };
+  c.fahrt = n => { const K = []; for (let i = 0; i < n; i++) { const a = c.z - 3.2 - i * 9.2; K.push(fahrer(kasten(c.x - 3.5, -.8, a - 6.8, c.x + 3.5, 0, a + .1, 'plat'), 0, 3.2, 5.5, i * .33)); } return merk('fahrt', n * 9.2 + 3.2, 0, { K }); };
   // Sprung durch eine Scheibe mitten über der Lücke
   c.scheibe = (l = 6.5) => { kasten(c.x - 6, -.5, c.z - l / 2 - .06, c.x + 6, 5, c.z - l / 2 + .06, 'glas'); kasten(c.x - 12, -4, c.z - l / 2 - .2, c.x - 6, 8, c.z - l / 2 + .2); kasten(c.x + 6, -4, c.z - l / 2 - .2, c.x + 12, 8, c.z - l / 2 + .2); kasten(c.x - 6, 5, c.z - l / 2 - .2, c.x + 6, 8, c.z - l / 2 + .2); return merk('leer', l); };
   c.sag = (text, d = 10) => { LV.hinweise.push([c.z + d, text]); return c; };
@@ -78,7 +94,7 @@ function strecke(z) {
 // Je Ort zwei Level hintereinander, der Boss kommt ganz zuletzt. saat hält Einrichtung und Fundorte fest
 const LEVELS = [
   { saat: 0, name: 'Probelauf', motto: 'Erst mal warm werden', ziel: 70, baue() { const c = strecke(9);
-    c.boden(22).sag('Da vorn ist eine Lücke. Springen!').leer(4.5).boden(11).leer(5).boden(16).g(0, 4).l('nieter', -2, 11).sag('Mit Schwung rennst du Löscher einfach um!', 14).wand(1, 14).boden(14).sag('An dunklen Wänden kannst du laufen.', 30);
+    c.boden(22).sag('Da vorn ist eine Lücke. Springen!').leer(4.5).boden(11).leer(5).boden(16).g(0, 4).l('nieter', -2, 11).sag('Mit Schwung rennst du Löscher einfach um!', 14).wand(1, 14).boden(14).sag('An Wänden mit orangen Pfeilen kannst du laufen.', 30);
     c.boden(26).sperre(16).tuer(5).sag('Unter der Sperre durch und mit Tempo durchs Glas.', 24).sag('Rutsch unter dem Tisch durch. Vertrau mir.', 3).tischsaal(5).boden(16).sag('Orange Platten schleudern dich nach vorn.', 14).schleuder().boden(20).sag('Hier geht es ums Eck, den Pfeilen nach!', 8).quer(1, 'wand').boden(20).l('kies', 2, 8).sag('Haken gedrückt halten, du fliegst zum orangen Ring.', 12).haken(1).boden(20).g(-3, 6);
     c.sag('Tor zu! Wirf Jimmy oben auf die orange Waage.', 0).waagensaal(1, 1).boden(14).zick(1, 2).boden(18).g(0, 6).sag('Den Pfeilen nach, oder durch die Scheibe.', 4).schlange(2, 1, [1]).boden(14).seit(3).boden(16).scheibe().boden(20).sag('Orangensaft! Jimmy trifft den auch von hier.', 10).leer(6).ziel(1); } },
   { saat: 7, name: 'Nachprüfung', motto: 'Diesmal mit Anlauf', ziel: 65, baue() { const c = strecke(9);
@@ -127,4 +143,4 @@ const LEVELS = [
 ];
 for (const l of LEVELS) Object.assign(l, { start: [0, .1, 4], tief: -13 });
 function ladeLevel(i) { ortWeg(); leere(); ortLicht(i >> 1); gegnerWeg(); saftWeg(); bossWeg(); waffenWeg(); raumWeg(); LV = LEVELS[i]; LV.hinweise = []; LV.marken = []; LV.plan = []; LV.hallen = []; LV.baue(); sorten(LV.saat, i); einrichten(LV.saat, i);
-  LV.hallen.forEach((h, n) => { if (h.z1 - h.z0 < 17) return; for (let z = h.z1 - 14, k = 0; z > h.z0 + 8; z -= 62, k++) { const s = k % 2 ? 1 : -1; schrift(k % 2 ? LV.name.toUpperCase() : 'HALLE ' + (i + 1) + '-' + (n + 1), s < 0 ? h.x0 + .07 : h.x1 - .07, 12.4, z, k % 2 ? 17 : 13, s < 0 ? Math.PI / 2 : -Math.PI / 2, '#3a403d', .42); } }); }
+  LV.hallen.forEach((h, n) => { if (h.z1 - h.z0 < 17) return; for (let z = h.z1 - 14, k = 0; z > h.z0 + 8; z -= 62, k++) { const s = k % 2 ? 1 : -1; schrift(k % 2 ? LV.name.toUpperCase() : 'HALLE ' + (i + 1) + '-' + (n + 1), s < 0 ? h.x0 + .07 : h.x1 - .07, 12.4, z, k % 2 ? 17 : 13, s < 0 ? Math.PI / 2 : -Math.PI / 2, '#3a403d', .42); } }); verschmelzen(); funkenWeg(); }

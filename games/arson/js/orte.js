@@ -31,10 +31,19 @@ const ORTE = [
     plakate: ['DRUCK|ist auch nur ein Gefühl', 'NICHT DREHEN|Nicht. Drehen.', 'KELLER|Aussicht: keine'], ansagen: ['Der Druck steigt. Die Stimmung nicht.', 'Achtung, die Hauptpumpe hat schlecht geschlafen.', 'Wer am orangen Rad dreht, dreht am orangen Rad.'] }
 ];
 let ORT = ORTE[0]; const BALKONE = [], ZUSCHAUER = [], DREHER = [];
-Object.assign(STOFF, { bodenp: STOFF.hell.clone(), streif: new THREE.MeshLambertMaterial({ color: '#888888' }) }); glanz(STOFF.bodenp, .8, .3);
+Object.assign(STOFF, { bodenp: STOFF.hell.clone(), streif: new THREE.MeshBasicMaterial({ color: '#888888' }) }); STOFF.plat = STOFF.hell.clone(); STOFF.rahmen = new THREE.MeshLambertMaterial({ color: '#ff7a14' }); glanz(STOFF.rahmen, 2); STOFF.glut = new THREE.MeshBasicMaterial({ map: STOFF.hell.map }); glanz(STOFF.bodenp, 1); glanz(STOFF.plat, 1);
+/* Der Anstrich je Ort: überall helle Fliesen, dazu eigene Leuchtfarben. neon: Streifen und Fensterrahmen, kante: Glut ganz unten, plat: Plattformen und Wände zum Laufen, amb: Grundlicht */
+const STIL = [
+  { wand: '#f6f8f8', boden: '#eef1f3', dunkel: '#b9c0c9', plat: '#3f9ad6', neon: [.16, .7, 1.25], kante: '#ff6a1c', lampe: [1, 1.02, 1.06], amb: [0.125, 0.151, 0.198], nebel: '#2a323c' },
+  { wand: '#f1f7f3', boden: '#e9f1eb', dunkel: '#adbcb3', plat: '#46b878', neon: [.2, 1.1, .5], kante: '#ff8a1f', lampe: [1.04, 1.04, .95], amb: [0.125, 0.16, 0.176], nebel: '#26332d' },
+  { wand: '#f8f5f0', boden: '#f0ede8', dunkel: '#b8b4b0', plat: '#4a86d0', neon: [1.25, .5, .12], kante: '#ff6a1c', lampe: [1.08, 1, .9], amb: [0.138, 0.146, 0.173], nebel: '#322d2a' },
+  { wand: '#cfdae8', boden: '#c2cfde', dunkel: '#7f8da0', plat: '#2f7fc4', neon: [.08, .95, 1.2], kante: '#ff7a1a', lampe: [.8, .76, .68], amb: [0.075, 0.102, 0.163], nebel: '#111a27' },
+  { wand: '#f6f1f6', boden: '#eee7ef', dunkel: '#b3a8b8', plat: '#8a6bd6', neon: [.95, .28, 1.2], kante: '#ff9a1f', lampe: [1.06, .98, 1], amb: [0.133, 0.135, 0.192], nebel: '#2d2534' },
+  { wand: '#f8f3e9', boden: '#efe9dc', dunkel: '#b7ae9e', plat: '#e09a2c', neon: [1.3, .72, .12], kante: '#e8431f', lampe: [1.1, 1, .84], amb: [0.135, 0.14, 0.15], nebel: '#332b20' },
+  { wand: '#dadcdf', boden: '#cdd0d4', dunkel: '#868c95', plat: '#c23a34', neon: [1.35, .16, .1], kante: '#ff5a14', lampe: [.88, .76, .72], amb: [0.095, 0.102, 0.131], nebel: '#221a1c' }];
 function ortLicht(i) {
-  const O = ORT = ORTE[i % ORTE.length]; STOFF.hell.color.set(O.wand); STOFF.bodenp.color.set(O.boden); STOFF.dunkel.color.set(O.dunkel); STOFF.lauf.color.set(O.lauf); STOFF.fenster.color.set(O.fenster); STOFF.streif.color.set(O.streif); STOFF.licht.color.setRGB(...O.lampe);
-  LICHT.lT.value.set(...O.lampe); LICHT.gB.value.set(...O.grund); szene.background = szene.fog.color.set(O.nebel).clone(); szene.fog.near = O.nacht ? 22 : 40; szene.fog.far = O.weit; himmelslicht.intensity = O.himmel; sonne.intensity = O.sonne; STAUB.material.color.set(O.staub);
+  const O = ORT = Object.assign(ORTE[i % ORTE.length], STIL[i % STIL.length]), N = new THREE.Color().setRGB(...O.neon); STOFF.hell.color.set(O.wand); STOFF.bodenp.color.set(O.boden).multiplyScalar(.72); STOFF.dunkel.color.set(O.dunkel); STOFF.lauf.color.set(O.wand); STOFF.plat.color.set(O.plat); STOFF.glut.color.set(O.kante).multiplyScalar(1.25); O.streif = '#' + N.clone().multiplyScalar(.8).getHexString(); STOFF.streif.color.copy(N).multiplyScalar(2.4); STOFF.licht.color.setRGB(...O.lampe).multiplyScalar(3.2);
+  LICHT.lT.value.set(...O.lampe); LICHT.gB.value.set(...O.amb); LICHT.aF.value.set(...O.neon); LICHT.kF.value.set(O.kante); szene.background = szene.fog.color.set(O.nebel).clone(); szene.fog.near = O.nacht ? 26 : 45; szene.fog.far = O.weit; himmelslicht.intensity = O.nacht ? .8 : 1.1; sonne.intensity = O.nacht ? .5 : .8; STAUB.material.color.set(O.staub);
 }
 /* Große Wandbilder, je Ort eins, auf Leinwand gemalt */
 const BILDER = {}, MALER = {
@@ -45,6 +54,8 @@ const BILDER = {}, MALER = {
   regal(g) { const z = zufall(3); g.fillStyle = '#3f4c52'; for (let y = 105; y < 448; y += 112) g.fillRect(0, y, 1024, 12); for (let x = 0; x < 1030; x += 204) g.fillRect(x - 6, 0, 13, 448); for (let y = 105; y < 448; y += 112) for (let x = 14; x < 1000;) { const w = 40 + z() * 60, h = 38 + z() * 52; if (x % 204 + w < 196 && z() < .86) { g.fillStyle = ['#c7a06c', '#b98f5a', '#a98452', '#d4b484'][z() * 4 | 0]; g.fillRect(x, y - h, w, h); g.fillStyle = '#e2cb9d'; g.fillRect(x + w * .42, y - h, w * .14, h); } x += w + 6; } },
   rohre(g) { for (const [y, d, f, h] of [[60, 54, '#7c8a86', '#a9b5b1'], [150, 34, '#a5402f', '#cf6d58'], [215, 70, '#5e6b67', '#8a9793'], [320, 40, '#8a7a45', '#b9a868'], [390, 48, '#6f7d79', '#9ba8a4']]) { g.fillStyle = f; g.fillRect(0, y, 1024, d); g.fillStyle = h; g.fillRect(0, y + d * .18, 1024, d * .16); for (let x = 110 + y; x < 1024; x += 250) { g.fillStyle = f; g.fillRect(x, y - 8, 26, d + 16); g.fillStyle = '#0003'; g.fillRect(x + 26, y, 8, d); } } for (const x of [230, 720]) { g.fillStyle = '#f6f3e4'; g.beginPath(); g.arc(x, 250, 58, 0, 7); g.fill(); g.lineWidth = 9; g.strokeStyle = '#2b3032'; g.stroke(); g.beginPath(); g.moveTo(x, 250); g.lineTo(x + 34, 222); g.strokeStyle = '#a5402f'; g.stroke(); } }
 };
+/* Großes Beobachtungsfenster mit Neonrahmen */
+function schaufenster(x, s, q) { const K = (d, y0, y1, z0, z1, m) => kasten(Math.min(x, x - s * d), y0, z0, Math.max(x, x - s * d), y1, z1, m, false); K(.1, 7.4, 12.4, q - 7, q + 7, 'schau'); for (const y of [7.3, 12.4]) K(.24, y, y + .1, q - 7.1, q + 7.1, 'streif'); for (const z of [q - 7.1, q + 7]) K(.24, 7.3, 12.5, z, z + .1, 'streif'); }
 function wandbild(art) { if (BILDER[art]) return BILDER[art]; const c = document.createElement('canvas'); c.width = 1024; c.height = 448; MALER[art](c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return BILDER[art] = t; }
 const PLAKAT = new Map();
 function plakat(text, x, y, z, dreh) { // Werksplakat mit kleinem Löscher
@@ -70,14 +81,14 @@ function einrichten(nr, platz) {
   }
   // Wände der Hallen: Sockelstreifen, Wandbilder, Plakate, Uhren
   let n = 0; LV.hallen.forEach(h => { const l = h.z1 - h.z0; for (const s of [-1, 1]) { const x = s < 0 ? h.x0 : h.x1, a = [x, x - s * .06].sort((p, q) => p - q); kasten(a[0], 5.4, h.z0, a[1], 5.75, h.z1, 'streif', false); kasten(a[0], -5.6, h.z0, a[1], -4.4, h.z1, 'streif', false); const dreh = s < 0 ? Math.PI / 2 : -Math.PI / 2;
-      for (let q = h.z1 - 11 - (s < 0 ? 0 : 16); q > h.z0 + 9; q -= 32) { n++; const X = x - s * .08; if (O.bild === 'uhr') { wanduhr(x - s * .2, 10.4, q, dreh); continue; } const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 6.1), new THREE.MeshLambertMaterial({ map: wandbild(O.bild), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(X, 9.3, q); m.rotation.y = dreh; LEVELG.add(m); }
+      for (let q = h.z1 - 11 - (s < 0 ? 0 : 16); q > h.z0 + 9; q -= 32) { n++; const X = x - s * .08; if (O.bild === 'uhr') { wanduhr(x - s * .2, 10.4, q, dreh); continue; } schaufenster(x, s, q); }
       for (let q = h.z1 - 6 - (s < 0 ? 9 : 0); q > h.z0 + 4; q -= 19) plakat(O.plakate[n++ % O.plakate.length], x - s * .09, 2.9, q, dreh); } });
   disketten(platz, z); zeugFertig();
 }
 /* Balkone neben der Bahn: hier leben die Roboter, die nichts von dir wollen */
 function balkon(mx, s, q, z) {
   const a = mx + s * 8.5, b = mx + s * 12, x0 = Math.min(a, b), x1 = Math.max(a, b), m = mx + s * 10.3; for (const y of [.1, 2]) if (stoesst(WELT, m, y, q, 1.6, 1.7)) return; if (stoesst(WELT, m, .1, q - 2, 2, 1) || stoesst(WELT, m, .1, q + 2, 2, 1)) return;
-  kasten(x0, -.35, q - 2.9, x1, 0, q + 2.9, 'bodenp'); kasten(x0, -.7, q - 2.6, x1, -.35, q - 2.3, 'streif', false); kasten(x0, -.7, q + 2.3, x1, -.35, q + 2.6, 'streif', false);
+  kasten(x0, -.35, q - 2.9, x1, 0, q + 2.9, 'plat'); kasten(x0, -.7, q - 2.6, x1, -.35, q - 2.3, 'streif', false); kasten(x0, -.7, q + 2.3, x1, -.35, q + 2.6, 'streif', false);
   BALKONE.push({ x: m, z: q, s, mx }); const G = ORT.gruppen[Math.floor(z() * ORT.gruppen.length)]; for (const [art, dx, dz, dr = 0, y = 0] of G) zeug(art, m + s * .75 + dx * .5 * -s, y, q - 1.4 + dz * .9, dr - s * .6); zuschauer(m - s * .5, q + 1.2, s, z);
 }
 /* Disketten: drei je Level, für Jimmys Kleiderschrank */

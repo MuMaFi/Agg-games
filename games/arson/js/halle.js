@@ -2,16 +2,18 @@
 /* Testhalle: feste Kästen für Rechnung und Bild zugleich. */
 const WELT = [], GLAS = [], SPLITTER = [], LEVELG = new THREE.Group();
 const szene = new THREE.Scene(); szene.background = new THREE.Color('#d9dcda'); szene.fog = new THREE.Fog('#d9dcda', 40, 160); szene.add(LEVELG);
-function plattenBild(grund, fuge, zahl) { // Platten mit Fuge und heller Kante
-  const c = document.createElement('canvas'), n = 256; c.width = c.height = n; const g = c.getContext('2d'); let r = zahl * 7919 + 11; const z = () => (r = r * 16807 % 2147483647) / 2147483647;
+// Fliesen von einem Meter mit feiner dunkler Fuge, jede Fliese einen Hauch anders. Alle vier Meter eine kräftigere Fuge
+function plattenBild(grund, fuge, zahl, breit = 2) {
+  const c = document.createElement('canvas'), n = 512, m = n / 4; c.width = c.height = n; const g = c.getContext('2d'); let r = zahl * 7919 + 11; const z = () => (r = r * 16807 % 2147483647) / 2147483647;
   g.fillStyle = grund; g.fillRect(0, 0, n, n);
-  for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = `rgba(${z() < .5 ? '0,20,10' : '255,255,255'},${.02 + z() * .06})`; g.fillRect(x * 128, y * 128, 128, 128); g.strokeStyle = fuge; g.lineWidth = 3; g.strokeRect(x * 128 + 1.5, y * 128 + 1.5, 125, 125); g.strokeStyle = '#ffffff66'; g.lineWidth = 1; g.strokeRect(x * 128 + 5, y * 128 + 5, 118, 118); }
-  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(20,40,30,${z() * .05})`; g.fillRect(z() * n, z() * n, 1 + z() * 5, 1 + z() * 2); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; return t;
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const X = x * m, Y = y * m; g.fillStyle = `rgba(${z() < .5 ? '20,30,50' : '255,255,255'},${.01 + z() * .05})`; g.fillRect(X, Y, m, m); const v = g.createLinearGradient(X, Y, X + m, Y + m); v.addColorStop(0, '#ffffff22'); v.addColorStop(.5, '#ffffff00'); v.addColorStop(1, '#0a142818'); g.fillStyle = v; g.fillRect(X, Y, m, m); }
+  g.strokeStyle = fuge; for (let i = 0; i <= 4; i++) { g.lineWidth = i % 4 ? breit : breit * 1.6; for (const [a, b, e, f] of [[i * m, 0, i * m, n], [0, i * m, n, i * m]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(e, f); g.stroke(); } }
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(20,30,50,${z() * .035})`; g.fillRect(z() * n, z() * n, 1 + z() * 9, 1 + z() * 2); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-const STOFF = { hell: ['#eceeec', '#b3b8b5', 1], dunkel: ['#8f9592', '#6d7370', 2], lauf: ['#b4bab7', '#7e8582', 3], holz: ['#474c49', '#2b2f2d', 4] };
+const STOFF = { hell: ['#eef0f1', '#8f989f', 1], dunkel: ['#7a818b', '#343a42', 2], lauf: ['#e8eef3', '#7d95a8', 3], holz: ['#3a3f45', '#181b1f', 4] };
 for (const k in STOFF) STOFF[k] = new THREE.MeshLambertMaterial({ map: plattenBild(...STOFF[k]) });
-Object.assign(STOFF, { licht: new THREE.MeshBasicMaterial({ color: '#ffffff' }), glas: new THREE.MeshLambertMaterial({ color: '#dfe9e6', transparent: true, opacity: .36 }), feder: new THREE.MeshLambertMaterial({ color: '#f0752a', emissive: '#7a2c05' }), saft: new THREE.MeshLambertMaterial({ color: '#ff9a1f', emissive: '#a84a00', transparent: true, opacity: .88 }), loch: new THREE.MeshBasicMaterial({ color: '#2d3230' }), fenster: new THREE.MeshBasicMaterial({ color: '#f7faf9' }) });
+Object.assign(STOFF, { licht: new THREE.MeshBasicMaterial({ color: '#ffffff' }), glas: new THREE.MeshLambertMaterial({ color: '#cfe8ff', emissive: '#1b3a55', transparent: true, opacity: .3 }), feder: new THREE.MeshLambertMaterial({ color: '#ff8a2a', emissive: '#ff5a10', emissiveIntensity: .9 }), saft: new THREE.MeshLambertMaterial({ color: '#ff9a1f', emissive: '#a84a00', transparent: true, opacity: .88 }), loch: new THREE.MeshBasicMaterial({ color: '#2d3230' }), fenster: new THREE.MeshBasicMaterial({ color: '#f7faf9' }) });
 function kasten(x0, y0, z0, x1, y1, z1, stoff = 'hell', fest = true) {
   const w = x1 - x0, h = y1 - y0, d = z1 - z0, g = new THREE.BoxGeometry(w, h, d), u = g.attributes.uv, m = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
   for (let i = 0; i < u.count; i++) { const f = m[i >> 2]; u.setXY(i, u.getX(i) * f[0] / 4, u.getY(i) * f[1] / 4); }
@@ -19,7 +21,7 @@ function kasten(x0, y0, z0, x1, y1, z1, stoff = 'hell', fest = true) {
   const k = { a: [x0, y0, z0], b: [x1, y1, z1], bild: o, stoff }; if (fest) WELT.push(k); if (stoff === 'glas') GLAS.push(k); return k;
 }
 const himmelslicht = new THREE.HemisphereLight('#ffffff', '#a3a9a6', 1.9); szene.add(himmelslicht);
-const sonne = new THREE.DirectionalLight('#fff4dc', 1.7); sonne.position.set(7, 22, 6); sonne.castShadow = false; sonne.shadow.mapSize.set(1024, 1024); Object.assign(sonne.shadow.camera, { left: -16, right: 16, top: 22, bottom: -22, far: 50 }); sonne.shadow.bias = -.002; szene.add(sonne, sonne.target);
+const sonne = new THREE.DirectionalLight('#fff4dc', 1.7); sonne.position.set(7, 22, 6); sonne.castShadow = true; sonne.shadow.mapSize.set(1536, 1536); sonne.shadow.radius = 3; Object.assign(sonne.shadow.camera, { left: -16, right: 16, top: 22, bottom: -22, far: 50 }); sonne.shadow.bias = -.0006; sonne.shadow.normalBias = .06; szene.add(sonne, sonne.target);
 function strahl(o, d, weit) { // erster Treffer eines Strahls
   let best = null, t0 = weit;
   for (const k of WELT) { let a = 0, b = t0; for (let i = 0; i < 3 && a <= b; i++) { if (Math.abs(d[i]) < 1e-7) { if (o[i] < k.a[i] || o[i] > k.b[i]) b = -1; continue; } let p = (k.a[i] - o[i]) / d[i], q = (k.b[i] - o[i]) / d[i]; if (p > q) [p, q] = [q, p]; a = Math.max(a, p); b = Math.min(b, q); } if (a <= b && a > 0 && a < t0) { t0 = a; best = k; } }

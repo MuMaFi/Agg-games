@@ -6,7 +6,7 @@ const FORMEN = { b: (w, h, d) => new THREE.BoxGeometry(w, h, d), z: (a, b, h, n 
 function bau(teile) {
   const P = [], N = [], C = [], m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), eins = new THREE.Vector3(1, 1, 1), f = new THREE.Color();
   for (const [form, farbe, x = 0, y = 0, z = 0, a = 0, b = 0, c = 0] of teile) {
-    const g0 = FORMEN[form[0]](...form.slice(1)), g = g0.toNonIndexed(); g.applyMatrix4(m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(a, b, c)), eins)); f.set(farbe);
+    const g0 = FORMEN[form[0]](...form.slice(1)), g = g0.toNonIndexed(); g.applyMatrix4(m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(a, b, c)), eins)); if (farbe.endsWith('!')) f.set(farbe.slice(0, -1)).multiplyScalar(5); else f.set(farbe); /* ! am Ende: leuchtet */
     P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) C.push(f.r, f.g, f.b); g0.dispose(); g.dispose();
   }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.computeBoundingSphere(); return G;

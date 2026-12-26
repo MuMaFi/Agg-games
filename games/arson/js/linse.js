@@ -1,0 +1,57 @@
+'use strict';
+/* Bildkette: Spiegelbild des Bodens, Halle, dunkle Ecken (Ambient Occlusion), Leuchten heller Flächen, Farbränder und Vignette.
+   LINSE.stufe: 0 alles, 1 ohne Schlagschatten, 2 kleineres Spiegelbild, 3 ohne Umgebungsverdeckung, 4 ohne Spiegelbild, 5 ganz ohne Nachbearbeitung */
+/* Güte: erst sparen Schatten und Effekte, dann erst die Schärfe. [Stufe der Bildkette, Auflösung] */
+const GUETEN = [[0, 1], [1, 1], [2, 1], [2, .85], [3, .85], [4, .85], [4, .7], [5, .85], [5, .6]], GRAFIK = { auto: null, hoch: 0, mittel: 2, einfach: 7 };
+const LINSE = { stufe: 0, geht: true, w: 0, h: 0, tempo: 0, szene: new THREE.Scene(), kam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), spk: new THREE.PerspectiveCamera(), m: {} };
+(function () {
+  const L = LINSE, V = 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0., 1.); }', M = (uni, f) => new THREE.ShaderMaterial({ uniforms: uni, vertexShader: V, fragmentShader: 'varying vec2 u;\n' + f, depthTest: false, depthWrite: false, toneMapped: false }), T = () => ({ value: null }), v2 = () => ({ value: new THREE.Vector2() });
+  L.f = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); L.f.frustumCulled = false; L.szene.add(L.f);
+  const TIEFE = 'uniform highp sampler2D tT; uniform vec4 pj; uniform vec2 ga; float lin(float d) { return pj.x * pj.y / (pj.y - d * (pj.y - pj.x)); } /* immer genau in die Mitte eines Tiefenpunkts greifen, sonst entstehen Streifen */ vec3 ort(vec2 q) { q = (floor(q * ga) + .5) / ga; float z = lin(texture2D(tT, q).r); return vec3((q * 2. - 1.) * pj.zw * z, z); }\n';
+  // Verdeckung: zwölf Proben auf einer Spirale, Normale aus der Tiefe
+  L.m.ao = M({ tT: T(), pj: { value: new THREE.Vector4() }, px: v2(), ga: v2(), hoch: { value: 1 } }, TIEFE + `uniform vec2 px; uniform float hoch;
+    void main() { vec3 p = ort(u); if (p.z > 70.) { gl_FragColor = vec4(1.); return; } vec3 a = ort(u + vec2(px.x, 0.)) - p, b = p - ort(u - vec2(px.x, 0.)), c = ort(u + vec2(0., px.y)) - p, d = p - ort(u - vec2(0., px.y)); vec3 x = abs(a.z) < abs(b.z) ? a : b, y = abs(c.z) < abs(d.z) ? c : d, n = normalize(cross(y, x));
+      vec2 g = floor(gl_FragCoord.xy); float w = mod(g.x, 4.) * 4. + mod(g.y * 7. + g.x * 3., 16.), s = 0., r = min(.26, 1.7 * hoch / p.z); w *= .3927;
+      for (int i = 0; i < 12; i++) { float t = (float(i) + .5) / 12., k = w + float(i) * 2.4; vec3 q = ort(u + vec2(cos(k) / pj.z * pj.w, sin(k)) * r * t) - p; float l = dot(q, q); s += max(0., dot(q, n) - .03 - .006 * p.z / max(.12, abs(dot(n, normalize(p))))) / (l + .06) * step(l, 9.); }
+      float o = clamp(1. - s * .2, 0., 1.); gl_FragColor = vec4(mix(o * o, 1., smoothstep(35., 70., p.z)), min(1., p.z / 70.), 0., 1.); }`);
+  L.m.weich = M({ t: T(), px: v2() }, 'uniform sampler2D t; uniform vec2 px; void main() { vec2 c = texture2D(t, u).rg; float s = 0., g = 0.; for (int i = -2; i < 2; i++) for (int j = -2; j < 2; j++) { vec2 q = texture2D(t, u + (vec2(i, j) + .5) * px).rg; float w = 1. / (1. + abs(q.g - c.g) * 260.); s += q.r * w; g += w; } gl_FragColor = vec4(s / g, c.g, 0., 1.); }');
+  // Tusche: schwarze Linie an jeder Kante, dazu die Verdeckung. Auf ebenen Flächen ist 1/Tiefe im Bild linear, jeder Knick fällt also auf
+  L.m.tusche = M({ tT: T(), a: T(), px: v2(), pj: { value: new THREE.Vector4() }, an: { value: 1 } }, `uniform highp sampler2D tT; uniform sampler2D a; uniform vec2 px; uniform vec4 pj; uniform float an; float w(vec2 q) { return (pj.y - texture2D(tT, q).r * (pj.y - pj.x)) / (pj.x * pj.y); }
+    void main() { float m = w(u), z = 1. / max(m, 1e-4); vec2 x = vec2(px.x, 0.), y = vec2(0., px.y); float k = max(abs(w(u + x) + w(u - x) - 2. * m), abs(w(u + y) + w(u - y) - 2. * m)) / m / (px.y * pj.w * 2.); float s = smoothstep(.22, .6, k) * .8 * (1. - smoothstep(28., 75., z)); vec3 c = vec3(1.); if (an > .5) { float o = texture2D(a, u).r; c = mix(vec3(o), pow(vec3(o), vec3(1.15, 1.05, .9)), .6); } gl_FragColor = vec4(mix(c, vec3(.03, .035, .045), s), 1.); }`); Object.assign(L.m.tusche, { blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, transparent: true });
+  L.m.hell = M({ t: T(), px: v2() }, 'uniform sampler2D t; uniform vec2 px; void main() { vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec3 q = min(texture2D(t, u + (vec2(i / 2, i - i / 2 * 2) * 2. - 1.) * px).rgb, vec3(12.)); float h = max(q.r, max(q.g, q.b)); c += q * max(0., h - 1.05) / max(h, .001); } gl_FragColor = vec4(c * .25, 1.); }');
+  L.m.ab = M({ t: T(), px: v2() }, 'uniform sampler2D t; uniform vec2 px; void main() { gl_FragColor = vec4((texture2D(t, u).rgb * 4. + texture2D(t, u + px).rgb + texture2D(t, u - px).rgb + texture2D(t, u + vec2(px.x, -px.y)).rgb + texture2D(t, u - vec2(px.x, -px.y)).rgb) * .125, 1.); }');
+  L.m.auf = M({ t: T(), px: v2() }, 'uniform sampler2D t; uniform vec2 px; void main() { vec3 c = vec3(0.); for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) c += texture2D(t, u + vec2(i, j) * px).rgb * float((2 - abs(i)) * (2 - abs(j))); gl_FragColor = vec4(c / 16., 1.); }'); L.m.auf.blending = THREE.CustomBlending; L.m.auf.blendSrc = L.m.auf.blendDst = THREE.OneFactor; L.m.auf.transparent = true;
+  // Zusammensetzen: Farbränder zum Rand hin, Tonwerte wie im Kino
+  L.m.fertig = M({ t: T(), b: T(), an: { value: new THREE.Vector4() }, zeit: { value: 0 } }, `uniform sampler2D t, b; uniform vec4 an; uniform float zeit;
+    vec3 aces(vec3 v) { v *= 1.6667; v = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777) * v; v = (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .432951) + .238081); return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * v, 0., 1.); }
+    void main() { vec2 d = u - .5; float r2 = dot(d, d); vec2 o = d * r2 * an.z; vec3 c = vec3(texture2D(t, u + o).r, texture2D(t, u).g, texture2D(t, u - o).b);
+      c += texture2D(b, u).rgb * an.y; c *= 1. - an.w * smoothstep(.06, .5, r2);
+      c = aces(c); float gr = dot(c, vec3(.3, .59, .11)); c = mix(vec3(gr), c, 1.05); c += vec3(-.012, -.002, .02) * (1. - gr) * smoothstep(0., .25, gr); c = pow(c, vec3(1. / 2.2)); c += (fract(sin(dot(gl_FragCoord.xy + zeit, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .018; gl_FragColor = vec4(c, 1.); }`);
+})();
+function linseGroesse(w, h) {
+  const L = LINSE; if (L.w === w && L.h === h && L.gebaut === L.stufe) return; L.w = w; L.h = h; L.gebaut = L.stufe; for (const k of ['bild', 'ao', 'ao2', 'sp']) if (L[k]) { L[k].dispose(); L[k] = null; } for (const q of L.bl || []) q.dispose(); L.bl = [];
+  const Z = (x, y, o = {}) => new THREE.WebGLRenderTarget(Math.max(2, x | 0), Math.max(2, y | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o }); if (!L.geht || L.stufe > 4) return;
+  L.bild = Z(w, h, { depthBuffer: true, samples: w * h > 1.6e6 ? 2 : 4 }); L.bild.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+  if (L.stufe < 3) { L.ao = Z(w / 2, h / 2, { type: THREE.UnsignedByteType }); L.ao2 = Z(w / 2, h / 2, { type: THREE.UnsignedByteType }); } for (let i = 0, a = w / 4, b = h / 4; i < 4; i++, a /= 2, b /= 2) L.bl.push(Z(a, b));
+  if (L.stufe < 4) { const k = L.stufe < 2 ? .5 : .32; L.sp = Z(w * k, h * k, { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); }
+}
+function gueteSetzen(i) { S.gi = Math.max(0, Math.min(GUETEN.length - 1, i)); const [s, g] = GUETEN[S.gi]; LINSE.stufe = LINSE.geht ? s : 5; S.guete = g; sonne.castShadow = LINSE.stufe < 1; groesse(); }
+function gueteWahl(w) { S.grafik = w in GRAFIK ? w : 'auto'; try { localStorage.arsongrafik = S.grafik; } catch (e) {} let i = GRAFIK[S.grafik]; if (i === null) { i = S.touch === false || !matchMedia('(pointer:coarse)').matches ? 0 : 1; try { const m = localStorage.arsonguete; if (m !== undefined) i = Math.max(0, +m - 1); } catch (e) {} } gueteSetzen(i); }
+// Einen Schritt der Kette über das ganze Bild zeichnen
+function linsePass(m, ziel, uni) { for (const k in uni) { const q = m.uniforms[k]; if (q.value && q.value.set && Array.isArray(uni[k])) q.value.set(...uni[k]); else q.value = uni[k]; } LINSE.f.material = m; bild.setRenderTarget(ziel); bild.render(LINSE.szene, LINSE.kam); }
+/* Die Halle von unten gesehen: Kamera an y = 0 gespiegelt, alles unter dem Boden abgeschnitten */
+const _sp = { p: new THREE.Plane(), v: new THREE.Vector4(), q: new THREE.Vector4(), b: new THREE.Vector3() };
+function spiegelbild() {
+  const L = LINSE, k = L.spk, y = kam.position.y; if (!L.sp || y < .15) { LICHT.sA.value = 0; return; } kam.updateMatrixWorld(); const dir = kam.getWorldDirection(_sp.b), z = new THREE.Vector3(kam.position.x + dir.x, -(y + dir.y), kam.position.z + dir.z), oben = new THREE.Vector3(0, 1, 0).applyQuaternion(kam.quaternion); oben.y *= -1;
+  k.layers.enable(2); k.position.set(kam.position.x, -y, kam.position.z); k.up.copy(oben); k.lookAt(z); k.fov = kam.fov; k.aspect = kam.aspect; k.near = kam.near; k.far = 55; k.updateProjectionMatrix(); k.updateMatrixWorld(); k.matrixWorldInverse.copy(k.matrixWorld).invert();
+  LICHT.sM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(k.projectionMatrix).multiply(k.matrixWorldInverse);
+  const p = _sp.p.set(new THREE.Vector3(0, 1, 0), .02).applyMatrix4(k.matrixWorldInverse), c = _sp.v.set(p.normal.x, p.normal.y, p.normal.z, p.constant), e = k.projectionMatrix.elements, q = _sp.q; q.x = (Math.sign(c.x) + e[8]) / e[0]; q.y = (Math.sign(c.y) + e[9]) / e[5]; q.z = -1; q.w = (1 + e[10]) / e[14]; c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1 - .003; e[14] = c.w; k.projectionMatrixInverse.copy(k.projectionMatrix).invert();
+  const aus = [STOFF.bodenp, STOFF.plat, STAUB, FUNKEN.eck].filter(o => o.visible), s = bild.shadowMap.autoUpdate; for (const o of aus) o.visible = false; LICHT.sA.value = 0; LICHT.sT.value = null; bild.shadowMap.autoUpdate = false; bild.setRenderTarget(L.sp); bild.clear(); bild.render(szene, k); bild.shadowMap.autoUpdate = s; for (const o of aus) o.visible = true; LICHT.sT.value = L.sp.texture; LICHT.sA.value = 1;
+}
+function linseAuf() { if (!LINSE.geht || LINSE.stufe > 4) { LICHT.sA.value = 0; bild.setRenderTarget(null); return; } spiegelbild(); bild.setRenderTarget(LINSE.bild); }
+// Verdeckung aus der Tiefe der Halle, bevor die Hand darüber kommt
+function linseTiefe() { const L = LINSE; if (!L.bild || L.stufe > 4) return; const h = Math.tan(kam.fov * Math.PI / 360), P = [kam.near, kam.far, h * kam.aspect, h]; if (L.ao) { const w = L.ao.width, g = L.ao.height; linsePass(L.m.ao, L.ao, { tT: L.bild.depthTexture, pj: P, px: [1 / w, 1 / g], ga: [L.w, L.h], hoch: .5 / h }); linsePass(L.m.weich, L.ao2, { t: L.ao.texture, px: [1 / w, 1 / g] }); } linsePass(L.m.tusche, L.bild, { tT: L.bild.depthTexture, a: L.ao2 && L.ao2.texture, an: L.ao ? 1 : 0, pj: P, px: [1 / L.w, 1 / L.h] }); }
+function linseZu() {
+  const L = LINSE; if (!L.bild || L.stufe > 4) return; const B = L.bl; linsePass(L.m.hell, B[0], { t: L.bild.texture, px: [.9 / L.w, .9 / L.h] }); for (let i = 1; i < B.length; i++) linsePass(L.m.ab, B[i], { t: B[i - 1].texture, px: [1 / B[i - 1].width, 1 / B[i - 1].height] }); for (let i = B.length - 1; i; i--) linsePass(L.m.auf, B[i - 1], { t: B[i].texture, px: [1 / B[i].width, 1 / B[i].height] });
+  linsePass(L.m.fertig, null, { t: L.bild.texture, b: B[0].texture, an: [0, .32, .03 + L.tempo * .06, .9], zeit: performance.now() % 1000 });
+}

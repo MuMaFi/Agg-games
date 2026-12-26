@@ -1,11 +1,11 @@
 'use strict';
 /* Bewegliche Raumteile: Flaschentisch, Waage mit Tor, fahrende Plattformen, Pressen, Förderbänder und Zeitkammern. */
 const RAUM = { tische: [], waagen: [], tore: [], fahrer: [], pressen: [], baender: [], kammern: [], uhr: 0 };
-Object.assign(STOFF, { waage: new THREE.MeshLambertMaterial({ color: '#f0a05a', emissive: '#5a2a08' }), presse: new THREE.MeshLambertMaterial({ color: '#5a605d' }) });
+Object.assign(STOFF, { waage: new THREE.MeshLambertMaterial({ color: '#f0a05a', emissive: '#5a2a08' }), presse: new THREE.MeshLambertMaterial({ color: '#6b737d' }) });
 const FLASCHE = { rumpf: new THREE.CylinderGeometry(.13, .13, .62, 10), kopf: new THREE.CylinderGeometry(.05, .09, .16, 8), weiss: new THREE.MeshLambertMaterial({ color: '#eef1ef' }), rot: new THREE.MeshLambertMaterial({ color: '#f0752a', emissive: '#7a2c05' }) };
 function raumWeg() { for (const k in RAUM) if (Array.isArray(RAUM[k])) RAUM[k].length = 0; RAUM.uhr = 0; }
 function rueck(k, q, d) { k.a[q] += d; k.b[q] += d; k.bild.position.setComponent(q, k.bild.position.getComponent(q) + d); }
-function puff(x, y, z, r = 1.6, farbe = '#ffffff') { const m = new THREE.Mesh(KUGELFORM, new THREE.MeshBasicMaterial({ color: farbe, transparent: true })); m.position.set(x, y, z); szene.add(m); KNALLE.push({ o: m, t: 0, r }); }
+function puff(x, y, z, r = 1.6, farbe = '#ffffff') { const m = new THREE.Mesh(KUGELFORM, new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: .7, depthWrite: false })); m.position.set(x, y, z); m.layers.set(2); szene.add(m); KNALLE.push({ o: m, t: 0, r }); }
 let lobT = 0; function lob(text) { const e = el('lob'); e.textContent = text; e.classList.remove('da'); void e.offsetWidth; e.classList.add('da'); lobT = 1.3; }
 /* Flaschentisch: wer drunter durchrutscht oder draufspringt, bringt ihn zum Einsturz; die Druckflaschen suchen sich jeden Löscher im Raum */
 function tisch(x, z, w = 6, zahl = 9) {
@@ -41,7 +41,7 @@ function pressenSchritt(P, p) {
 }
 /* Aufgemalte Schrift an Wänden, breit = Meter. dreh: 0 zeigt zum Ankommenden, ±90° für Seitenwände */
 const SCHILDER = new Map();
-function schrift(text, x, y, z, breit, dreh = 0, farbe = '#3a403d', deck = .5) {
+function schrift(text, x, y, z, breit, dreh = 0, farbe = '#2a313a', deck = .5) {
   const s = text + farbe; if (!SCHILDER.has(s)) { const c = document.createElement('canvas'), g = c.getContext('2d'), f = '900 150px -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif'; g.font = f; c.width = Math.min(2048, Math.ceil(g.measureText(text).width) + 40); c.height = 200; g.font = f; g.fillStyle = farbe; g.textBaseline = 'middle'; g.fillText(text, 20, 104, c.width - 40); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; for (let i = 0; i < 260; i++) g.fillRect(Math.random() * c.width, Math.random() * 200, 1 + Math.random() * 7, 1 + Math.random() * 2); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.verh = c.height / c.width; SCHILDER.set(s, t); }
   const t = SCHILDER.get(s), o = new THREE.Mesh(new THREE.PlaneGeometry(breit, breit * t.verh), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: deck, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); o.position.set(x, y, z); o.rotation.y = dreh; LEVELG.add(o); return o;
 }
