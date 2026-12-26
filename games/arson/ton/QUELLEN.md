@@ -112,3 +112,17 @@ komponiert und mit eigenen Programmen nachgebauter Analog-Synthesizer erzeugt.
 Die Ansagen der Anlage (`st_*.mp3`) sind eigene Texte, gesprochen mit SVOX Pico
 (freie Sprachausgabe, Apache-Lizenz 2.0) und danach auf feste Tonstufen gezogen,
 damit sie nach Roboter klingen.
+
+## Trommeln in der Musik
+
+Die Lieder (`mus_*.mp3`) sind selbst geschrieben. Die Trommeln darin sind echte
+Aufnahmen aus der Sample-Sammlung von Sonic Pi, alle CC0 (gemeinfrei):
+
+| Trommel | Sample | Quelle |
+|---|---|---|
+| Snare | `sn_dub` von Adriak909 | <http://freesound.org/people/Adriak909/sounds/173142/> |
+| Klatschen auf der Snare | `perc_snap` von SoundCollectah | <http://www.freesound.org/people/SoundCollectah/sounds/109400/> |
+| Hi-Hat geschlossen | `drum_cymbal_closed` von menegass | <http://www.freesound.org/people/menegass/sounds/100053/> |
+| Hi-Hat offen | `drum_cymbal_open` von menegass | <http://www.freesound.org/people/menegass/sounds/100055/> |
+| Becken | `drum_cymbal_hard` von menegass | <http://www.freesound.org/people/menegass/sounds/100056/> |
+| Anschlag der Kick | `bd_haus` von Rodrigo The Mad | <http://freesound.org/people/Rodrigo%20The%20Mad/sounds/137722/> |
