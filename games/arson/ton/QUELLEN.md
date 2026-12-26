@@ -116,11 +116,13 @@ damit sie nach Roboter klingen.
 ## Trommeln in der Musik
 
 Die Lieder (`mus_*.mp3`) sind selbst geschrieben. Die Trommeln darin sind echte
-Aufnahmen aus der Sample-Sammlung von Sonic Pi, alle CC0 (gemeinfrei):
+Aufnahmen von Freesound (fast alle über die Sample-Sammlung von Sonic Pi), alle CC0 (gemeinfrei):
 
 | Trommel | Sample | Quelle |
 |---|---|---|
-| Snare | `sn_dub` von Adriak909 | <http://freesound.org/people/Adriak909/sounds/173142/> |
+| Snare | `Garage City Snare (Snappy)` von Walter_Odington | <https://freesound.org/people/walter_odington/sounds/25671/> |
+| Ausklang der Snare | `elec_filt_snare` von looppool | <http://www.freesound.org/people/looppool/sounds/13141/> |
+| Klatschen auf der Snare | `perc_snap2` von Peram | <http://www.freesound.org/people/Peram/sounds/158615/> |
 | Klatschen auf der Snare | `perc_snap` von SoundCollectah | <http://www.freesound.org/people/SoundCollectah/sounds/109400/> |
 | Hi-Hat geschlossen | `drum_cymbal_closed` von menegass | <http://www.freesound.org/people/menegass/sounds/100053/> |
 | Hi-Hat offen | `drum_cymbal_open` von menegass | <http://www.freesound.org/people/menegass/sounds/100055/> |

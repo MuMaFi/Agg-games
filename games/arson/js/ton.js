@@ -49,7 +49,7 @@ function jimmy(n) {
   if (!L || !L.length) { if (JIMMY[n]) JIMMY[n](); return; } const s = c.createBufferSource(), g = c.createGain(), m = { s, g }; s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = .95 + Math.random() * .12; s.connect(g); g.connect(TON.j); s.onended = () => { if (TON.mund === m) TON.mund = null; }; TON.mund = m; s.start();
 }
 /* Musik: eigene Stücke im Klang alter Analog-Synthesizer, fertig gerendert in ton/mus_*.mp3 (siehe ton/QUELLEN.md). Länge der Schleife in Sekunden; die Datei klingt danach noch aus, der nächste Durchlauf setzt genau auf Schlag ein */
-const STUECK = {nacht: 85.1613, schacht: 86.5574, presse: 83.8095, lauf: 81.2308, willy: 80.0, ende: 51.4286}, WANN = ['nacht', 'nacht', 'schacht', 'lauf', 'presse', 'lauf', 'schacht', 'nacht', 'presse', 'presse', 'schacht', 'lauf', 'nacht', 'willy'];
+const STUECK = {nacht: 69.5652, schacht: 64.0, presse: 78.6885, lauf: 59.2593, willy: 61.5385, ende: 45.7143}, WANN = ['nacht', 'nacht', 'schacht', 'lauf', 'presse', 'lauf', 'schacht', 'nacht', 'presse', 'presse', 'schacht', 'lauf', 'nacht', 'willy'];
 const BAND = { name: '', b: null, q: [], pos: 0, vor: 0, laedt: 0 };
 function bandStart(t) { const c = TON.c, s = c.createBufferSource(), g = c.createGain(); s.buffer = BAND.b; s.playbackRate.value = BAND.tempo || 1; s.connect(g); g.connect(TON.m); const e = { s, g }; s.onended = () => { BAND.q = BAND.q.filter(x => x !== e); }; BAND.q.push(e); s.start(t); }
 function bandSchritt(echt) {
