@@ -15,7 +15,7 @@ const SCHRANK = { g: new THREE.Group(), beine: [], prop: null };
 RUMPEL.g.add(SCHRANK.g);
 function anziehen() {
   const an = STAND.an || (STAND.an = {}); SCHRANK.g.clear(); SCHRANK.prop = null; for (const b of SCHRANK.beine) b.removeFromParent(); SCHRANK.beine.length = 0; RUMPEL.farbe = '#8dffa2'; RUMPEL.miene = '';
-  for (const o of OUTFITS) { if (an[o.art] !== o.id) continue; if (o.farbe) RUMPEL.farbe = o.farbe; if (o.teile) netz(o.form || (o.form = bau(o.teile)), SCHRANK.g); if (o.dreh) SCHRANK.prop = netz(o.form2 || (o.form2 = bau(o.dreh)), SCHRANK.g, 0, 1.19); if (o.bein) for (const b of RUMPEL.beine) SCHRANK.beine.push(netz(o.form || (o.form = bau(o.bein)), b)); }
+  for (const o of OUTFITS) { if (an[o.art] !== o.id) continue; if (o.farbe) RUMPEL.farbe = o.farbe; if (o.teile) netz(o.form || (o.form = bau(o.teile)), SCHRANK.g); if (o.dreh) SCHRANK.prop = netz(o.form2 || (o.form2 = bau(o.dreh)), SCHRANK.g, 0, 1.19); if (o.bein) for (const b of RUMPEL.beine) { const n = netz(o.form || (o.form = bau(o.bein)), b); n.scale.set(.36, 1, .55); SCHRANK.beine.push(n); } }
 }
 function schrankSchritt(dt, tempo) { if (SCHRANK.prop) SCHRANK.prop.rotation.y += dt * (3 + tempo * 2.5); }
 function schrankSeite() {

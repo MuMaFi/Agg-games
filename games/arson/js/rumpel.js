@@ -1,11 +1,12 @@
 'use strict';
-/* Billy, der Kumpel: ein Kasten mit Bildschirmgesicht auf zwei Beinen. Läuft dir hinterher, lässt sich werfen und dient als Sprungfeder. */
+/* Billy, der Kumpel: ein Kasten mit Bildschirmgesicht auf zwanzig Beinen. Läuft dir hinterher, lässt sich werfen und dient als Sprungfeder. */
 const RUMPEL = { g: new THREE.Group(), k: null, art: 'folgt', t: 0, lauf: 0, platt: 0, klappe: 0, spruch: 0, beine: [] };
 (function () {
   const t = (f, c, x, y, z, wo = RUMPEL.g) => { const o = new THREE.Mesh(f, typeof c === 'string' ? new THREE.MeshLambertMaterial({ color: c }) : c); o.position.set(x, y, z); o.castShadow = true; wo.add(o); return o; };
   t(new THREE.BoxGeometry(.8, .56, .56), '#343a40', 0, .62, 0);
   const c = document.createElement('canvas'); c.width = 192; c.height = 128; RUMPEL.bild = c.getContext('2d'); RUMPEL.tafel = new THREE.CanvasTexture(c); RUMPEL.tafel.magFilter = THREE.NearestFilter; RUMPEL.tafel.colorSpace = THREE.SRGBColorSpace; t(new THREE.PlaneGeometry(.66, .42), new THREE.MeshBasicMaterial({ map: RUMPEL.tafel }), 0, .62, .285);
-  for (const s of [-1, 1]) { const b = new THREE.Group(); b.position.set(s * .2, .38, 0); t(new THREE.BoxGeometry(.13, .34, .13), '#1f2327', 0, -.17, 0, b); t(new THREE.BoxGeometry(.18, .09, .27), '#343a40', 0, -.335, .05, b); RUMPEL.g.add(b); RUMPEL.beine.push(b); }
+  // Zwanzig Beine: zwei Reihen zu zehn, leicht gespreizt
+  const bein = bau([[['b', .045, .34, .06], '#1f2327', 0, -.17], [['b', .06, .06, .12], '#4a525a', 0, -.35, .025]]); for (const v of [1, -1]) for (let i = 0; i < 10; i++) { const s = i / 4.5 - 1, h = new THREE.Group(); h.position.set(s * .37, .38, v * .2); h.rotation.set(-v * .22, 0, s * .2); const b = netz(bein, h); RUMPEL.g.add(h); RUMPEL.beine.push(b); }
   szene.add(RUMPEL.g);
 })();
 // Bildschirmgesicht wie auf einem alten Textmonitor: getippte Zeichen, Zeilen und blinkender Cursor
@@ -40,7 +41,7 @@ function rumpelSchritt(dt, p) {
       else if (k.y < p.y - 9 || R.t > 4) R.art = 'folgt'; // in die Grube gefallen: gleich wieder zum Spieler
     }
     k.vy -= 24 * dt; const hoch = k.vy > 0; k.boden = schiebe(k, WELT, k.vx * dt, k.vy * dt, k.vz * dt) && !hoch; if (k.y < -40) k.y = -40;
-    tempo = Math.hypot(k.vx, k.vz); g.position.set(k.x, k.y, k.z); R.lauf += tempo * dt * 3.2; const s = Math.min(1, tempo / 6); R.beine.forEach((b, i) => b.rotation.x = Math.sin(R.lauf + i * Math.PI) * .8 * s);
+    tempo = Math.hypot(k.vx, k.vz); g.position.set(k.x, k.y, k.z); R.lauf += tempo * dt * 3.2; const s = Math.min(1, tempo / 6); R.beine.forEach((b, i) => b.rotation.x = Math.sin(R.lauf * 1.3 + (i % 10) * .9 + (i > 9 ? Math.PI : 0)) * .7 * s);
     if (R.art === 'flug') { g.rotation.x += 13 * dt; g.rotation.z += 5 * dt; } else { const w = tempo > .6 ? Math.atan2(k.vx, k.vz) : Math.atan2(p.x - k.x, p.z - k.z); let d = w - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.set(s * .18, g.rotation.y + d * Math.min(1, 9 * dt), Math.sin(R.lauf) * .13 * s); }
   }
   g.scale.set(1 + R.platt * .5, 1 - R.platt * .7, 1 + R.platt * .5);
