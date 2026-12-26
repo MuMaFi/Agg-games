@@ -6,7 +6,7 @@ frei nutzbar, auch kommerziell, ohne Namensnennung. Die Urheber stehen hier
 trotzdem, als Nachweis und als Dank.
 
 Die Dateien wurden gekürzt, in der Lautstärke angeglichen und nach MP3 (mono)
-umgewandelt. Jimmys Stimme ist eine eigene Aufnahme und liegt in
+umgewandelt. Billys Stimme ist eine eigene Aufnahme und liegt in
 `js/jimmy_ton.js`, die Musik rechnet das Spiel selbst.
 
 | Datei | Original | Quelle |

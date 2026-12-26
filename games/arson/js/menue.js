@@ -1,5 +1,5 @@
 'use strict';
-/* Hauptmenü: Seiten links, rechts steht Jimmy live in der Halle, schaut dir nach und hüpft, wenn man ihn antippt. */
+/* Hauptmenü: Seiten links, rechts steht Billy live in der Halle, schaut dir nach und hüpft, wenn man ihn antippt. */
 const MENUE = { seite: 'haupt', t: 0, hopp: 9, blick: 0, ziel: 0, dran: false };
 const imMenue = () => !el('start').hidden && !FILM.art;
 function menueSeite(n) { MENUE.seite = n; for (const s of document.querySelectorAll('#start section')) s.hidden = s.id !== 'm_' + n; el('start').className = n === 'haupt' ? '' : n === 'jimmy' ? 'schrank' : 'unter'; if (n === 'jimmy') schrankSeite(); if (n === 'level') menueLevel(); if (n === 'haupt') menueStand(); }

@@ -1,21 +1,21 @@
 'use strict';
-/* Jimmy, der Kumpel: ein Kasten mit Bildschirmgesicht auf vier Beinen. Läuft mit wie ein Hund, lässt sich werfen und dient als Sprungfeder. */
+/* Billy, der Kumpel: ein Kasten mit Bildschirmgesicht auf zwei Beinen. Läuft dir hinterher, lässt sich werfen und dient als Sprungfeder. */
 const RUMPEL = { g: new THREE.Group(), k: null, art: 'folgt', t: 0, lauf: 0, platt: 0, klappe: 0, spruch: 0, beine: [] };
 (function () {
   const t = (f, c, x, y, z, wo = RUMPEL.g) => { const o = new THREE.Mesh(f, typeof c === 'string' ? new THREE.MeshLambertMaterial({ color: c }) : c); o.position.set(x, y, z); o.castShadow = true; wo.add(o); return o; };
   t(new THREE.BoxGeometry(.8, .56, .56), '#343a40', 0, .62, 0);
   const c = document.createElement('canvas'); c.width = 192; c.height = 128; RUMPEL.bild = c.getContext('2d'); RUMPEL.tafel = new THREE.CanvasTexture(c); RUMPEL.tafel.magFilter = THREE.NearestFilter; RUMPEL.tafel.colorSpace = THREE.SRGBColorSpace; t(new THREE.PlaneGeometry(.66, .42), new THREE.MeshBasicMaterial({ map: RUMPEL.tafel }), 0, .62, .285);
-  for (const s of [-1, 1]) for (const v of [-1, 1]) { const b = new THREE.Group(); b.position.set(s * .29, .36, v * .18); t(new THREE.BoxGeometry(.13, .36, .13), '#1f2327', 0, -.18, 0, b); RUMPEL.g.add(b); RUMPEL.beine.push(b); }
+  for (const s of [-1, 1]) { const b = new THREE.Group(); b.position.set(s * .2, .38, 0); t(new THREE.BoxGeometry(.13, .34, .13), '#1f2327', 0, -.17, 0, b); t(new THREE.BoxGeometry(.18, .09, .27), '#343a40', 0, -.335, .05, b); RUMPEL.g.add(b); RUMPEL.beine.push(b); }
   szene.add(RUMPEL.g);
 })();
 // Bildschirmgesicht wie auf einem alten Textmonitor: getippte Zeichen, Zeilen und blinkender Cursor
 const MIENEN = { froh: ':)', redet: ':D', schreck: ':O', zu: ';)', spuer: '?!', platt: 'x_x', stolz: '^^' };
 function gesicht(art) {
-  const R = RUMPEL, g = R.bild, an = R.t % 1 < .55, k = art + an + R.farbe; if (R.miene === k) return; R.miene = k; g.fillStyle = '#15100a'; g.fillRect(0, 0, 192, 128);
-  g.fillStyle = R.farbe || '#ffb347'; g.font = '900 ' + (MIENEN[art].length > 2 ? 66 : 92) + 'px ui-monospace, Menlo, monospace'; g.textBaseline = 'middle'; g.fillText(MIENEN[art], 26, 62); if (an) g.fillRect(146, 84, 24, 9);
+  const R = RUMPEL, g = R.bild, an = R.t % 1 < .55, k = art + an + R.farbe; if (R.miene === k) return; R.miene = k; g.fillStyle = '#08140c'; g.fillRect(0, 0, 192, 128);
+  g.fillStyle = R.farbe || '#8dffa2'; g.font = '900 ' + (MIENEN[art].length > 2 ? 66 : 92) + 'px ui-monospace, Menlo, monospace'; g.textBaseline = 'middle'; g.fillText(MIENEN[art], 26, 62); if (an) g.fillRect(146, 84, 24, 9);
   g.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < 128; y += 6) g.fillRect(0, y, 192, 2); R.tafel.needsUpdate = true;
 }
-// Jimmy redet nicht, er quietscht, und zwar sparsam: [Pause in Sekunden, Wahrscheinlichkeit]
+// Billy redet nicht, er quietscht, und zwar sparsam: [Pause in Sekunden, Wahrscheinlichkeit]
 const LAUNE = { hopp: [16, .3], packen: [5, .6], wurf: [0, 1], platt: [2.5, .8], treffer: [6, .7], feder: [4, .8], heim: [50, .6] };
 function meckern(a) { const R = RUMPEL, j = performance.now() / 1000, L = LAUNE[a], z = R.zuletzt || (R.zuletzt = {}); R.klappe = .7; if (j - (z[a] || -99) < L[0] || Math.random() > L[1]) return; z[a] = j; jimmy(a === 'wurf' && j - (z.lang || -99) > 45 ? (z.lang = j, 'wurflang') : a); }
 function rumpelNeu() { RUMPEL.k = { x: LV.start[0] - 1.5, y: LV.start[1], z: LV.start[2] + 1, vx: 0, vy: 0, vz: 0, h: .85, boden: false, aufprall: 0 }; RUMPEL.art = 'folgt'; RUMPEL.t = 0; }
@@ -34,13 +34,13 @@ function rumpelSchritt(dt, p) {
       // von oben draufspringen: Sprungfeder
       if (p.vy < -2 && Math.hypot(k.x - p.x, k.z - p.z) < .85 && p.y > k.y + .25 && p.y < k.y + 1.25) { p.vy = 14; p.boden = false; p.seit = 9; R.platt = .6; meckern('feder'); }
     } else {
-      for (const q of LOESCHER) if (q.lebt && Math.hypot(q.g.position.x - k.x, q.g.position.y + .7 - k.y, q.g.position.z - k.z) < 1.25) { umhauen(q, k.vx * .6, 7, k.vz * .6); lob('Kopfnuss von Jimmy!'); k.vx *= -.25; k.vz *= -.25; k.vy = 6; meckern('treffer', true); }
+      for (const q of LOESCHER) if (q.lebt && Math.hypot(q.g.position.x - k.x, q.g.position.y + .7 - k.y, q.g.position.z - k.z) < 1.25) { umhauen(q, k.vx * .6, 7, k.vz * .6); lob('Kopfnuss von Billy!'); k.vx *= -.25; k.vz *= -.25; k.vy = 6; meckern('treffer', true); }
       for (const q of [...GLAS]) if (WELT.includes(q) && [k.x, k.y + .4, k.z].every((v, i) => v > q.a[i] - .8 && v < q.b[i] + .8)) { const n = tempo || 1; if (q === SAFT.k) S.jimmysieg = true; zerbrich(q, [k.vx / n, 0, k.vz / n]); }
       if (k.boden && R.t > .35) { R.art = 'folgt'; R.platt = .4; meckern('platt', true); }
       else if (k.y < p.y - 9 || R.t > 4) R.art = 'folgt'; // in die Grube gefallen: gleich wieder zum Spieler
     }
     k.vy -= 24 * dt; const hoch = k.vy > 0; k.boden = schiebe(k, WELT, k.vx * dt, k.vy * dt, k.vz * dt) && !hoch; if (k.y < -40) k.y = -40;
-    tempo = Math.hypot(k.vx, k.vz); g.position.set(k.x, k.y, k.z); R.lauf += tempo * dt * 3.2; const s = Math.min(1, tempo / 6); R.beine.forEach((b, i) => b.rotation.x = Math.sin(R.lauf + (i === 1 || i === 2 ? Math.PI : 0)) * .8 * s);
+    tempo = Math.hypot(k.vx, k.vz); g.position.set(k.x, k.y, k.z); R.lauf += tempo * dt * 3.2; const s = Math.min(1, tempo / 6); R.beine.forEach((b, i) => b.rotation.x = Math.sin(R.lauf + i * Math.PI) * .8 * s);
     if (R.art === 'flug') { g.rotation.x += 13 * dt; g.rotation.z += 5 * dt; } else { const w = tempo > .6 ? Math.atan2(k.vx, k.vz) : Math.atan2(p.x - k.x, p.z - k.z); let d = w - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.set(s * .18, g.rotation.y + d * Math.min(1, 9 * dt), Math.sin(R.lauf) * .13 * s); }
   }
   g.scale.set(1 + R.platt * .5, 1 - R.platt * .7, 1 + R.platt * .5);

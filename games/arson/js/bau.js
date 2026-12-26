@@ -1,8 +1,8 @@
 'use strict';
 /* Baukasten: aus ein paar Formen wird ein einziges Netz mit Farben je Teil. Hält die Zahl der Zeichenaufrufe klein.
-   Teil = [Form, Farbe, x, y, z, rx, ry, rz], Form = ['b', w, h, d] Kasten | ['z', rOben, rUnten, h, Ecken] Zylinder | ['k', r, sx, sy, sz] Kugel | ['r', r, dicke, Bogen] Ring */
+   Teil = [Form, Farbe, x, y, z, rx, ry, rz], Form = ['b', w, h, d] Kasten | ['z', rOben, rUnten, h, Ecken] Zylinder | ['k', r, sx, sy, sz] Kugel | ['r', r, dicke, Bogen] Ring | ['t', oben breit, oben tief, unten breit, unten tief, h] Keil */
 const NETZSTOFF = new THREE.MeshLambertMaterial({ vertexColors: true });
-const FORMEN = { b: (w, h, d) => new THREE.BoxGeometry(w, h, d), z: (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), k: (r, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 12, 8).scale(x, y, z), r: (r, d, w = 6.2832) => new THREE.TorusGeometry(r, d, 6, 16, w) };
+const FORMEN = { b: (w, h, d) => new THREE.BoxGeometry(w, h, d), z: (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), k: (r, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 12, 8).scale(x, y, z), t: (a, b, c, d, h) => { const g = new THREE.BoxGeometry(1, h, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const o = p.getY(i) > 0; p.setX(i, p.getX(i) * (o ? a : c)); p.setZ(i, p.getZ(i) * (o ? b : d)); } g.computeVertexNormals(); return g; }, r: (r, d, w = 6.2832) => new THREE.TorusGeometry(r, d, 6, 16, w) };
 function bau(teile) {
   const P = [], N = [], C = [], m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), eins = new THREE.Vector3(1, 1, 1), f = new THREE.Color();
   for (const [form, farbe, x = 0, y = 0, z = 0, a = 0, b = 0, c = 0] of teile) {

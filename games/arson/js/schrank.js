@@ -1,11 +1,11 @@
 'use strict';
-/* Jimmys Kleiderschrank: Sachen gibt es für gefundene Disketten, angezogen wird im Hauptmenü. */
+/* Billys Kleiderschrank: Sachen gibt es für gefundene Disketten, angezogen wird im Hauptmenü. */
 const OUTFITS = [
   { id: 'propeller', art: 'hut', name: 'Propellermütze', ab: 1, teile: [[['z', .2, .3, .14, 12], '#a8452f', 0, .97], [['z', .02, .02, .16, 6], '#2b3032', 0, 1.1]], dreh: [[['b', .56, .015, .08], '#d9b44a', 0, 0], [['k', .035], '#eef0ec', 0, .01]] },
-  { id: 'gruen', art: 'farbe', name: 'Grüner Bildschirm', ab: 3, farbe: '#7dff9a' },
+  { id: 'orange', art: 'farbe', name: 'Oranger Bildschirm', ab: 3, farbe: '#ffb347' },
   { id: 'schal', art: 'extra', name: 'Schal', ab: 5, teile: [[['b', .88, .13, .64], '#a8452f', 0, .37], [['b', .15, .36, .06], '#a8452f', .24, .2, .34], [['b', .155, .06, .065], '#eef0ec', .24, .1, .342], [['b', .89, .03, .65], '#eef0ec', 0, .37]] },
   { id: 'zylinder', art: 'hut', name: 'Zylinder', ab: 7, teile: [[['z', .36, .36, .03, 18], '#22272b', 0, .92], [['z', .25, .22, .38, 18], '#22272b', 0, 1.12], [['z', .235, .23, .08, 18], '#a8452f', 0, .99]] },
-  { id: 'stiefel', art: 'extra', name: 'Gummistiefel', ab: 9, bein: [[['b', .19, .22, .19], '#d9b44a', 0, -.24], [['b', .19, .1, .28], '#d9b44a', 0, -.31, .05], [['b', .2, .03, .2], '#eef0ec', 0, -.13]] },
+  { id: 'stiefel', art: 'extra', name: 'Gummistiefel', ab: 9, bein: [[['b', .19, .22, .19], '#d9b44a', 0, -.24], [['b', .21, .11, .31], '#d9b44a', 0, -.335, .05], [['b', .2, .03, .2], '#eef0ec', 0, -.13]] },
   { id: 'eis', art: 'farbe', name: 'Eisblauer Bildschirm', ab: 11, farbe: '#9fe4ff' },
   { id: 'antenne', art: 'hut', name: 'Zimmerantenne', ab: 13, teile: [[['k', .13, 1, .6, 1], '#2b3032', 0, .92], [['z', .012, .012, .6, 5], '#c9cecb', -.18, 1.2, 0, 0, 0, .6], [['z', .012, .012, .6, 5], '#c9cecb', .18, 1.2, 0, 0, 0, -.6], [['k', .035], '#d9683a', -.35, 1.45], [['k', .035], '#d9683a', .35, 1.45]] },
   { id: 'umhang', art: 'extra', name: 'Umhang', ab: 16, teile: [[['b', .86, .06, .1], '#d9b44a', 0, .88, -.28], [['b', .8, .72, .03], '#a8452f', 0, .55, -.4, .22]] },
@@ -14,7 +14,7 @@ const OUTFITS = [
 const SCHRANK = { g: new THREE.Group(), beine: [], prop: null };
 RUMPEL.g.add(SCHRANK.g);
 function anziehen() {
-  const an = STAND.an || (STAND.an = {}); SCHRANK.g.clear(); SCHRANK.prop = null; for (const b of SCHRANK.beine) b.removeFromParent(); SCHRANK.beine.length = 0; RUMPEL.farbe = '#ffb347'; RUMPEL.miene = '';
+  const an = STAND.an || (STAND.an = {}); SCHRANK.g.clear(); SCHRANK.prop = null; for (const b of SCHRANK.beine) b.removeFromParent(); SCHRANK.beine.length = 0; RUMPEL.farbe = '#8dffa2'; RUMPEL.miene = '';
   for (const o of OUTFITS) { if (an[o.art] !== o.id) continue; if (o.farbe) RUMPEL.farbe = o.farbe; if (o.teile) netz(o.form || (o.form = bau(o.teile)), SCHRANK.g); if (o.dreh) SCHRANK.prop = netz(o.form2 || (o.form2 = bau(o.dreh)), SCHRANK.g, 0, 1.19); if (o.bein) for (const b of RUMPEL.beine) SCHRANK.beine.push(netz(o.form || (o.form = bau(o.bein)), b)); }
 }
 function schrankSchritt(dt, tempo) { if (SCHRANK.prop) SCHRANK.prop.rotation.y += dt * (3 + tempo * 2.5); }

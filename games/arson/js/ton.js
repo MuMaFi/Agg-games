@@ -1,5 +1,5 @@
 'use strict';
-/* Geräusche sind freie Aufnahmen aus ton/, Jimmy hat seine eigene Stimme, nur die Musik rechnet der Browser selbst. */
+/* Geräusche sind freie Aufnahmen aus ton/, Billy hat seine eigene Stimme, nur die Musik rechnet der Browser selbst. */
 const TON = { c: null, mus: .5, eff: .8, jim: .8, n: 0, naechste: 0 }; try { Object.assign(TON, JSON.parse(localStorage.arsonton)); } catch (e) {} TON.c = null;
 function tonAn() {
   if (TON.c) { TON.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = TON.c = new A(), g = v => { const x = c.createGain(); x.gain.value = v; return x; };
@@ -25,7 +25,7 @@ let STIMMZAHL = 0; // höchstens 28 Klänge zugleich, sonst wird es Brei
 function spiele(n, v = 1, t = 0, h = 1) { const c = TON.c, b = PUFFER[n]; if (!c || !b || STIMMZAHL > 28) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = h * (.95 + Math.random() * .1) * (S.zl < .6 && S.an ? .72 : 1); g.gain.value = v; s.connect(g); g.connect(TON.e); STIMMZAHL++; s.onended = () => STIMMZAHL--; s.start(c.currentTime + t); }
 const kettenTon = n => spiele('kette', .7, .03, Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19][Math.min(8, n - 2)] / 12) / 1.2), LETZT = {};
 const hz = n => 440 * Math.pow(2, (n - 69) / 12); function ton(n) { if (!TON.c || !KLANG[n]) return; const j = TON.c.currentTime; if (j - (LETZT[n] || -1) < .035) return; LETZT[n] = j; for (const [L, v, t, h] of KLANG[n]) spiele(L[Math.floor(Math.random() * L.length)], v, t, h); }
-/* Jimmys Stimme: Sägezahn durch zwei wandernde Mundfilter, dadurch klingt es nach Quietschen und Juchzen ohne ein Wort. */
+/* Billys Stimme: Sägezahn durch zwei wandernde Mundfilter, dadurch klingt es nach Quietschen und Juchzen ohne ein Wort. */
 const MUND = { a: [850, 1350], e: [480, 1950], i: [310, 2500], o: [480, 900], u: [330, 780] };
 function silbe(t, d, a, b, von, nach, v = .5, zitter = 0) {
   const c = TON.c, s = c.currentTime + t, o = c.createOscillator(), g = c.createGain(), k = .93 + Math.random() * .16; o.type = 'sawtooth'; o.frequency.setValueAtTime(a * k, s); o.frequency.exponentialRampToValueAtTime(b * k, s + d); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .02); g.gain.setValueAtTime(v, s + d * .65); g.gain.linearRampToValueAtTime(0, s + d);
@@ -35,12 +35,12 @@ function silbe(t, d, a, b, von, nach, v = .5, zitter = 0) {
 const JIMMY = { hopp() { silbe(0, .19, 330, 760, 'u', 'i'); }, packen() { silbe(0, .2, 290, 470, 'o', 'e'); }, wurf() { silbe(0, .12, 500, 800, 'u', 'i'); silbe(.12, .85, 820, 290, 'i', 'a', .5, 42); }, platt() { silbe(0, .17, 280, 130, 'u', 'o', .7); pieps('sine', 120, 55, .12, .3, 0, TON.j); }, treffer() { silbe(0, .1, 480, 560, 'a', 'a'); silbe(.13, .1, 540, 620, 'a', 'a'); silbe(.26, .22, 600, 880, 'a', 'i'); }, feder() { pieps('sine', 170, 780, .26, .25, 0, TON.j); silbe(.03, .26, 380, 980, 'u', 'i', .5, 25); }, heim() { silbe(0, .09, 620, 700, 'i', 'i'); silbe(.14, .13, 700, 540, 'i', 'e'); } };
 const STIMMEN = {}; // eigene Aufnahmen gehen vor
 function stimmenLaden() { for (const n in JIMMYTON) { STIMMEN[n] = []; for (const u of JIMMYTON[n]) { const b = Uint8Array.from(atob(u.split(',')[1]), c => c.charCodeAt(0)).buffer; TON.c.decodeAudioData(b, x => STIMMEN[n].push(x), () => {}); } } }
-// Jimmys Lautstärke: insgesamt leise, ab 3 m Abstand immer leiser und dumpfer, ab etwa 32 m still
+// Billys Lautstärke: insgesamt leise, ab 3 m Abstand immer leiser und dumpfer, ab etwa 32 m still
 const JLAUT = .44;
 function jimmyWeite() { const k = RUMPEL.k, p = S.p; return !k || RUMPEL.art === 'hand' ? 0 : Math.hypot(k.x - p.x, k.y - p.y, k.z - p.z); }
 function jimmyLaut(w) { return JLAUT * TON.jim * Math.max(0, Math.min(1, 3 / Math.max(3, w)) * Math.min(1, (32 - w) / 8)); }
 function jimmyMisch(sofort) { const T = TON, s = T.c.currentTime, w = jimmyWeite(), z = sofort ? .005 : .06; T.j.gain.setTargetAtTime(jimmyLaut(w), s, z); T.jf.frequency.setTargetAtTime(Math.max(700, 9000 * Math.exp(-w / 12)), s, z); }
-// Jimmy hat nur einen Mund: Neues bricht Altes ab (Schrei endet beim Aufklatschen), nur Hüpfen wartet
+// Billy hat nur einen Mund: Neues bricht Altes ab (Schrei endet beim Aufklatschen), nur Hüpfen wartet
 function jimmy(n) {
   if (!TON.c) return; jimmyMisch(true); const L = STIMMEN[n], alt = TON.mund, c = TON.c; if (alt) { if (n === 'hopp') return; TON.mund = null; alt.g.gain.setTargetAtTime(0, c.currentTime, .012); alt.s.stop(c.currentTime + .08); }
   if (!L || !L.length) { if (JIMMY[n]) JIMMY[n](); return; } const s = c.createBufferSource(), g = c.createGain(), m = { s, g }; s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = .95 + Math.random() * .12; s.connect(g); g.connect(TON.j); s.onended = () => { if (TON.mund === m) TON.mund = null; }; TON.mund = m; s.start();
