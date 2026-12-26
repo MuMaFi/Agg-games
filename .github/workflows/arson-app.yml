@@ -54,7 +54,7 @@ jobs:
 
       - name: Bauen
         working-directory: android
-        run: gradle --no-daemon -Pfassung=$(( ${{ github.run_number }} + 3 )) assembleArsonRelease
+        run: gradle --no-daemon -Pfassung=$(( ${{ github.run_number }} + 4 )) assembleArsonRelease
 
       - name: Prüfen und ins Release legen
         env:
