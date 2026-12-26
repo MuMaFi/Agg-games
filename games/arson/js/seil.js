@@ -1,5 +1,5 @@
 'use strict';
-/* Seilhaken: das Seil schießt aus dem Werfer an der linken Hand, die Kralle beißt am Ring fest, dann schwingt man in einem Bogen darunter durch. */
+/* Seilhaken: das Seil schießt aus dem Werfer links unten, die Kralle beißt am Ring fest, dann schwingt man in einem Bogen darunter durch. */
 const SEIL = { n: 26, m: 6, t: 0, an: false, weg: 0, spitze: new THREE.Vector3(), start: new THREE.Vector3(), ende: new THREE.Vector3() };
 (function () {
   const { n, m } = SEIL, g = new THREE.BufferGeometry(), I = [], C = [], a = new THREE.Color('#ff7a14'), b = new THREE.Color('#1d2228'); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * m * 3), 3).setUsage(THREE.DynamicDrawUsage));
@@ -19,12 +19,12 @@ function schwung(dt, p, s, z) {
   p.vx += ((dx * a + dz * e) / l * v - p.vx) * w; p.vz += ((dz * a - dx * e) / l * v - p.vz) * w; p.vy += (b / l * v - p.vy) * w + BEW.schwer * dt;
 }
 const SV = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()), SQ = new THREE.Quaternion();
-/* Seil zeichnen: Start ist die Mündung des Werfers in der Hand, umgerechnet von der Handkamera in die Halle */
+/* Seil zeichnen: Start ist die Mündung des Werfers, umgerechnet von der Handkamera in die Halle */
 function seilBild(echt) {
   const E = SEIL, s = S.p.seil, an = !!s && S.an && !FILM.art; if (an && E.von !== s) { E.von = s; E.t = 0; E.an = true; LINKS.stoss = 1; } if (!an && E.an) { E.an = false; E.weg = .13; } E.t += echt; E.weg -= echt; LINKS.stoss = (LINKS.stoss || 0) * Math.exp(-12 * echt);
   const z = an ? null : hakenZielJetzt(), M = E.marke; M.visible = !!(z && z.ring) && S.an && !FILM.art; if (M.visible) { const l = Math.hypot(z.v[0] - kam.position.x, z.v[1] - kam.position.y, z.v[2] - kam.position.z); M.position.set(z.v[0], z.v[1] - .15, z.v[2]); M.scale.setScalar(2 + l * .05 + Math.sin(performance.now() / 110) * .12); M.material.rotation += echt * 1.6; }
   if (an) E.ende.set(s.x, s.y, s.z); E.o.visible = E.kralle.visible = an || (E.weg > 0 && S.an && !FILM.art); if (!E.o.visible) return;
-  const [a, b, d, r, h, v] = SV; kam.updateMatrixWorld(); if (an) { d.copy(E.ende).sub(kam.position).applyQuaternion(SQ.copy(kam.quaternion).invert()).normalize(); d.x *= ARME.seite; r.set(0, 1, 0); SQ.setFromUnitVectors(r, d); LINKS.g.quaternion.slerp(SQ, .85); LINKS.g.position.z += LINKS.stoss * .12; }
+  const [a, b, d, r, h, v] = SV; kam.updateMatrixWorld(); if (an) { d.copy(E.ende).sub(kam.position).applyQuaternion(SQ.copy(kam.quaternion).invert()).normalize(); r.set(0, 1, 0); SQ.setFromUnitVectors(r, d); LINKS.g.quaternion.slerp(SQ, .85); LINKS.g.position.z += LINKS.stoss * .12; }
   LINKS.g.updateMatrixWorld(); a.set(0, .12, .088); LINKS.g.localToWorld(a); a.project(handKam); a.z = .5; a.unproject(kam).sub(kam.position).normalize().multiplyScalar(.75).add(kam.position);
   const f = an ? Math.min(1, E.t / .1) : Math.max(0, E.weg / .13); b.copy(a).lerp(E.ende, f); d.copy(b).sub(a); const lang = d.length() || 1; d.divideScalar(lang); r.set(-d.z, 0, d.x).normalize(); h.crossVectors(r, d).normalize();
   const welle = an ? (f < 1 ? .32 : .3 * Math.exp(-(E.t - .1) * 8)) : .3 * (1 - f), haengt = an ? .05 * lang * Math.exp(-E.t * 5) : .06 * lang, P = E.o.geometry.attributes.position, { n, m } = E;
