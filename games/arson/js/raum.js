@@ -1,6 +1,6 @@
 'use strict';
 /* Bewegliche Raumteile: Flaschentisch, Waage mit Tor, fahrende Plattformen, Pressen und Zeitkammern. */
-const RAUM = { tische: [], waagen: [], tore: [], fahrer: [], pressen: [], kammern: [], glut: [], leitern: [], uhr: 0 };
+const RAUM = { tische: [], waagen: [], tore: [], fahrer: [], pressen: [], kammern: [], glut: [], leitern: [], bruch: [], sinker: [], wind: [], laser: [], baender: [], uhr: 0 };
 Object.assign(STOFF, { waage: new THREE.MeshLambertMaterial({ color: '#f0a05a', emissive: '#5a2a08' }), presse: new THREE.MeshLambertMaterial({ color: '#6b737d' }) });
 const FLASCHE = { rumpf: new THREE.CylinderGeometry(.13, .13, .62, 10), kopf: new THREE.CylinderGeometry(.05, .09, .16, 8), weiss: new THREE.MeshLambertMaterial({ color: '#eef1ef' }), rot: new THREE.MeshLambertMaterial({ color: '#f0752a', emissive: '#7a2c05' }) };
 function raumWeg() { for (const k in RAUM) if (Array.isArray(RAUM[k])) RAUM[k].length = 0; RAUM.uhr = 0; }
@@ -47,13 +47,26 @@ function kammer(x0, z0, x1, z1, y0, y1) { RAUM.kammern.push({ x0, z0, x1, z1, y0
 const inKammer = p => RAUM.kammern.some(k => p.x > k.x0 && p.x < k.x1 && p.z < k.z0 && p.z > k.z1 && p.y > k.y0 && p.y < k.y1);
 // Leiter: dagegenlaufen reicht, oben gibt es einen Schubs über die Kante
 function leiterSchritt(p, e) { for (const L of RAUM.leitern) { if (p.x < L.a[0] || p.x > L.b[0] || p.z < L.a[2] || p.z > L.b[2] || p.y < L.a[1] || p.y > L.b[1] + .1) continue; const s = Math.sin(e.yaw), c = Math.cos(e.yaw), vor = (e.x * c - e.z * s) * L.d[0] + (-e.x * s - e.z * c) * L.d[1]; if (vor < .35) return; p.boden = false; p.wand = null; p.letzte = null; p.vy = p.y > L.b[1] - .3 ? 6.5 : 5.4; p.vx = L.d[0] * 3; p.vz = L.d[1] * 3; if ((L.t = (L.t || 0) - 1) < 0) { L.t = 16; ton('schritt'); } return; } }
+/* Glasboden: bricht kurz, nachdem man draufgetreten ist. Sinkende Säulen: gehen langsam unter, solange man draufsteht und danach */
+const aufKasten = (p, k) => p.boden && Math.abs(p.y - k.b[1]) < .12 && p.x + .3 > k.a[0] && p.x - .3 < k.b[0] && p.z + .3 > k.a[2] && p.z - .3 < k.b[2];
+function bruchSchritt(dt, p) {
+  for (const f of RAUM.bruch) { if (f.weg) continue; if (f.t < 0) { if (aufKasten(p, f.k)) { f.t = 0; ton('klirr'); } continue; } f.t += dt; f.k.bild.position.x = f.x + (Math.random() - .5) * .05; if (f.t > .6) { f.weg = true; zerbrich(f.k, [0, 0, 0]); } }
+  for (const f of RAUM.sinker) { if (f.t < 0) { if (aufKasten(p, f.k)) { f.t = 0; ton('stampf'); } continue; } f.t += dt; if (f.t < .45 || f.t > 6) continue; const drauf = aufKasten(p, f.k), d = -Math.min(3.2, (f.t - .45) * 2.4) * dt; rueck(f.k, 1, d); if (drauf) p.y += d; }
+}
+/* Gebläse: hebt alles darüber an */
+function windSchritt(dt, p) { for (const w of RAUM.wind) { w.rad.rotation.y += dt * 14; for (const l of w.linien) { l.position.y += dt * 13; if (l.position.y > w.b[1]) l.position.y = w.a[1] + Math.random() * 2; } if (p.x < w.a[0] || p.x > w.b[0] || p.z < w.a[2] || p.z > w.b[2] || p.y < w.a[1] - .2 || p.y > w.b[1]) continue; if (!w.drin) { w.drin = 1; ton('feder'); } p.boden = false; p.wand = null; p.letzte = null; p.seit = 9; p.vy += (10.5 - p.vy) * Math.min(1, 3.4 * dt) + BEW.schwer * dt; } for (const w of RAUM.wind) if (p.boden) w.drin = 0; }
+/* Laser: takt = [Dauer eines Umlaufs, davon an, Versatz]; ohne takt immer an */
+const laserAn = l => !l.takt || (RAUM.uhr + l.takt[2]) % l.takt[0] < l.takt[1];
+function laserSchritt(p) { let auf = false; for (const l of RAUM.laser) { const an = laserAn(l); l.bild.visible = an; if (an && p.x + .3 > l.a[0] && p.x - .3 < l.b[0] && p.z + .3 > l.a[2] && p.z - .3 < l.b[2] && p.y + p.h > l.a[1] && p.y < l.b[1]) auf = true; } return auf; }
 // Der orange Boden ist heiß
 const aufGlut = p => RAUM.glut.some(k => p.x > k.a[0] && p.x < k.b[0] && p.z > k.a[2] && p.z < k.b[2] && p.y < k.b[1] + .12 && p.y > k.b[1] - 3);
 // Mit Tempo durch jede Scheibe, nur das Saftglas hat seine eigene Regel
-function durchbruch(p, tempo) { if (tempo < (p.seil ? 1.5 : 4)) return; const r = .5, x = p.x + p.vx * .06, z = p.z + p.vz * .06; for (const k of [...GLAS]) if (WELT.includes(k) && x + r > k.a[0] && x - r < k.b[0] && z + r > k.a[2] && z - r < k.b[2] && p.y + p.h > k.a[1] && p.y < k.b[1]) { zerbrich(k, [p.vx / tempo, 0, p.vz / tempo]); S.wackel = .4; p.flow = Math.min(1, p.flow + .2); } }
+function durchbruch(p, tempo) { if (p.vy < -5) for (const k of [...GLAS]) if (k.flach && WELT.includes(k) && p.x > k.a[0] - .3 && p.x < k.b[0] + .3 && p.z > k.a[2] - .3 && p.z < k.b[2] + .3 && p.y > k.a[1] - .4 && p.y + p.vy * .06 < k.b[1] + .15) { zerbrich(k, [0, 0, 0]); S.wackel = .5; } if (tempo < (p.seil ? 1.5 : 4)) return; const r = .5, x = p.x + p.vx * .06, z = p.z + p.vz * .06; for (const k of [...GLAS]) if (WELT.includes(k) && x + r > k.a[0] && x - r < k.b[0] && z + r > k.a[2] && z - r < k.b[2] && p.y + p.h > k.a[1] && p.y < k.b[1]) { zerbrich(k, [p.vx / tempo, 0, p.vz / tempo]); S.wackel = .4; p.flow = Math.min(1, p.flow + .2); } }
 // meldet true, wenn eine Presse den Spieler erwischt
 function raumSchritt(dt, p) {
-  const R = RAUM; R.uhr += dt; let platt = false; for (const f of R.fahrer) fahrerSchritt(f, p); for (const q of R.pressen) platt = pressenSchritt(q, p) || platt; for (const w of R.waagen) waagenSchritt(w, p); for (const t of R.tische) tischSchritt(t, dt, p);
+  const R = RAUM; R.uhr += dt; bruchSchritt(dt, p); windSchritt(dt, p); for (const t of R.tore) if (!t.auf && t.wenn && t.wenn()) { t.auf = true; ton('tor'); ton('auf'); lob('Tor auf!'); }
+  for (const b of R.baender) { b.m.offset.y -= b.v * dt / 3; if (p.boden && p.x > b.a[0] && p.x < b.b[0] && p.z > b.a[2] && p.z < b.b[2] && Math.abs(p.y - b.y) < .3) schiebe(p, WELT, b.d[0] * b.v * dt, 0, b.d[1] * b.v * dt); }
+  let platt = false; for (const f of R.fahrer) fahrerSchritt(f, p); for (const q of R.pressen) platt = pressenSchritt(q, p) || platt; for (const w of R.waagen) waagenSchritt(w, p); for (const t of R.tische) tischSchritt(t, dt, p);
   for (const t of R.tore) if (t.auf && t.t < 1) { const d = Math.min(1 - t.t, dt / .55); t.t += d; rueck(t.k, 1, d * (t.h + .2)); for (const s of t.teile) s.bild.position.y += d * (t.h + .2); }
   return platt;
 }
