@@ -1,5 +1,5 @@
 'use strict';
-/* Löscher: durchgedrehte Löschroboter. Rote Gliederpuppen mit Bildschirm als Kopf und Schaumpistole in der Hand. */
+/* Löscher: so heißen die Roboter im Code. Rote Gliederpuppen mit Bildschirm als Kopf und Schaumpistole in der Hand. */
 const LOESCHER = [], SCHAUM = [], SCHAUMSTOFF = new THREE.MeshLambertMaterial({ color: '#f4fbff', emissive: '#5d7078' }), SCHAUMFORM = new THREE.IcosahedronGeometry(.2, 1);
 const BLECHF = '#a3222b', DUNKELF = '#1b1e24', ROTF = '#e8edf0', SCHIRM = '#0d0f13', AUGF = '#ff3c28!', KOERPER = {
   // Gliederpuppe: jedes Teil hat seinen Nullpunkt im Gelenk
@@ -61,7 +61,7 @@ function umhauen(k, dx, dy, dz) {
   // zerlegt: jedes Glied fliegt für sich
   k.g.updateMatrixWorld(); for (const o of k.B.alle) { szene.attach(o); const h = o.position.y - q.y; SPLITTER.push({ o, v: [dx * (.4 + Math.random() * .5) + Math.random() * 5 - 2.5, dy * .5 + 1.5 + h * 1.8 + Math.random() * 2, dz * (.4 + Math.random() * .5) + Math.random() * 5 - 2.5], t: 2 + Math.random() * .6 }); } k.g.visible = false;
   zahlen(q.x, q.y + 1.9, q.z); S.wackel = Math.max(S.wackel, .3); if (S.zl > .3) S.zl = .12; S.kette = (S.ketteT > 0 ? S.kette || 0 : 0) + 1; S.ketteT = 2.4; S.besteKette = Math.max(S.besteKette || 0, S.kette); if (S.kette > 1) { kettenTon(S.kette); if (S.kette > 2) lob(S.kette + 'er-Kette!'); }
-  abraeumen(q.x, q.y + .8, q.z, 1.7, 6); if (LOESCHER.every(n => !n.lebt)) funk('Alle Löscher platt. Sauber!');
+  abraeumen(q.x, q.y + .8, q.z, 1.7, 6); if (LOESCHER.every(n => !n.lebt)) funk('Das waren alle. Es ist jetzt sehr ruhig hier.');
 }
 // Löscher zerplatzt in Blech und Schaum
 const BLECH = [new THREE.BoxGeometry(.3, .22, .05), new THREE.BoxGeometry(.16, .3, .05), new THREE.TetrahedronGeometry(.17)], BLECHFARBE = ['#a3222b', '#d9dee2', '#1b1e24'].map(c => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }));
@@ -83,7 +83,7 @@ function gegnerSchritt(dt, p) {
   }
   for (let i = SCHAUM.length; i--;) {
     const s = SCHAUM[i], q = s.o.position; q.x += s.v[0] * dt; q.y += s.v[1] * dt; q.z += s.v[2] * dt; s.t -= dt; s.o.rotation.x += 9 * dt; let weg = s.t <= 0; const l = Math.hypot(q.x - p.x, q.y - mitte, q.z - p.z);
-    if (!s.zurueck && KATANA.t < .26 && l < 2.8) { const z = s.von.g.position, a = z.x - q.x, b = z.y + 1 - q.y, c = z.z - q.z, n = Math.hypot(a, b, c) || 1; s.v = [a / n * 34, b / n * 34, c / n * 34]; s.zurueck = true; s.t = 3; ton('parade'); funk('Zurück an den Absender!', 'parade'); }
+    if (!s.zurueck && KATANA.t < .26 && l < 2.8) { const z = s.von.g.position, a = z.x - q.x, b = z.y + 1 - q.y, c = z.z - q.z, n = Math.hypot(a, b, c) || 1; s.v = [a / n * 34, b / n * 34, c / n * 34]; s.zurueck = true; s.t = 3; ton('parade'); funk('Genau. Zurück damit.', 'parade'); }
     else if (!s.zurueck && l < .75) { S.nass++; ton('nass'); p.vx *= .5; p.vz *= .5; S.wackel = .35; weg = true; }
     if (s.zurueck) for (const k of LOESCHER) if (k.lebt && Math.hypot(k.g.position.x - q.x, k.g.position.y + 1 - q.y, k.g.position.z - q.z) < .9) { umhauen(k, s.v[0] * .4, 6, s.v[2] * .4); weg = true; break; }
     if (!weg) for (const k of WELT) if (q.x > k.a[0] && q.x < k.b[0] && q.y > k.a[1] && q.y < k.b[1] && q.z > k.a[2] && q.z < k.b[2]) { weg = true; break; }

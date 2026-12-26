@@ -3,11 +3,11 @@
 const MENUE = { seite: 'haupt', t: 0, hopp: 9, blick: 0, ziel: 0, dran: false };
 const imMenue = () => !el('start').hidden && !FILM.art;
 function menueSeite(n) { MENUE.seite = n; for (const s of document.querySelectorAll('#start section')) s.hidden = s.id !== 'm_' + n; el('start').className = n === 'haupt' ? '' : n === 'jimmy' ? 'schrank' : 'unter'; if (n === 'jimmy') schrankSeite(); if (n === 'level') menueLevel(); if (n === 'haupt') menueStand(); }
-function menueStand() { const neuling = !STAND.intro && !STAND.frei; el('los').firstElementChild.textContent = neuling ? 'Spielen' : 'Weiterspielen'; el('lostext').textContent = 'Level ' + (S.nr + 1) + ': ' + LEVELS[S.nr].name; el('intro').hidden = neuling; }
+function menueStand() { const neuling = !STAND.intro && !STAND.frei; el('los').firstElementChild.textContent = neuling ? 'Spielen' : 'Weiterspielen'; el('lostext').textContent = 'Stockwerk ' + stock(S.nr) + ': ' + LEVELS[S.nr].name; el('intro').hidden = neuling; }
 function menueLevel() {
   el('levels').replaceChildren(...LEVELS.map((l, i) => {
     const b = document.createElement('button'), z = document.createElement('b'), n = document.createElement('strong'), m = document.createElement('span'), t = document.createElement('em'), zu = i > STAND.frei;
-    z.textContent = i + 1; n.textContent = l.name; m.textContent = zu ? 'Schaff erst Level ' + i : l.motto; t.textContent = zu ? 'Gesperrt' : STAND.best[i] ? komma(STAND.best[i]) + ' s' : 'Noch keine Zeit'; b.disabled = zu; if (i === S.nr) b.className = 'an'; const u = document.createElement('i'); u.textContent = zu ? '' : [1, 2, 4].map(k => diskStand(i) & k ? '●' : '○').join(' ') + (STAND.note && STAND.note[i] >= 0 && STAND.note[i] !== null ? '   Note ' + NOTEN[STAND.note[i]][0] : ''); if (typeof KARTEN !== 'undefined' && KARTEN[i]) { z.style.backgroundImage = 'url(' + KARTEN[i] + ')'; } b.append(z, n, m, t, u);
+    z.textContent = stock(i); n.textContent = l.name; m.textContent = zu ? 'Erst Stockwerk ' + stock(i - 1) + ' schaffen' : l.motto; t.textContent = zu ? 'Gesperrt' : STAND.best[i] ? komma(STAND.best[i]) + ' s' : 'Noch keine Zeit'; b.disabled = zu; if (i === S.nr) b.className = 'an'; const u = document.createElement('i'); u.textContent = zu ? '' : [1, 2, 4].map(k => diskStand(i) & k ? '●' : '○').join(' ') + (STAND.note && STAND.note[i] >= 0 && STAND.note[i] !== null ? '   Note ' + NOTEN[STAND.note[i]][0] : ''); if (typeof KARTEN !== 'undefined' && KARTEN[i]) { z.style.backgroundImage = 'url(' + KARTEN[i] + ')'; } b.append(z, n, m, t, u);
     b.onclick = () => { tonAn(); S.nr = i; el('start').hidden = true; if (!STAND.intro && i === 0) mitIntro(); else { neu(); spielStart(); } }; return b;
   })); menueStand();
 }

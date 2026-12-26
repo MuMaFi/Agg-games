@@ -15,6 +15,7 @@ const MIENEN = { // Augen und Mund als Zeichenanweisung; g = Leinwand 256 x 216
   froh: (g, M) => { M.auge(g, 102); M.auge(g, 154); M.mund(g); }, redet: (g, M) => { M.auge(g, 102); M.auge(g, 154); g.beginPath(); g.moveTo(66, 100); g.quadraticCurveTo(128, 122, 190, 100); g.quadraticCurveTo(172, 170, 128, 170); g.quadraticCurveTo(84, 170, 66, 100); g.fill(); },
   schreck: (g, M) => { M.auge(g, 100, 19, 74); M.auge(g, 156, 19, 74); g.beginPath(); g.ellipse(128, 134, 15, 20, 0, 0, 7); g.stroke(); }, zu: (g, M) => { for (const x of [102, 154]) g.fillRect(x - 15, 78, 30, 7); M.mund(g); },
   spuer: (g, M) => { M.auge(g, 102); M.auge(g, 154, 8); g.fillRect(138, 54, 34, 8); g.fillRect(104, 130, 48, 13); }, platt: (g, M) => { g.lineWidth = 8; for (const x of [100, 156]) for (const v of [-1, 1]) { g.beginPath(); g.moveTo(x - 13, 80 - v * 13); g.lineTo(x + 13, 80 + v * 13); g.stroke(); } M.bogen(g, 128, 168, 44, 3.9, 5.5); },
+  leer: () => {},
   boese: (g, M) => { M.schraeg(g); g.beginPath(); g.moveTo(58, 128); g.quadraticCurveTo(128, 112, 198, 128); g.quadraticCurveTo(178, 172, 128, 174); g.quadraticCurveTo(78, 172, 58, 128); g.fill(); M.zahn(g, 6, 124, 166); },
   wut: (g, M) => { M.schraeg(g); g.beginPath(); g.roundRect(66, 112, 124, 82, 26); g.fill(); M.zahn(g, 5, 114, 194, 74, 182); },
   schraeg: g => { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(128 + s * 24, 88); g.lineTo(128 + s * 82, 46); g.quadraticCurveTo(128 + s * 88, 92, 128 + s * 56, 96); g.closePath(); g.fill(); } },
