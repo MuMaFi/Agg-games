@@ -32,11 +32,13 @@ function ecke(p, W, k, q, d) {
 // kleine Kanten bis 0,45 m laufen sich weg, statt das Tempo zu fressen
 function stufe(p, W, k) { const d = k.b[1] - p.y; if (d <= 0 || d > .45 || p.vy > 1 || stoesst(W, p.x, k.b[1] + 1e-3, p.z, p.h)) return false; p.y = k.b[1] + 1e-3; return true; }
 function gib(p, wx, wz, ziel, a, dt) { const f = ziel - (p.vx * wx + p.vz * wz); if (f <= 0) return; const d = Math.min(f, a * ziel * dt); p.vx += wx * d; p.vz += wz * d; }
+// Wandlauf geht nur an markierten Laufwänden (weiß mit orangen Pfeilen)
+function laufwandBei(W, x, y, z, h, r = BEW.breit) { for (const k of W) if (k.stoff === 'lauf' && x + r > k.a[0] && x - r < k.b[0] && y + h > k.a[1] && y < k.b[1] && z + r > k.a[2] && z - r < k.b[2]) return k; return null; }
 function wandSuche(p, W) {
   let best = null, wert = .1; const t = Math.hypot(p.vx, p.vz) || 1;
   for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     if (p.letzte && p.letzte[0] === nx && p.letzte[1] === nz) continue;
-    if (!stoesst(W, p.x - nx * .32, p.y + .5, p.z - nz * .32, .8)) continue;
+    if (!laufwandBei(W, p.x - nx * .32, p.y + .5, p.z - nz * .32, .8)) continue;
     const quer = 1 - Math.abs(p.vx * nx + p.vz * nz) / t; if (quer > wert) { wert = quer; best = [nx, nz]; }
   }
   return best;
@@ -65,7 +67,7 @@ function schritt(p, ein, dt, W) {
     if (!p.seil && m > 0) { const q = p.vx * c - p.vz * s, lenkt = Math.abs(ein.x) > .15, z = (lenkt ? Math.max(-1, Math.min(1, ein.x)) * BEW.lauf : 0) - q, g = (lenkt ? BEW.seite : BEW.gerade) * dt, d = Math.max(-g, Math.min(g, z)); if (lenkt || ein.z > .3) { p.vx += c * d; p.vz -= s * d; } }
   }
   if (p.wand) {
-    const [nx, nz] = p.wand, ende = !stoesst(W, p.x - nx * .45, p.y + .5, p.z - nz * .45, .8); p.wandT += dt;
+    const [nx, nz] = p.wand, ende = !laufwandBei(W, p.x - nx * .45, p.y + .5, p.z - nz * .45, .8); p.wandT += dt;
     if (ein.hilfe && !p.boden && !ende && p.wandT > .12 && wx * nx + wz * nz > .55) p.puffer = BEW.puffer; // Handy: Wegziehen reicht als Absprung
     else if (p.boden || p.seil || p.wandT > BEW.wandZeit || tempo < BEW.wandMin * .7 || wx * nx + wz * nz > .7 || ende) { if (ende && !p.boden && !p.seil) p.vy = Math.max(p.vy, 5); p.letzte = p.wand; p.wand = null; ereignis.push('wandlos'); }
     else { const v = p.vx * -nz + p.vz * nx, r = Math.sign(v) || 1; gib(p, -nz * r, nx * r, LAUF * 1.25, 2.5, dt); p.vx -= nx * 1.5 * dt * 10; p.vz -= nz * 1.5 * dt * 10; p.vy = p.vy < 0 ? p.vy * Math.max(0, 1 - 7 * dt) - 1.2 * dt : p.vy - BEW.schwer * .55 * dt; }

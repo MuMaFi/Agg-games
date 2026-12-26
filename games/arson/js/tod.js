@@ -2,18 +2,18 @@
 /* Sterben: der Moment läuft in Zeitlupe aus, dann knallen die Stahltüren zu. Dahinter wird das Level neu aufgebaut, und es geht am letzten Speicherpunkt weiter. Drei Saftkartons je Stockwerk; sind alle leer, beginnt es von vorn. */
 const TOD = { art: null, t: 0, band: 1, zu: false, neu: false, zahl: {} }, KARTONS = 3;
 const TODART = {
-  sturz: { titel: 'Abgestürzt', ton: 'absturz', zeit: 1.25, sprueche: ['Du bist runtergefallen. Ich habe dich wieder hochgeholt.', 'Runter geht es hier von allein. Du musst nicht nachhelfen.', 'Dreizehn Meter. Ich habe mitgezählt.'] },
-  schaum: { titel: 'Eingeschäumt', ton: 'erstickt', zeit: 1.35, sprueche: ['Du warst voller Schaum. Mit dem Katana kannst du ihn zurückschlagen.', 'Den Schaum kriegst du aus der Jacke nie wieder raus.', 'Bleib nicht stehen. Wer steht, wird eingeschäumt.'] },
-  glut: { titel: 'Durchgebraten', ton: 'zisch', zeit: 1.1, sprueche: ['Der orange Boden ist heiß. Deshalb ist er orange.', 'Das war der Ofen. Ich hätte ein Schild aufhängen sollen.', 'Immer oben bleiben. Unten wird gegrillt.'] },
-  presse: { titel: 'Plattgemacht', ton: 'platt', zeit: .8, sprueche: ['Das war die Presse. Warte, bis sie wieder hochfährt.', 'Die Presse hat hier Vorfahrt. Immer.', 'Erst gucken, dann laufen. Nicht andersrum.'] } };
+  sturz: { titel: 'Abgestürzt', grund: 'Du bist runtergefallen.', ton: 'absturz', zeit: 1.25, sprueche: ['Du bist runtergefallen. Ich habe dich wieder hochgeholt.', 'Runter geht es hier von allein. Du musst nicht nachhelfen.', 'Dreizehn Meter. Ich habe mitgezählt.'] },
+  schaum: { titel: 'Erwischt', grund: 'Die Roboter haben dich getroffen.', ton: 'erstickt', zeit: 1.35, sprueche: ['Die Roboter haben dich erwischt. Ihre Schüsse kannst du mit dem Katana zurückschlagen.', 'Das war ein Roboter. Die Roten sind nicht auf deiner Seite.', 'Bleib nicht stehen. Wer steht, wird getroffen.'] },
+  glut: { titel: 'Zu heiß', grund: 'Orangen und gelben Boden nicht berühren.', ton: 'zisch', zeit: 1.1, sprueche: ['Der orange Boden ist heiß. Deshalb ist er orange.', 'Das war der Ofen. Ich hätte ein Schild aufhängen sollen.', 'Immer oben bleiben. Unten wird gegrillt.'] },
+  presse: { titel: 'Plattgemacht', grund: 'Die Presse hat dich erwischt.', ton: 'platt', zeit: .8, sprueche: ['Das war die Presse. Warte, bis sie wieder hochfährt.', 'Die Presse hat hier Vorfahrt. Immer.', 'Erst gucken, dann laufen. Nicht andersrum.'] } };
 const LETZTER = 'Das ist dein letzter Karton. Danach fangen wir unten wieder an.', LEER = 'Drei Kartons leer. Wir machen das Stockwerk noch mal von vorn.';
 const kartonZeile = (n, weg) => Array.from({ length: KARTONS }, (_, i) => `<img src="bild/saft.webp" alt="" class="${i < n ? '' : i === n && weg ? 'kippt' : 'leer'}">`).join('');
 function kartonsZeigen() { el('kartons').innerHTML = kartonZeile(S.leben); }
 function sterben(art) {
-  const T = TOD, A = TODART[art]; if (T.art || S.fertig) return; stimmeAus(); el('funk').style.opacity = 0; S.stuerze = (S.stuerze || 0) + 1; if (!S.saft) S.leben--; ton(A.ton);
+  const T = TOD, A = TODART[art]; if (T.art || S.fertig || liftZu()) return; stimmeAus(); el('funk').style.opacity = 0; S.stuerze = (S.stuerze || 0) + 1; if (!S.saft) S.leben--; ton(A.ton);
   const p = S.p; Object.assign(T, { art, t: 0, zu: false, neu: false, auf: false, ende: S.leben <= 0, x: p.x, y: p.y + S.augen, z: p.z, vy: Math.min(-9, p.vy), vx: p.vx, vz: p.vz, pitch: S.pitch, roll: S.roll, arm: ARME.g.position.y, dauer: S.leben <= 0 ? 3 : 2.1 });
   p.seil = null; S.hakenHalt = false; S.trick = S.trickZ = 0; S.kette = 0; if (art === 'presse') S.wackel = 1; document.body.classList.add('tot'); el('gl').classList.add('grau');
-  const D = el('tod'); D.hidden = false; D.className = art + (T.ende ? ' ende' : ''); el('todtitel').textContent = T.ende ? 'Schicht vorbei' : A.titel; el('todtext').textContent = T.ende ? 'Alle Kartons leer. Das Stockwerk beginnt von vorn.' : S.saft ? 'Zurück auf die Beine' : S.mi < 0 ? 'Zurück zum Fahrstuhl' : 'Zurück zum letzten Speicherpunkt'; el('todkartons').innerHTML = kartonZeile(S.leben, !S.saft);
+  const D = el('tod'); D.hidden = false; D.className = art + (T.ende ? ' ende' : ''); el('todtitel').textContent = T.ende ? 'Schicht vorbei' : A.titel; el('todtext').textContent = A.grund + ' ' + (T.ende ? 'Alle Kartons leer, das Stockwerk beginnt von vorn.' : S.mi < 0 ? 'Zurück zum Fahrstuhl.' : 'Zurück zum letzten Speicherpunkt.'); el('todkartons').innerHTML = kartonZeile(S.leben, !S.saft);
 }
 function todWeg() { const T = TOD; if (!T.art) return; T.art = null; T.band = 1; el('tod').hidden = true; el('tod').className = ''; document.body.classList.remove('tot'); el('gl').classList.remove('grau'); el('schaum').style.opacity = 0; }
 /* Hinter geschlossenen Türen: alles steht wieder, Roboter und Scheiben auch. Nur beim Boss und nach dem Saft bleibt die Halle, wie sie ist. */

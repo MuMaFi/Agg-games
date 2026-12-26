@@ -28,7 +28,7 @@ function gang(k, dt, v, wach) {
 }
 /* Verfolgen: laufen auf dich zu, bleiben aber auf ihrem Boden und gehen um Hindernisse herum */
 function verfolge(k, dt, a, c, l) {
-  const q = k.g.position, v = k.schild ? 3.2 : 5.2, y = k.start[1]; if (l < 1.7) return 0; const geht = (x, z) => stoesst(WELT, x, y - .4, z, .3, .12) && !stoesst(WELT, x, y + .1, z, 1.6, .3) && !LOESCHER.some(n => n !== k && n.lebt && !n.fliegt && Math.hypot(n.g.position.x - x, n.g.position.z - z) < .85 && Math.hypot(n.g.position.x - x, n.g.position.z - z) < Math.hypot(n.g.position.x - q.x, n.g.position.z - q.z));
+  const q = k.g.position, v = k.schild ? 3.2 : 5.2, y = k.start[1]; if (l < 1.7) return 0; const geht = (x, z) => !imLift(x, y, z) && stoesst(WELT, x, y - .4, z, .3, .12) && !stoesst(WELT, x, y + .1, z, 1.6, .3) && !LOESCHER.some(n => n !== k && n.lebt && !n.fliegt && Math.hypot(n.g.position.x - x, n.g.position.z - z) < .85 && Math.hypot(n.g.position.x - x, n.g.position.z - z) < Math.hypot(n.g.position.x - q.x, n.g.position.z - q.z));
   const d = v * dt, w = Math.atan2(a, c); k.um = (k.um || 0) - dt; { const x = q.x + Math.sin(w) * .5, z = q.z + Math.cos(w) * .5, s = GLAS.find(n => x > n.a[0] - .3 && x < n.b[0] + .3 && z > n.a[2] - .3 && z < n.b[2] + .3 && n.a[1] < y + 1.4 && n.b[1] > y && WELT.includes(n)); if (s) zerbrich(s, [Math.sin(w), 0, Math.cos(w)]); } for (const u of k.um > 0 ? [k.dreh, 0] : [0, .7, -.7, 1.4, -1.4]) { const x = q.x + Math.sin(w + u) * d, z = q.z + Math.cos(w + u) * d; if (geht(x + Math.sin(w + u) * .25, z + Math.cos(w + u) * .25)) { q.x = x; q.z = z; if (u && !(k.um > 0)) { k.um = .5; k.dreh = u; } return v; } } return 0;
 }
 const NADELF = new THREE.BoxGeometry(.03, .15, .02).translate(0, .03, 0), NADELS = new THREE.MeshBasicMaterial({ color: '#ffb02a' });
@@ -68,6 +68,7 @@ const BLECH = [new THREE.BoxGeometry(.3, .22, .05), new THREE.BoxGeometry(.16, .
 function truemmer(k, dx, dz) { const q = k.g.position; blitzlicht(q.x, q.y + 1.2, q.z, 26, .3); knallbild(q.x, q.y + 1, q.z, .8); funken(q.x, q.y + 1.1, q.z, 26, '#ff9a3a', 10, [dx * .4, 0, dz * .4]); dreiecke(q.x, q.y + 1, q.z, 26, '#ff3b30', 5, [dx * .45, 1, dz * .45]); for (let i = 0; i < 7; i++) { const o = new THREE.Mesh(BLECH[i % 3], i % 5 === 4 ? FLASCHE.rot : BLECHFARBE[i % 3]); o.position.set(q.x + Math.random() * .6 - .3, q.y + .3 + Math.random() * 1.3, q.z + Math.random() * .6 - .3); szene.add(o); SPLITTER.push({ o, v: [dx * .7 + Math.random() * 8 - 4, 2 + Math.random() * 7, dz * .7 + Math.random() * 8 - 4], t: 1.6 }); } }
 function gegnerHieb(o, d) { bossHieb(o); zeugHieb(o, d); const p = S.p; for (const k of LOESCHER) { if (!k.lebt) continue; const q = k.g.position, a = q.x - o[0], b = q.y + 1 - o[1], c = q.z - o[2], l = Math.hypot(a, b, c); if (l < 3.4 && (a * d[0] + b * d[1] + c * d[2]) / l > .35) { umhauen(k, d[0] * 13, 6, d[2] * 13); if (!p.boden) { p.vy = Math.max(p.vy, 8.5); p.letzte = null; } } } }
 function gegnerSchritt(dt, p) {
+  if (liftZu()) { while (SCHAUM.length) szene.remove(SCHAUM.pop().o); S.nass = 0; el('schaum').style.opacity = 0; return false; }
   const mitte = p.y + p.h * .6; for (const k of GLAS) if (!k.weg) k.bild.visible = Math.hypot((k.a[0] + k.b[0]) / 2 - p.x, (k.a[2] + k.b[2]) / 2 - p.z) < 60;
   for (const k of LOESCHER) {
     const g = k.g, q = g.position; if (!k.lebt) continue; if (k.taub > 0) k.taub -= dt; { const w = Math.hypot(q.x - p.x, q.z - p.z); g.visible = w < 60; if (k.nah !== w < 26) { k.nah = w < 26; for (const o of k.B.alle) o.castShadow = k.nah; } k.B.a.visible = k.nadel.visible = w < 42; }
@@ -94,6 +95,6 @@ function gegnerSchritt(dt, p) {
 
 // Handlöscher: klein, wuselig, rennen auf dich zu und platzen an dir
 function kleinSchritt(k, dt, a, c, l, p) {
-  const q = k.g.position; k.ph += dt; if (k.schreck <= 0 && l > .5 && l < 17) { const v = 5.6 * dt, x = q.x + a / l * v, z = q.z + c / l * v; if (stoesst(WELT, x, k.start[1] - .4, z, .3, .1) && !stoesst(WELT, x, k.start[1] + .1, z, .7, .22)) { q.x = x; q.z = z; } q.y = k.start[1] + Math.abs(Math.sin(k.ph * 11)) * .3; k.g.rotation.z = Math.sin(k.ph * 11) * .16; } gang(k, dt, k.schreck <= 0 && l > .5 && l < 17 ? 4 : 0, true);
+  const q = k.g.position; k.ph += dt; if (k.schreck <= 0 && l > .5 && l < 17) { const v = 5.6 * dt, x = q.x + a / l * v, z = q.z + c / l * v; if (!imLift(x, k.start[1], z) && stoesst(WELT, x, k.start[1] - .4, z, .3, .1) && !stoesst(WELT, x, k.start[1] + .1, z, .7, .22)) { q.x = x; q.z = z; } q.y = k.start[1] + Math.abs(Math.sin(k.ph * 11)) * .3; k.g.rotation.z = Math.sin(k.ph * 11) * .16; } gang(k, dt, k.schreck <= 0 && l > .5 && l < 17 ? 4 : 0, true);
   if (l < .85 && Math.abs(p.y - q.y) < 1.2 && Math.hypot(p.vx, p.vz) <= 6 && !p.rutscht) { S.nass += .7; ton('nass'); puff(q.x, q.y + .6, q.z, 2); S.wackel = .3; k.lebt = false; k.g.visible = false; return true; } return false;
 }

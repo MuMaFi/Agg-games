@@ -100,5 +100,10 @@ const STIMMTEXT = {
   "Das ist eine Hebebühne. Drauf, warten, fertig. Genau wie Arbeit.": ['96', 6.3],
   "Der orange Boden ist heiß. Deshalb ist er orange.": ['97', 4.4],
   "Das war der Ofen. Ich hätte ein Schild aufhängen sollen.": ['98', 4.0],
-  "Immer oben bleiben. Unten wird gegrillt.": ['99', 3.1]
+  "Immer oben bleiben. Unten wird gegrillt.": ['99', 3.1],
+  "Die Roboter haben dich erwischt. Ihre Schüsse kannst du mit dem Katana zurückschlagen.": ['100', 5.6],
+  "Das war ein Roboter. Die Roten sind nicht auf deiner Seite.": ['101', 4.3],
+  "Bleib nicht stehen. Wer steht, wird getroffen.": ['102', 3.8],
+  "Schlag seine Schüsse zurück, dann ist er kurz betäubt.": ['103', 4.0],
+  "Lauf an der Wand entlang bis zur Plattform. Danach geht es die Rampe hoch.": ['104', 5.5]
 };
