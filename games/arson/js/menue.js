@@ -13,10 +13,10 @@ function menueLevel() {
 }
 function menueSchritt(echt) {
   if (!imMenue()) { MENUE.dran = false; return false; }
-  const M = MENUE, R = RUMPEL, F = FUNZEL, breit = innerWidth / innerHeight; M.t += echt; M.hopp += echt; if (!M.dran) { M.dran = true; M.hopp = 9; seil.visible = false; }
-  R.t = M.t; R.g.visible = F.g.visible = true; M.blick += (M.ziel - M.blick) * Math.min(1, 5 * echt); const h = M.hopp < .62 ? Math.sin(M.hopp / .62 * Math.PI) * .55 : 0, u = M.t % 9;
+  const M = MENUE, R = RUMPEL, breit = innerWidth / innerHeight; M.t += echt; M.hopp += echt; if (!M.dran) { M.dran = true; M.hopp = 9; SEIL.o.visible = SEIL.kralle.visible = SEIL.marke.visible = false; }
+  R.t = M.t; R.g.visible = true; M.blick += (M.ziel - M.blick) * Math.min(1, 5 * echt); const h = M.hopp < .62 ? Math.sin(M.hopp / .62 * Math.PI) * .55 : 0, u = M.t % 9;
   R.g.position.set(1.25, h, 2); R.g.rotation.set(0, -.28 + M.blick * .5, 0); const q = M.hopp < .62 ? 1 + h * .12 : 1 - Math.max(0, .1 - Math.abs(M.hopp - .68)) * 2; R.g.scale.set(2 - q, q, 2 - q); gesicht(M.hopp < .62 ? 'schreck' : M.hopp < 2 ? 'redet' : u > 7.6 && u < 8.3 ? 'zu' : 'froh');
-  F.g.position.set(2.5 + Math.sin(M.t * .7) * .25, 2 + Math.sin(M.t * 1.7) * .08, .4 + Math.cos(M.t * .5) * .3); F.g.rotation.set(0, -.45 + Math.sin(M.t * .6) * .2, Math.sin(M.t * 1.3) * .06); for (const r of F.prop) r.rotation.y += echt * 38; schrankSchritt(echt, 1); ortSchritt(echt, S.p);
+  schrankSchritt(echt, 1); ortSchritt(echt, S.p);
   const w = breit < 1 ? 1.25 : .25, d = breit < 1 ? M.seite === 'jimmy' ? 9.6 : 7 : 5.1; kamera(w + Math.sin(M.t * .25) * .12, 1.15, d, w, breit < 1 ? M.seite === 'jimmy' ? 3.1 : 2.05 : .98, 1, 48); tonSchritt(echt, 0); male(true); return true;
 }
 function menueAuf() {

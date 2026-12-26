@@ -77,7 +77,7 @@ function schritt(p, ein, dt, W) {
     else if (p.boden || p.seit < BEW.kojote) { p.vy = BEW.sprung; if (p.rutscht && tempo > 1) { const f = Math.max(1, Math.min(17, tempo + 1.8) / tempo); p.vx *= f; p.vz *= f; p.vy += .7; ereignis.push('rutschsprung'); } p.boden = false; p.seit = 9; p.puffer = 0; p.rutscht = false; ereignis.push('sprung'); }
   }
   if (!p.wand) p.vy -= BEW.schwer * dt;
-  if (p.seil) {
+  if (p.seil && !p.seil.frei) {
     const dx = p.seil.x - p.x, dy = p.seil.y - p.y - 1.2, dz = p.seil.z - p.z, d = Math.hypot(dx, dy, dz) || 1, ux = dx / d, uy = dy / d, uz = dz / d;
     p.seil.l = Math.max(2, Math.min(p.seil.l, d) - BEW.seilKurz * dt); p.vx += ux * BEW.seilZug * dt; p.vy += uy * BEW.seilZug * dt; p.vz += uz * BEW.seilZug * dt;
     if (d > p.seil.l) { const v = p.vx * ux + p.vy * uy + p.vz * uz; if (v < 0) { p.vx -= ux * v; p.vy -= uy * v; p.vz -= uz * v; } }

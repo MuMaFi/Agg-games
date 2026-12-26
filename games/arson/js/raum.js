@@ -51,7 +51,7 @@ function band(x0, z0, x1, z1, v) { const m = new THREE.CanvasTexture(BANDBILD); 
 function kammer(x0, z0, x1, z1) { RAUM.kammern.push({ x0, z0, x1, z1 }); }
 const inKammer = p => RAUM.kammern.some(k => p.x > k.x0 && p.x < k.x1 && p.z < k.z0 && p.z > k.z1);
 // Mit Tempo durch jede Scheibe, nur das Saftglas hat seine eigene Regel
-function durchbruch(p, tempo) { if (tempo < (p.seil ? 1.5 : 4)) return; const r = .5, x = p.x + p.vx * .06, z = p.z + p.vz * .06; for (const k of [...GLAS]) if (k !== SAFT.k && WELT.includes(k) && x + r > k.a[0] && x - r < k.b[0] && z + r > k.a[2] && z - r < k.b[2] && p.y + p.h > k.a[1] && p.y < k.b[1]) { zerbrich(k, [p.vx / tempo, 0, p.vz / tempo]); S.wackel = .4; p.flow = Math.min(1, p.flow + .2); } }
+function durchbruch(p, tempo) { if (tempo < (p.seil ? 1.5 : 4)) return; const r = .5, x = p.x + p.vx * .06, z = p.z + p.vz * .06; for (const k of [...GLAS]) if (WELT.includes(k) && x + r > k.a[0] && x - r < k.b[0] && z + r > k.a[2] && z - r < k.b[2] && p.y + p.h > k.a[1] && p.y < k.b[1]) { zerbrich(k, [p.vx / tempo, 0, p.vz / tempo]); S.wackel = .4; p.flow = Math.min(1, p.flow + .2); } }
 // meldet true, wenn eine Presse den Spieler erwischt
 function raumSchritt(dt, p) {
   const R = RAUM; R.uhr += dt; let platt = false; for (const f of R.fahrer) fahrerSchritt(f, p); for (const q of R.pressen) platt = pressenSchritt(q, p) || platt; for (const w of R.waagen) waagenSchritt(w, p); for (const t of R.tische) tischSchritt(t, dt, p);

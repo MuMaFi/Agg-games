@@ -1,19 +1,6 @@
 'use strict';
-/* Das Ziel: ein riesiges Glas Orangensaft mit Strohhalm. Berührt oder zerschlagen flutet es die Halle. */
-const SAFT = { k: null, t: -1, o: [0, 0, 0], blasen: [], tropfen: new THREE.SphereGeometry(.13, 6, 5), welle: new THREE.Group() };
-// Saftwelle: vorn überschlagender Kamm, dahinter steht die ganze Halle voll Saft
-const WELLE = { nx: 30, nz: 17, H: 6.4 };
-(function () {
-  const g = new THREE.PlaneGeometry(24, 1, WELLE.nx, WELLE.nz), n = g.attributes.position.count, f = new Float32Array(n * 3), a = new THREE.Color('#e86c06'), b = new THREE.Color('#ffc766'), c = new THREE.Color(); for (let i = 0; i < n; i++) { const r = Math.floor(i / (WELLE.nx + 1)), u = r < 7 ? r / 6 : Math.max(.45, 1 - (r - 6) * .16); c.copy(a).lerp(b, u * u); f.set([c.r, c.g, c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(f, 3));
-  const o = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, emissive: '#5a2200', specular: '#ffe9c0', shininess: 60, side: THREE.DoubleSide })); o.frustumCulled = false; WELLE.o = o; SAFT.welle.add(o);
-  WELLE.gischt = new THREE.InstancedMesh(new THREE.SphereGeometry(.24, 7, 6), new THREE.MeshLambertMaterial({ color: '#fff0cf', emissive: '#7a5a28' }), 90); WELLE.gischt.frustumCulled = false; SAFT.welle.add(WELLE.gischt); SAFT.welle.visible = false; szene.add(SAFT.welle);
-})();
-const kammHoehe = (x, t) => WELLE.H * Math.min(1, t * 2.4) + Math.sin(x * .7 + t * 6) * .4 + Math.sin(x * 1.7 - t * 8) * .22;
-function welleForm(t, lang) { // Reihe 0 = Fuß vorn, 6 = Kamm, danach die Oberfläche nach hinten
-  const v = WELLE.o.geometry.attributes.position, M = WELLE.nx + 1; for (let r = 0; r <= WELLE.nz; r++) for (let i = 0; i < M; i++) { const x = -12 + 24 * i / WELLE.nx, H = kammHoehe(x, t); let y, z; if (r < 7) { const u = r / 6; y = H * Math.pow(u, .85); z = 2.6 * (1 - u) * (1 - u) - .9 * Math.sin(u * Math.PI) + 1.3 * u * u * u; } else { const u = (r - 6) / (WELLE.nz - 6); y = H * (1 - .5 * Math.min(1, u * 2.2)) + Math.sin(x * .9 + r * 1.3 + t * 5) * .18; z = 1.3 - u * lang; } v.setXYZ(r * M + i, x, y, z); } v.needsUpdate = true; WELLE.o.geometry.computeVertexNormals();
-  const m = new THREE.Matrix4(); for (let i = 0; i < 90; i++) { const x = -11.7 + 23.4 * i / 89, q = (t * 1.7 + i * .618) % 1, g = .5 + (i * .37 % 1) * .9; m.makeScale(g, g, g); m.setPosition(x + Math.sin(i * 9) * .4, kammHoehe(x, t) + q * 1.3 - q * q * 2.4, 1.3 + q * 2.2); WELLE.gischt.setMatrixAt(i, m); } WELLE.gischt.instanceMatrix.needsUpdate = true;
-}
-const BLASE = new THREE.SphereGeometry(.13, 18, 13), SAFTVOLL = new THREE.MeshPhongMaterial({ color: '#ff9414', emissive: '#7a3200', specular: '#ffe2ae', shininess: 70 });
+/* Das Ziel: ein Karton Orangensaft auf einem Sockel. Einsammeln oder mit Billy treffen, dann geht der Fahrstuhl auf. */
+const SAFT = { da: false, t: -1, o: [0, 0, 0], tropfen: new THREE.SphereGeometry(.13, 6, 5) };
 // Ein richtiges Saftglas: konisch, mit Eis, Orangenscheibe am Rand und Knickhalm. userData.saft und .oben lassen sich leertrinken.
 const ORANGE = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), k = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(64, 64, r, 0, 7); g.fill(); }; k(64, '#f07a12'); k(57, '#fff0d2'); k(52, '#ff9d1f'); g.strokeStyle = '#ffe9c0'; g.lineWidth = 5; for (let i = 0; i < 5; i++) { const a = i * Math.PI / 5; g.beginPath(); g.moveTo(64 - Math.cos(a) * 52, 64 - Math.sin(a) * 52); g.lineTo(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52); g.stroke(); } k(6, '#ffe9c0'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 function glasBild(h = 3.6, r = 1.3) {
@@ -27,22 +14,29 @@ function glasBild(h = 3.6, r = 1.3) {
   const halm = t(C(.1, .1, h * 1.12, 12), L('#f6f8f6', '#3a3f3c'), r * .28, h * .68, 0); halm.rotation.z = -.24; const o0 = [r * .28 + Math.sin(.24) * h * .56, h * .68 + Math.cos(.24) * h * .56]; for (let i = 0; i < 4; i++) { const q = t(C(.105, .105, .16, 12), L('#f0752a', '#6a2805'), o0[0] - Math.sin(.24) * (.25 + i * .32), o0[1] - Math.cos(.24) * (.25 + i * .32), 0, false); q.rotation.z = -.24; } const knick = t(C(.1, .1, .9, 12), L('#f6f8f6', '#3a3f3c'), o0[0] + .38, o0[1] + .12, 0); knick.rotation.z = -1.25;
   G.userData.deko = [s, halm, knick, rand]; G.userData.saft = saft; G.userData.oben = oben; G.userData.h = h; return G;
 }
-function saftWeg() { SAFT.k = null; SAFT.t = -1; SAFT.welle.visible = false; SAFT.blasen = []; }
+/* Saftkarton mit Giebel, Schraubdeckel und eigenem Etikett */
+const KARTONBILD = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d'); for (const x of [0, 256]) {
+  g.save(); g.beginPath(); g.rect(x, 0, 256, 384); g.clip(); g.translate(x, 0); g.fillStyle = '#fbfaf5'; g.fillRect(0, 0, 256, 384); g.fillStyle = '#ff8a14'; g.beginPath(); g.moveTo(0, 210); g.bezierCurveTo(70, 160, 170, 260, 256, 196); g.lineTo(256, 384); g.lineTo(0, 384); g.fill(); g.fillStyle = '#ffa733'; g.beginPath(); g.moveTo(0, 246); g.bezierCurveTo(90, 200, 170, 290, 256, 232); g.lineTo(256, 384); g.lineTo(0, 384); g.fill(); g.textAlign = 'center';
+  if (!x) { g.fillStyle = '#1d2228'; g.font = '900 47px Inter, Roboto, sans-serif'; g.fillText('ORANGEN', 128, 62); g.fillStyle = '#f0660a'; g.font = '900 66px Inter, Roboto, sans-serif'; g.fillText('SAFT', 128, 122); g.drawImage(ORANGE.image, 62, 160, 132, 132); g.fillStyle = '#fff'; g.font = '800 27px Inter, Roboto, sans-serif'; g.fillText('100 % FRUCHT', 128, 336); g.font = '600 19px Inter, Roboto, sans-serif'; g.fillText('0 % Schaum', 128, 363); }
+  else { g.fillStyle = '#1d2228'; g.font = '800 24px Inter, Roboto, sans-serif'; g.fillText('ANLEITUNG', 128, 48); g.textAlign = 'left'; g.font = '600 20px Inter, Roboto, sans-serif'; ['1. Karton nehmen', '2. In den Fahrstuhl', '3. Trinken', '4. Weiterrennen'].forEach((t, i) => g.fillText(t, 34, 92 + i * 30)); g.fillStyle = '#fff'; for (let i = 0; i < 22; i++) { const b = [3, 6, 2, 4][i * 7 % 4]; g.fillRect(48 + i * 7.4, 292, b, 60); } }
+  g.restore(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })();
+const KARTONSTOFF = new THREE.MeshLambertMaterial({ map: KARTONBILD, emissive: '#ffffff', emissiveMap: KARTONBILD, emissiveIntensity: .28 });
+const KARTONFORM = (() => { const b = .31, h = .95, d = .3, P = [], U = [], q = (A, u) => { for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...A[i]); U.push(...u[i]); } }, F = [[0, 0], [.5, 0], [.5, 1], [0, 1]], N = [[.5, 0], [1, 0], [1, 1], [.5, 1]];
+  q([[-b, 0, b], [b, 0, b], [b, h, b], [-b, h, b]], F); q([[b, 0, -b], [-b, 0, -b], [-b, h, -b], [b, h, -b]], F); q([[b, 0, b], [b, 0, -b], [b, h, -b], [b, h, b]], N); q([[-b, 0, -b], [-b, 0, b], [-b, h, b], [-b, h, -b]], N);
+  const w = [[.01, .97], [.02, .97], [.02, .99], [.01, .99]], o = h + d, l = .02; q([[-b, h, b], [b, h, b], [b, o, l], [-b, o, l]], w); q([[b, h, -b], [-b, h, -b], [-b, o, -l], [b, o, -l]], w); for (const s of [1, -1]) { const A = [[s * b, h, s * b], [s * b, h, -s * b], [s * b * .8, o, -s * l], [s * b * .8, o, s * l]]; q(A, w); } q([[-b, o, l], [b, o, l], [b, o + .12, l], [-b, o + .12, l]], w); q([[b, o, -l], [-b, o, -l], [-b, o + .12, -l], [b, o + .12, -l]], w); q([[-b, o + .12, l], [b, o + .12, l], [b, o + .12, -l], [-b, o + .12, -l]], w); for (const s of [1, -1]) q([[s * b, o, s * l], [s * b, o, -s * l], [s * b, o + .12, -s * l], [s * b, o + .12, s * l]], w);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g; })(), DECKEL = bau([[['z', .085, .085, .09, 16], '#f0660a', 0, 0], [['z', .1, .1, .025, 16], '#ffffff', 0, -.05]]);
+function kartonBild() { const g = new THREE.Group(), o = new THREE.Mesh(KARTONFORM, KARTONSTOFF); o.castShadow = true; g.add(o); netz(DECKEL, g, 0, 1.13, .19).rotation.x = .78; return g; }
+function saftWeg() { SAFT.da = false; SAFT.t = -1; S.saft = false; }
 function saftBaue(x, y, z) {
-  const F = SAFT; F.t = -1; F.o = [x, y, z]; F.blasen = []; kasten(x - 1.7, y, z - 1.7, x + 1.7, y + .4, z + 1.7, 'dunkel'); F.k = kasten(x - 1.3, y + .4, z - 1.3, x + 1.3, y + 4, z + 1.3, 'saft'); GLAS.push(F.k);
-  F.k.bild.visible = false; F.halm = glasBild(); F.halm.position.set(x, y + .4, z); LEVELG.add(F.halm);
-  for (let i = 0; i < 14; i++) { const o = new THREE.Mesh(F.tropfen, new THREE.MeshBasicMaterial({ color: '#ffe2a0' })); { const w = Math.random() * 6.3; o.position.set(x + Math.cos(w) * 1.16, y + .6 + Math.random() * 3, z + Math.sin(w) * 1.16); } o.scale.setScalar(.3 + Math.random() * .5); LEVELG.add(o); F.blasen.push(o); }
+  const F = SAFT; F.t = -1; F.da = true; F.o = [x, y, z]; kasten(x - .7, y, z - .7, x + .7, y + .55, z + .7, 'dunkel'); for (const [a, b] of [[-.76, .76]]) { kasten(x + a, y + .55, z + a, x + b, y + .63, z + b, 'rahmen', false); kasten(x - .5, y + .63, z - .5, x + .5, y + .66, z + .5, 'licht', false); }
+  F.g = kartonBild(); F.g.scale.setScalar(1.15); F.g.position.set(x, y + .95, z); LEVELG.add(F.g);
 }
-// meldet genau einmal, dass das Glas offen ist
+// meldet genau einmal, dass der Karton eingesammelt ist; danach fliegt er in die Hand
 function saftSchritt(dt) {
-  const F = SAFT, p = S.p, [x, y, z] = F.o; if (!F.k) return false; let auf = false;
-  if (F.t < 0 && WELT.includes(F.k) && Math.abs(p.x - x) < 2.4 && Math.abs(p.z - z) < 2.4 && p.y > y - .5 && p.y < y + 5) zerbrich(F.k, [0, 0, 1]);
-  if (F.t < 0) { for (const b of F.blasen) { b.position.y += dt * (.5 + b.scale.x); if (b.position.y > y + 3.4) b.position.y = y + .5; }
-    if (!WELT.includes(F.k)) { auf = true; F.t = 0; for (const b of F.blasen) b.visible = false; const D = F.halm.userData;
-      for (const o of [...D.eis, ...D.deko]) { szene.attach(o); SPLITTER.push({ o, v: [Math.random() * 9 - 4.5, 5 + Math.random() * 6, 3 + Math.random() * 8], t: 3 }); } F.halm.visible = false;
-      const sp = (g, x0, y0, z0, v, t) => { const o = new THREE.Mesh(g > 1.6 ? BLASE : F.tropfen, SAFTVOLL); o.position.set(x0, y0, z0); o.scale.set(g, g * (.8 + Math.random() * .5), g); szene.add(o); SPLITTER.push({ o, v, t }); };
-      for (let i = 0; i < 46; i++) { const w = Math.random() * 6.3, r = Math.sqrt(Math.random()) * .8, k = Math.random(); sp(3.4 + Math.random() * 3.6, x + Math.cos(w) * r, y + .8 + k * 2.5, z + Math.sin(w) * r, [Math.cos(w) * (2 + Math.random() * 5), 1 + k * 5, Math.sin(w) * 4 + 2 + Math.random() * 5], 2.6); }
-      for (let i = 0; i < 90; i++) { const w = Math.random() * 6.3; sp(.35 + Math.random() * 1.3, x + Math.cos(w) * 1.1, y + .7 + Math.random() * 3, z + Math.sin(w) * 1.1, [Math.cos(w) * (4 + Math.random() * 8), Math.random() * 10, Math.sin(w) * 7 + 3 + Math.random() * 6], 2.6); } }
-  } else { F.t += dt; const u = Math.max(0, F.t - .25), w = z + u * 27; F.welle.visible = u > 0 && w < Math.min(z + 130, LV.hallen[LV.hallen.length - 1].z1); F.welle.position.set(x, y - .1, w); if (F.welle.visible) welleForm(u, u * 27 + 3); }
-  return auf;
+  const F = SAFT, p = S.p; if (!F.da) return false; const [x, y, z] = F.o, g = F.g;
+  if (F.t < 0) { g.rotation.y += 1.3 * dt; g.position.y = y + .95 + Math.sin(performance.now() / 480) * .08; const k = RUMPEL.k, wurf = RUMPEL.art === 'flug' && Math.hypot(k.x - x, k.y - y - 1, k.z - z) < 2; if (!wurf && !(Math.hypot(p.x - x, p.z - z) < 2 && p.y < y + 4 && p.y > y - 1)) return false; F.t = 0; F.von = g.position.clone(); S.jimmysieg = wurf; ton('auf'); ton('diskette'); ton('schluerf'); puff(x, y + 1.6, z, 1.6, '#ffb347'); funken(x, y + 1.6, z, 40, '#ffb03a', 9); return true; }
+  if (g.visible) { F.t += dt; const u = Math.min(1, F.t / .4), a = auge(), d = blick(); g.position.set(F.von.x + (a[0] + d[0] * .7 - F.von.x) * u * u, F.von.y + (a[1] - .5 - F.von.y) * u * u, F.von.z + (a[2] + d[2] * .7 - F.von.z) * u * u); g.scale.setScalar(1.15 - .95 * u); g.rotation.y += 14 * dt; if (u >= 1) g.visible = false; } return false;
 }
+/* Trinken in der Kabine: der Karton kommt von links unten, drei Schlucke, weg damit */
+const TRINK = { g: new THREE.Group(), l: 0 }; (function () { const k = kartonBild(); k.scale.setScalar(.2); k.position.set(0, -.12, 0); k.rotation.y = .5; TRINK.g.add(k); const h = netz(HANDSCHUH, TRINK.g, .055, -.05, .03); h.rotation.set(0, -1.5, 0); const a = netz(AERMEL, TRINK.g, .05, -.1, .08); a.rotation.set(-1, 0, .15); TRINK.g.visible = false; })();
+function trinkSchritt(echt) { const T = TRINK, L = LIFT, an = L.art === 'ab' && L.t > .3 && L.t < 3.6; T.l += ((an ? 1 : 0) - T.l) * Math.min(1, 7 * echt); T.g.visible = T.l > .02; const s = an ? Math.max(0, Math.sin((L.t - .75) * Math.PI / .8)) * (L.t > .75 && L.t < 3.15 ? 1 : 0) : 0; T.s = (T.s || 0) + (s - (T.s || 0)) * Math.min(1, 12 * echt); T.g.position.set(-.3 + T.s * .12, -.75 + T.l * .5 + T.s * .1, -.62 + T.s * .12); T.g.rotation.set(T.s * .75, .1, .12 - T.s * .1); }

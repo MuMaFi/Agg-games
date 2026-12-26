@@ -15,11 +15,13 @@ const MIENEN = { // Augen und Mund als Zeichenanweisung; g = Leinwand 256 x 216
   froh: (g, M) => { M.auge(g, 102); M.auge(g, 154); M.mund(g); }, redet: (g, M) => { M.auge(g, 102); M.auge(g, 154); g.beginPath(); g.moveTo(66, 100); g.quadraticCurveTo(128, 122, 190, 100); g.quadraticCurveTo(172, 170, 128, 170); g.quadraticCurveTo(84, 170, 66, 100); g.fill(); },
   schreck: (g, M) => { M.auge(g, 100, 19, 74); M.auge(g, 156, 19, 74); g.beginPath(); g.ellipse(128, 134, 15, 20, 0, 0, 7); g.stroke(); }, zu: (g, M) => { for (const x of [102, 154]) g.fillRect(x - 15, 78, 30, 7); M.mund(g); },
   spuer: (g, M) => { M.auge(g, 102); M.auge(g, 154, 8); g.fillRect(138, 54, 34, 8); g.fillRect(104, 130, 48, 13); }, platt: (g, M) => { g.lineWidth = 8; for (const x of [100, 156]) for (const v of [-1, 1]) { g.beginPath(); g.moveTo(x - 13, 80 - v * 13); g.lineTo(x + 13, 80 + v * 13); g.stroke(); } M.bogen(g, 128, 168, 44, 3.9, 5.5); },
+  boese: (g, M) => { M.schraeg(g); g.beginPath(); g.moveTo(58, 128); g.quadraticCurveTo(128, 112, 198, 128); g.quadraticCurveTo(178, 172, 128, 174); g.quadraticCurveTo(78, 172, 58, 128); g.fill(); M.zahn(g, 6, 124, 166); },
+  wut: (g, M) => { M.schraeg(g); g.beginPath(); g.roundRect(66, 112, 124, 82, 26); g.fill(); M.zahn(g, 5, 114, 194, 74, 182); },
+  schraeg: g => { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(128 + s * 24, 88); g.lineTo(128 + s * 82, 46); g.quadraticCurveTo(128 + s * 88, 92, 128 + s * 56, 96); g.closePath(); g.fill(); } },
+  zahn: (g, n, y0, y1, x0 = 70, x1 = 186) => { const a = g.strokeStyle; g.shadowBlur = 0; g.strokeStyle = '#1c0d12'; g.lineWidth = 6; const m = (y0 + y1) / 2, b = (x1 - x0) / n; g.beginPath(); g.moveTo(x0 - 6, m); for (let i = 0; i < n; i++) { g.lineTo(x0 + (i + .5) * b, m + 13); g.lineTo(x0 + (i + 1) * b, m - 13); } g.lineTo(x1 + 6, m); g.stroke(); g.strokeStyle = a; },
   stolz: (g, M) => { g.lineWidth = 9; for (const x of [102, 154]) M.bogen(g, x, 90, 15, 3.3, 6.1); g.lineWidth = 15; M.mund(g); } };
-function gesicht(art) {
-  const R = RUMPEL, g = R.bild, k = art + R.farbe; if (R.miene === k) return; R.miene = k; g.shadowBlur = 0; g.fillStyle = '#222b40'; g.fillRect(0, 0, 256, 216);
-  g.fillStyle = g.strokeStyle = R.farbe || '#66e048'; g.lineWidth = 15; g.shadowColor = '#0a2a08'; g.shadowBlur = 7; MIENEN[art](g, MIENEN); g.shadowBlur = 0; R.tafel.needsUpdate = true;
-}
+function malGesicht(g, art, farbe, grund = '#222b40') { g.shadowBlur = 0; g.fillStyle = grund; g.fillRect(0, 0, 256, 216); g.fillStyle = g.strokeStyle = farbe; g.lineWidth = 15; g.lineCap = 'butt'; g.shadowColor = '#0a2a08'; g.shadowBlur = 7; MIENEN[art](g, MIENEN); g.shadowBlur = 0; }
+function gesicht(art) { const R = RUMPEL, k = art + R.farbe; if (R.miene === k) return; R.miene = k; malGesicht(R.bild, art, R.farbe || '#66e048'); R.tafel.needsUpdate = true; }
 // Schritt: Hüfte schwingt, das Knie knickt beim Vorholen ein
 function beinGang(t, kraft) { RUMPEL.beine.forEach((b, i) => { const p = t + i * Math.PI; b.rotation.x = Math.sin(p) * .75 * kraft; b.userData.u.rotation.x = Math.max(0, Math.cos(p)) * 1.1 * kraft; }); }
 // Billy redet nicht, er quietscht, und zwar sparsam: [Pause in Sekunden, Wahrscheinlichkeit]
@@ -29,7 +31,7 @@ function rumpelNeu() { RUMPEL.k = { x: LV.start[0] - 1.5, y: LV.start[1], z: LV.
 function rumpelPack() { const R = RUMPEL, k = R.k, p = S.p; if (!S.an || R.art !== 'folgt') return false; R.art = 'hand'; meckern('packen'); return true; }
 function rumpelWurf() { const R = RUMPEL, k = R.k, p = S.p; if (R.art !== 'hand') return; const o = auge(), d = blick(); const z = jimmyZiel(o, d); Object.assign(k, { x: p.x, y: o[1] - .5, z: p.z, boden: false }); if (z) { const a = z[0] - k.x, b = z[1] - k.y, c = z[2] - k.z, t = Math.hypot(a, b, c) / z[3]; k.vx = a / t; k.vy = b / t + 12 * t; k.vz = c / t; } else { k.vx = d[0] * 27 + p.vx * .6; k.vy = d[1] * 27 + 2.5; k.vz = d[2] * 27 + p.vz * .6; } R.art = 'flug'; R.t = 0; ton('wurf'); meckern('wurf'); }
 // Zielhilfe für den Wurf: Saftglas, Waagen, Löscher [x, y, z, Tempo]
-function jimmyZiel(o, d) { const L = []; if (SAFT.k && WELT.includes(SAFT.k)) L.push([SAFT.o[0], SAFT.o[1] + 2.2, SAFT.o[2], 46, .965, 62, 2]); for (const w of RAUM.waagen) if (!w.an) L.push([w.x, w.y + .3, w.z, 15, .84, 34, 4.5]); for (const k of LOESCHER) if (k.lebt) { const q = k.g.position; L.push([q.x, q.y + .7, q.z, 34, .95, 34, .6]); } let best = null, wert = 0; for (const z of L) { const r = [z[0] - o[0], z[1] - o[1], z[2] - o[2]], l = Math.hypot(...r), e = r.map(v => v / l), c = e[0] * d[0] + e[1] * d[1] + e[2] * d[2]; if (c < z[4] || l > z[5]) continue; const t = strahl(o, e, l - z[6]); if (t && !GLAS.includes(t.k)) continue; if (c > wert) { wert = c; best = z; } } return best; }
+function jimmyZiel(o, d) { const L = []; if (SAFT.da && SAFT.t < 0) L.push([SAFT.o[0], SAFT.o[1] + 1.4, SAFT.o[2], 46, .965, 62, 1]); for (const w of RAUM.waagen) if (!w.an) L.push([w.x, w.y + .3, w.z, 15, .84, 34, 4.5]); for (const k of LOESCHER) if (k.lebt) { const q = k.g.position; L.push([q.x, q.y + .7, q.z, 34, .95, 34, .6]); } let best = null, wert = 0; for (const z of L) { const r = [z[0] - o[0], z[1] - o[1], z[2] - o[2]], l = Math.hypot(...r), e = r.map(v => v / l), c = e[0] * d[0] + e[1] * d[1] + e[2] * d[2]; if (c < z[4] || l > z[5]) continue; const t = strahl(o, e, l - z[6]); if (t && !GLAS.includes(t.k)) continue; if (c > wert) { wert = c; best = z; } } return best; }
 function rumpelSchritt(dt, p) {
   const R = RUMPEL, k = R.k, g = R.g; R.t += dt; R.spruch -= dt; R.klappe = Math.max(0, R.klappe - dt); R.platt *= Math.exp(-9 * dt); let tempo = Math.hypot(k.vx, k.vz);
   if (R.art === 'hand') { const s = Math.sin(S.yaw), c = Math.cos(S.yaw); g.position.set(p.x - s * 1.1 - c * .75, p.y + S.augen - 1.45, p.z - c * 1.1 + s * .75); g.rotation.set(.2, S.yaw + .5, Math.sin(R.t * 19) * .1); beinGang(R.t * 24, 1.1); }
@@ -42,7 +44,7 @@ function rumpelSchritt(dt, p) {
       if (p.vy < -2 && Math.hypot(k.x - p.x, k.z - p.z) < .85 && p.y > k.y + .25 && p.y < k.y + 1.5) { p.vy = 14; p.boden = false; p.seit = 9; R.platt = .6; meckern('feder'); }
     } else {
       for (const q of LOESCHER) if (q.lebt && Math.hypot(q.g.position.x - k.x, q.g.position.y + .7 - k.y, q.g.position.z - k.z) < 1.25) { umhauen(q, k.vx * .6, 7, k.vz * .6); lob('Kopfnuss von Billy!'); k.vx *= -.25; k.vz *= -.25; k.vy = 6; meckern('treffer', true); }
-      for (const q of [...GLAS]) if (WELT.includes(q) && [k.x, k.y + .4, k.z].every((v, i) => v > q.a[i] - .8 && v < q.b[i] + .8)) { const n = tempo || 1; if (q === SAFT.k) S.jimmysieg = true; zerbrich(q, [k.vx / n, 0, k.vz / n]); }
+      for (const q of [...GLAS]) if (WELT.includes(q) && [k.x, k.y + .4, k.z].every((v, i) => v > q.a[i] - .8 && v < q.b[i] + .8)) { const n = tempo || 1; zerbrich(q, [k.vx / n, 0, k.vz / n]); }
       if (k.boden && R.t > .35) { R.art = 'folgt'; R.platt = .4; meckern('platt', true); }
       else if (k.y < p.y - 9 || R.t > 4) R.art = 'folgt'; // in die Grube gefallen: gleich wieder zum Spieler
     }

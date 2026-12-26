@@ -107,3 +107,7 @@ umgewandelt. Billys Stimme ist eine eigene Aufnahme und liegt in
 | `sieg` | Team Forbidden (Warfork) · `warfork-cc0/sounds/items/quad_pickup.ogg` | <https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/warfork-cc0/sounds/items/quad_pickup.ogg> |
 | `kette` | aus Arschbombe übernommen: `pling_1.mp3` | siehe `games/arschbombe/ton/QUELLEN.md` |
 | `fanfare` | aus Arschbombe übernommen: `fanfare.mp3` | siehe `games/arschbombe/ton/QUELLEN.md` |
+
+Die Ansagen der Anlage (`st_*.mp3`) sind eigene Texte, gesprochen mit SVOX Pico
+(freie Sprachausgabe, Apache-Lizenz 2.0) und danach auf feste Tonstufen gezogen,
+damit sie nach Roboter klingen.
