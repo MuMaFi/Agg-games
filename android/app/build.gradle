@@ -57,7 +57,7 @@ android {
     arson {
       dimension 'app'
       applicationId 'de.agg.arson'
-      versionName "3.${(fassung as int) - 10}"
+      versionName "1.${(fassung as int) + 9}"
       buildConfigField 'String', 'START', '"games/arson/index.html"'
       buildConfigField 'boolean', 'EINZELN', 'true'
     }

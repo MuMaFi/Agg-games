@@ -77,5 +77,13 @@ const STIMMTEXT = {
   "Na gut. Ich habe dich mit Absicht runtergefahren. Elf Mal. Es war schön, mal mit jemandem zu reden.": ['73', 8.6],
   "Der einzige Fahrstuhl nach oben steht ganz unten, hinter Willy. Das war nicht meine Idee. Doch, war es.": ['74', 8.3],
   "Willy ist sauer, weil ihn nie jemand besucht hat. Ich auch nicht. Drück auf den Knopf, dann hat er seine Ruhe.": ['75', 8.4],
-  "So. Diesmal fahren wir wirklich hoch. Danke fürs Zuhören.": ['76', 5.1]
+  "So. Diesmal fahren wir wirklich hoch. Danke fürs Zuhören.": ['76', 5.1],
+  "Runter geht es hier von allein. Du musst nicht nachhelfen.": ['77', 4.2],
+  "Dreizehn Meter. Ich habe mitgezählt.": ['78', 3.2],
+  "Den Schaum kriegst du aus der Jacke nie wieder raus.": ['79', 3.1],
+  "Bleib nicht stehen. Wer steht, wird eingeschäumt.": ['80', 4.0],
+  "Die Presse hat hier Vorfahrt. Immer.": ['81', 2.9],
+  "Erst gucken, dann laufen. Nicht andersrum.": ['82', 3.8],
+  "Das ist dein letzter Karton. Danach fangen wir unten wieder an.": ['83', 4.8],
+  "Drei Kartons leer. Wir machen das Stockwerk noch mal von vorn.": ['84', 4.7]
 };

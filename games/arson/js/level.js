@@ -178,10 +178,10 @@ const LEVELS = [
     c.kammer(36, [[-6, 12], [6, 12], [0, 18], [-9, 25], [9, 25], [0, 31]], [[0, 9]]).boden(14).schleuder().boden(20).g(0, 6).schlange(3, 1, [1]).boden(14).quer(-1, 'wand').boden(14).zimmer([0, 2, 1], -1).pressen(2).boden(14).seit(3).boden(16).l('kies', 0, 8).haken(4).boden(26).g(-3, 9).g(3, 9).f(0, 5, 5).zimmer([0, 1, 1], 1).waagensaal(1, 3).boden(14).scheibe().tischsaal(9).ziel(14); } },
   { saat: 6, name: 'Willy', motto: 'Ganz unten', ziel: 120, baue() { const c = strecke(9);
     c.boden(20).l('nieter', 2, 10).wand(1, 16).boden(14).g(0, 5).haken(2).boden(26).g(-3, 8).g(3, 6).quer(1, 'wand').boden(18).zimmer([2, 1], 1).pressen(2).zimmer([0, 2, 1], -1).tischsaal(7).boden(14).haken(3).boden(20).g(-3, 8).g(3, 8).fahrt(2).boden(16).zick(1, 3).boden(20).g(0, 8).quer(-1, 'wand').boden(14).zimmer([0, 1, 1], 1).kammer(34, [[-6, 12], [6, 12], [0, 18], [-8, 25], [8, 25]], [[0, 9]]).boden(14).seit(3).boden(16).sag('Hörst du die Schritte? Das ist er.').schleuder(); const zo = c.z - 7;
-    LV.marken.push([0, .05, zo + 3]); LV.plan.push({ art: 'arena', a: zo + 7, b: zo - 40, x: 0 }); kasten(-12, -1, zo - 40, 12, 0, zo + 7, 'bodenp'); LV.hinweise.push([zo + 6, 'Das ist Willy. Der rote Knopf auf seinem Kopf schaltet ihn aus. Schieß drauf, oder zieh dich hoch.'], [zo + 1, 'Schlag seinen Schaum zurück, dann ist er kurz betäubt.']);
+    LV.marken.push(Object.assign([0, .05, zo + 3, 0, 7], { boss: true })); LV.plan.push({ art: 'arena', a: zo + 7, b: zo - 40, x: 0 }); kasten(-12, -1, zo - 40, 12, 0, zo + 7, 'bodenp'); LV.hinweise.push([zo + 6, 'Das ist Willy. Der rote Knopf auf seinem Kopf schaltet ihn aus. Schieß drauf, oder zieh dich hoch.'], [zo + 1, 'Schlag seinen Schaum zurück, dann ist er kurz betäubt.']);
     for (const s of [-1, 1]) { for (const d of [-4, -20, -36]) feder(s * 9, 0, zo + d, true); kasten(s * 9 - 1.5, 6, zo - 14, s * 9 + 1.5, 6.5, zo - 9); kasten(s * 9 - 1.5, 6, zo - 30, s * 9 + 1.5, 6.5, zo - 25); } liegt('kies', -5, 0, zo - 2); liegt('korken', 5, 0, zo - 2); bossBaue(zo); c.zu(5, 47); } }
 ];
 const stock = i => '−' + (i + 1); // jedes Level liegt ein Stockwerk tiefer
 for (const l of LEVELS) Object.assign(l, { start: [0, .05, 10 + KAB.t], tief: -13 });
 function ladeLevel(i) { ortWeg(); leere(); ortLicht(); gegnerWeg(); saftWeg(); bossWeg(); waffenWeg(); raumWeg(); LV = LEVELS[i]; LV.hinweise = []; LV.marken = []; LV.plan = []; LV.hallen = []; LV.baue(); raeume(); sorten(LV.saat, i); einrichten(LV.saat, i);
-  verschmelzen(); funkenWeg(); }
+  verschmelzen(); funkenWeg(); punkteBauen(); }
