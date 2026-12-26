@@ -7,7 +7,8 @@ trotzdem, als Nachweis und als Dank.
 
 Die Dateien wurden gekürzt, in der Lautstärke angeglichen und nach MP3 (mono)
 umgewandelt. Billys Stimme ist eine eigene Aufnahme und liegt in
-`js/jimmy_ton.js`, die Musik rechnet das Spiel selbst.
+`js/jimmy_ton.js`, die Musik (`mus_*.mp3`) ist selbst
+komponiert und mit eigenen Programmen nachgebauter Analog-Synthesizer erzeugt.
 
 | Datei | Original | Quelle |
 |---|---|---|

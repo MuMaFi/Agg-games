@@ -1,17 +1,17 @@
 'use strict';
-/* Geräusche sind freie Aufnahmen aus ton/, Billy hat seine eigene Stimme, nur die Musik rechnet der Browser selbst. */
-const TON = { c: null, mus: .5, eff: .8, jim: .8, sti: .9, n: 0, naechste: 0 }; try { Object.assign(TON, JSON.parse(localStorage.arsonton)); } catch (e) {} TON.c = null;
+/* Geräusche sind freie Aufnahmen aus ton/, Billy hat seine eigene Stimme, die Musik liegt fertig in ton/. */
+const TON = { c: null, mus: .5, eff: .8, jim: .8, sti: .9 }; try { Object.assign(TON, JSON.parse(localStorage.arsonton)); } catch (e) {} TON.c = null;
 function tonAn() {
   if (TON.c) { TON.c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = TON.c = new A(), g = v => { const x = c.createGain(); x.gain.value = v; return x; };
-  const aus = c.createDynamicsCompressor(); aus.connect(c.destination); TON.e = g(TON.eff); TON.m = g(TON.mus * .55); TON.f = c.createBiquadFilter(); TON.f.type = 'lowpass'; TON.f.frequency.value = 9000; TON.j = g(0); TON.jf = c.createBiquadFilter(); TON.jf.type = 'lowpass'; TON.j.connect(TON.jf); TON.jf.connect(TON.e); TON.m.connect(TON.f); TON.f.connect(aus); TON.e.connect(aus);
+  const aus = c.createDynamicsCompressor(); aus.connect(c.destination); TON.e = g(TON.eff); TON.m = g(TON.mus * 1.05); TON.f = c.createBiquadFilter(); TON.f.type = 'lowpass'; TON.f.frequency.value = 9000; TON.j = g(0); TON.jf = c.createBiquadFilter(); TON.jf.type = 'lowpass'; TON.j.connect(TON.jf); TON.jf.connect(TON.e); TON.m.connect(TON.f); TON.f.connect(aus); TON.e.connect(aus);
   const b = TON.r = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const h = c.createBuffer(2, c.sampleRate * 1.7, c.sampleRate); for (let k = 0; k < 2; k++) { const q = h.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3.2); } const hall = c.createConvolver(), send = g(.16); hall.buffer = h; TON.e.connect(send); send.connect(hall); hall.connect(aus);
   const dauer = f => { const s = c.createBufferSource(), q = c.createBiquadFilter(), v = g(0); s.buffer = b; s.loop = true; q.type = 'bandpass'; q.frequency.value = f; q.Q.value = .7; s.connect(q); q.connect(v); v.connect(TON.e); s.start(); return v; }; TON.s = g(TON.sti); { // Stimme: heller Hall wie in einem großen, gefliesten Raum
     const n = Math.floor(c.sampleRate * 2.4), h2 = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const q = h2.getChannelData(k); for (let i = 0; i < n; i++) q[i] = (Math.random() * 2 - 1) * Math.exp(-4.6 * i / n) * Math.min(1, i / 300); for (const [ms, v] of [[19, .9], [31, .7], [47, .55], [73, .4]]) q[Math.floor(c.sampleRate * (ms + k * 3) / 1000)] += v * 5; }
     const raum = c.createConvolver(), vor = c.createDelay(.2), hp = c.createBiquadFilter(), nass = g(.75), hell = c.createBiquadFilter(); raum.buffer = h2; vor.delayTime.value = .03; hp.type = 'highpass'; hp.frequency.value = 420; hell.type = 'highshelf'; hell.frequency.value = 3200; hell.gain.value = 4; TON.s.connect(hell); hell.connect(aus); hell.connect(vor); vor.connect(hp); hp.connect(raum); raum.connect(nass); nass.connect(aus); }
-  TON.duck = g(1); TON.duck.connect(TON.m); TON.echo = c.createDelay(1); TON.echo.delayTime.value = .33; const rueckw = g(.34), nass = g(.4); TON.echo.connect(rueckw); rueckw.connect(TON.echo); TON.echo.connect(nass); nass.connect(TON.m); TON.wind = dauer(1100); TON.naechste = c.currentTime + .1; stimmenLaden(); klangLaden();
+  TON.wind = dauer(1100); stimmenLaden(); klangLaden();
 }
-function lautstaerke() { if (TON.c) { TON.e.gain.value = TON.eff; TON.s.gain.value = TON.sti; TON.m.gain.value = TON.mus * .55; } try { localStorage.arsonton = JSON.stringify({ mus: TON.mus, eff: TON.eff, jim: TON.jim, sti: TON.sti }); } catch (e) {} }
+function lautstaerke() { if (TON.c) { TON.e.gain.value = TON.eff; TON.s.gain.value = TON.sti; TON.m.gain.value = TON.mus * 1.05; } try { localStorage.arsonton = JSON.stringify({ mus: TON.mus, eff: TON.eff, jim: TON.jim, sti: TON.sti }); } catch (e) {} }
 function pieps(typ, a, b, d, v, t = 0, ziel = TON.e) { const c = TON.c, s = c.currentTime + t, o = c.createOscillator(), g = c.createGain(); o.type = typ; o.frequency.setValueAtTime(a, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, b), s + d); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .004); g.gain.exponentialRampToValueAtTime(.0008, s + d); o.connect(g); g.connect(ziel); o.start(s); o.stop(s + d + .02); }
 function rausch(a, b, d, v, t = 0, q = .8, typ = 'bandpass', ziel = TON.e) { const c = TON.c, s = c.currentTime + t, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = TON.r; f.type = typ; f.Q.value = q; f.frequency.setValueAtTime(a, s); f.frequency.exponentialRampToValueAtTime(Math.max(30, b), s + d); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.0008, s + d); n.connect(f); f.connect(g); g.connect(ziel); n.start(s, Math.random()); n.stop(s + d + .02); }
 /* Geräusche: echte Aufnahmen aus ton/, alle CC0 (siehe ton/QUELLEN.md). Je Geräusch eine oder mehrere Lagen: [Dateien zur Auswahl, Lautstärke, Verzögerung, Tonhöhe] */
@@ -27,7 +27,7 @@ function klangLaden() { const alle = new Set(['kette', 'prall_1', 'prall_2']); f
 let STIMMZAHL = 0; // höchstens 28 Klänge zugleich, sonst wird es Brei
 function spiele(n, v = 1, t = 0, h = 1) { const c = TON.c, b = PUFFER[n]; if (!c || !b || STIMMZAHL > 28) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = h * (.95 + Math.random() * .1) * (S.zl < .6 && S.an ? .72 : 1); g.gain.value = v; s.connect(g); g.connect(TON.e); STIMMZAHL++; s.onended = () => STIMMZAHL--; s.start(c.currentTime + t); }
 const kettenTon = n => spiele('kette', .7, .03, Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19][Math.min(8, n - 2)] / 12) / 1.2), LETZT = {};
-const hz = n => 440 * Math.pow(2, (n - 69) / 12); function ton(n) { if (!TON.c || !KLANG[n]) return; const j = TON.c.currentTime; if (j - (LETZT[n] || -1) < .035) return; LETZT[n] = j; for (const [L, v, t, h] of KLANG[n]) spiele(L[Math.floor(Math.random() * L.length)], v, t, h); }
+function ton(n) { if (!TON.c || !KLANG[n]) return; const j = TON.c.currentTime; if (j - (LETZT[n] || -1) < .035) return; LETZT[n] = j; for (const [L, v, t, h] of KLANG[n]) spiele(L[Math.floor(Math.random() * L.length)], v, t, h); }
 /* Billys Stimme: Sägezahn durch zwei wandernde Mundfilter, dadurch klingt es nach Quietschen und Juchzen ohne ein Wort. */
 const MUND = { a: [850, 1350], e: [480, 1950], i: [310, 2500], o: [480, 900], u: [330, 780] };
 function silbe(t, d, a, b, von, nach, v = .5, zitter = 0) {
@@ -48,42 +48,17 @@ function jimmy(n) {
   if (!TON.c) return; jimmyMisch(true); const L = STIMMEN[n], alt = TON.mund, c = TON.c; if (alt) { if (n === 'hopp') return; TON.mund = null; alt.g.gain.setTargetAtTime(0, c.currentTime, .012); alt.s.stop(c.currentTime + .08); }
   if (!L || !L.length) { if (JIMMY[n]) JIMMY[n](); return; } const s = c.createBufferSource(), g = c.createGain(), m = { s, g }; s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = .95 + Math.random() * .12; s.connect(g); g.connect(TON.j); s.onended = () => { if (TON.mund === m) TON.mund = null; }; TON.mund = m; s.start();
 }
-/* Musik: tiefer, angezerrter Bass, der stur auf einem Ton bleibt und nur kurz ausbricht, schwere Trommeln in halbem Tempo, Stiche und eine kleine Melodie.
-   Bassmuster in Sechzehnteln: 0 Grundton, o Oktave, s kleine Sekunde, m Terz, q Quarte, t Tritonus, f Quinte, x Septime. Alles hier ist selbst geschrieben. */
-const BASS = { 0: 0, o: 12, s: 1, m: 3, q: 5, t: 6, f: 7, x: 10 };
-const LIED = [
-  { bpm: 176, g: 31, A: ['0.0.0.0.0.0.0.0.', '0.0.0.0.0.0.m.s.'], B: ['0.00..0.0.0.o.0.', '0.00..0.t.t.s.s.'], C: ['0.o.0.o.0.o.0.o.', 's.o.s.o.m.o.t.o.'], k: 'x.....x...x.....', w: [0, 3, 6, 7, 3, 1, 0, -2] },
-  { bpm: 172, g: 33, A: ['0..0..0.0..0..0.', '0..0..0.f..f..m.'], B: ['0.0.x.0.0.0.x.o.', '0.0.x.0.t...s...'], C: ['0.0.o.0.0.0.o.0.', 'm.m.o.m.s.s.o.s.'], k: 'x..x......x.....', w: [0, 1, 0, 6, 5, 3, 1, 0] },
-  { bpm: 180, g: 29, A: ['0.0.0.0.0.0.0.0.', '0.0.0.0.q.q.s.s.'], B: ['0...0.0.0...m.m.', '0...0.0.t.t.q.s.'], C: ['00.00.0.00.00.0.', 'mm.mm.m.ss.ss.s.'], k: 'x.........x..x..', w: [0, 5, 6, 5, 3, 0, 1, -2] },
-  { bpm: 184, g: 30, A: ['0.0.0.0.0.0.0.0.', 'x.x.0.0.0.0.s.s.'], B: ['0.o.0.0.o.0.0.o.', '0.o.0.0.t.0.s.0.'], C: ['0.0.0.0.o.o.o.o.', 's.s.s.s.t.t.f.f.'], k: 'x.....x..x......', w: [7, 6, 3, 1, 0, 1, 3, 0] },
-  { bpm: 164, g: 28, A: ['0.......0.0.....', '0.......0.s.....'], B: ['0...0...0.0.m...', '0...0...t...s...'], C: ['0.0...0.0.0...0.', 'q.q...q.t.t...s.'], k: 'x.........x.....', w: [0, 6, 0, 5, 0, 3, 1, 0] },
-  { bpm: 178, g: 32, A: ['0.0.0.0.0.0.0.0.', '0.0.m.0.0.0.s.0.'], B: ['00..00..0.0.f.f.', '00..00..t.t.m.s.'], C: ['0.o.0.x.0.o.0.f.', 's.o.s.x.s.o.t.t.'], k: 'x...x.....x.....', w: [3, 0, 3, 6, 7, 6, 3, 1] },
-  { bpm: 188, g: 31, A: ['0.0.0.0.0.0.0.0.', 's.s.s.s.0.0.0.0.'], B: ['0.000.000.000.o.', 't.ttt.tts.sss.o.'], C: ['0.o.0.o.t.o.t.o.', 's.o.s.o.f.o.t.s.'], k: 'x.x...x...x.x...', w: [0, 6, 7, 6, 1, 0, 6, 0] }];
-// Aufbau: Auftakt nur mit gefiltertem Bass, dann Teile, die sich steigern, dazwischen kurz Luft
-const FORM = [['I', 4], ['A', 8], ['B', 8], ['A', 4], ['C', 8], ['P', 4], ['B', 8], ['C', 8]].flatMap(([t, n], k) => Array.from({ length: n }, (_, i) => ({ t, i, n, k })));
-const RUHIG = { bpm: 84, g: 31, w: [0, 3, 7, 10, 7, 3, 5, 3] }; // Nachspann draußen
-function bandAn() { // eigener Weg für den Bass: erst verzerren, dann die Höhen kappen
-  const T = TON, c = T.c; if (T.zerr) return; const w = T.zerr = c.createWaveShaper(), k = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; k[i] = Math.tanh(x * 3.4) * .82 + Math.sin(x * 9) * .07; } w.curve = k; const f = T.zerrf = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 1500; f.Q.value = .9; g.gain.value = .72; w.connect(f); f.connect(g); g.connect(T.duck);
-}
-function musikTon(typ, n, d, v, t, schnitt, ziel = TON.m, q = 4, stimm = 0) { const c = TON.c, s = t, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = typ; o.frequency.value = hz(n); o.detune.value = stimm; f.type = 'lowpass'; f.Q.value = q; f.frequency.setValueAtTime(schnitt, s); f.frequency.exponentialRampToValueAtTime(Math.max(120, schnitt * .3), s + d); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .005); g.gain.setValueAtTime(v, s + d * .55); g.gain.exponentialRampToValueAtTime(.001, s + d); o.connect(f); f.connect(g); g.connect(ziel); o.start(s); o.stop(s + d + .02); return g; }
-function takt(t, n, eng) {
-  const L = LIED[(S.nr >> 1) % LIED.length], c = TON.c, q = n % 16, bar = Math.floor(n / 16), w = t - c.currentTime, M = TON.m; bandAn();
-  if (FILM.art === 'ende') { const st = 15 / RUHIG.bpm, a = [0, 0, -4, -2][bar % 4]; if (q % 4 === 0) musikTon('triangle', RUHIG.g + 24 + a + RUHIG.w[(n >> 2) % 8], st * 7, .2, t, 2400, M, 1).connect(TON.echo); if (q === 0) for (const k of [0, 7, 15]) musikTon('sawtooth', RUHIG.g + 12 + a + k, st * 16, .045, t, 700, M, 1, k); if (q === 0) musikTon('sine', RUHIG.g + a, st * 15, .4, t, 400, M, 1); return; }
-  const F = FORM[bar % FORM.length], T = F.t, st = 15 / L.bpm, luft = T === 'I' || T === 'P', letzter = F.i === F.n - 1, druck = eng || T === 'C';
-  // Trommeln: Bassdrum nach Muster, Klatscher auf der Drei, im C-Teil läuft die Bassdrum durch
-  if (!(luft && F.i < F.n - 1) && !(letzter && q > 11) && (L.k[q] === 'x' || (druck && q % 4 === 0))) { pieps('sine', 200, 50, .2, .95, w, M); rausch(3600, 1100, .022, .6, w, .6, 'bandpass', M); TON.duck.gain.setValueAtTime(.25, t); TON.duck.gain.linearRampToValueAtTime(1, t + .15); }
-  if (!luft && q === 8 || (letzter && !luft && q > 11)) { const v = q === 8 ? 1 : .35 + (q - 12) * .15; rausch(1900, 1300, .2, 1.1 * v, w, .5, 'bandpass', M); rausch(6500, 4200, .14, .55 * v, w + .008, .6, 'highpass', M); pieps('triangle', 235, 140, .11, .35 * v, w, M); }
-  if (!luft && q % 4 === 2) rausch(8600, 7400, .055, .3, w, .7, 'highpass', M); if (druck && !luft) rausch(9800, 8800, .022, q % 2 ? .08 : .14, w, .7, 'highpass', M); if (!luft && F.i === 0 && q === 0) rausch(7000, 2600, 1.3, .2, w, .5, 'highpass', M);
-  if (luft && F.i >= F.n - 2) { if (q === 0 && F.i === F.n - 2) rausch(300, 6500, st * 32, .17, w, 1.4, 'bandpass', M); if (F.i === F.n - 1 && q % (q < 8 ? 2 : 1) === 0) rausch(1500, 1200, .06, .08 + q * .018, w, .6, 'bandpass', M); }
-  // Bass
-  const m = L[luft ? 'A' : T][F.i % 2][q], h = BASS[m]; if (h !== undefined) { const v = luft ? .3 : .55, auf = luft ? 260 + (F.i * 16 + q) * 14 : druck ? 4200 : 2700; TON.zerrf.frequency.setTargetAtTime(auf, t, .02); musikTon('sawtooth', L.g + h, st * 1.75, v, t, 1900, TON.zerr, 3, -7); musikTon('sawtooth', L.g + h, st * 1.75, v * .8, t, 1900, TON.zerr, 3, 8); if (!luft) musikTon('sine', L.g + (h > 7 ? h - 12 : h), st * 1.8, .25, t, 300, TON.duck, 1); }
-  // Stiche: zwei Töne im Tritonus, sparsam
-  if (!luft && T !== 'A' && F.i % 4 === 3 && (q === 0 || q === 3 || q === 6)) for (const [k, v] of [[12, -9], [18, 9], [24, 0]]) musikTon('sawtooth', L.g + 12 + k, st * 2.6, .14, t, 4200, TON.duck, 2, v);
-  // kleine Melodie, im Auftakt und in der Luft allein, sonst als Farbe darüber
-  if ((luft && q % 4 === 0) || (T === 'C' && q % 2 === 0) || (T === 'B' && F.i > 3 && q % 8 === 4)) { const i = luft ? (n >> 2) : (n >> 1), a = L.w[(i * (F.k % 2 ? 1 : 3)) % 8]; musikTon(luft ? 'triangle' : 'square', L.g + 24 + (luft ? 12 : 0) + a, st * (luft ? 5 : 1.5), luft ? .17 : .1, t, luft ? 3000 : 2200 + 900 * Math.sin(n / 23), TON.duck, 2).connect(TON.echo); }
+/* Musik: eigene Stücke im Klang alter Analog-Synthesizer, fertig gerendert in ton/mus_*.mp3 (siehe ton/QUELLEN.md). Länge der Schleife in Sekunden; die Datei klingt danach noch aus, der nächste Durchlauf setzt genau auf Schlag ein */
+const STUECK = {nacht: 69.5652, schacht: 64.0, presse: 78.6885, lauf: 59.2593, willy: 61.5385, ende: 45.7143}, WANN = ['nacht', 'nacht', 'schacht', 'lauf', 'presse', 'lauf', 'schacht', 'nacht', 'presse', 'presse', 'schacht', 'lauf', 'nacht', 'willy'];
+const BAND = { name: '', b: null, q: [], pos: 0, vor: 0, laedt: 0 };
+function bandStart(t) { const c = TON.c, s = c.createBufferSource(), g = c.createGain(); s.buffer = BAND.b; s.playbackRate.value = BAND.tempo || 1; s.connect(g); g.connect(TON.m); const e = { s, g }; s.onended = () => { BAND.q = BAND.q.filter(x => x !== e); }; BAND.q.push(e); s.start(t); }
+function bandSchritt(echt) {
+  const B = BAND, c = TON.c, s = c.currentTime, name = FILM.art === 'ende' ? 'ende' : WANN[S.nr] || 'nacht';
+  if (name !== B.name) { B.name = name; B.b = null; const nr = ++B.laedt; for (const e of B.q) { e.g.gain.setTargetAtTime(0, s, .35); e.s.stop(s + 2); } fetch('ton/mus_' + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ja, nein) => c.decodeAudioData(b, ja, nein))).then(b => { if (nr !== B.laedt) return; B.b = b; B.pos = 0; B.vor = 0; bandStart(c.currentTime + .05); }).catch(() => {}); }
+  if (!B.b) return; const v = S.kammer && S.an ? Math.max(.35, S.zl) : 1; B.tempo = (B.tempo || 1) + (v - (B.tempo || 1)) * Math.min(1, 8 * echt); for (const e of B.q) e.s.playbackRate.value = B.tempo; // in der Zeitkammer wird auch die Musik langsam, wenn du stehst
+  const jetzt = s - (B.uhr || s); B.uhr = s; B.pos += jetzt * B.tempo; const L = STUECK[name]; if (B.pos > L - .3) { bandStart(s + Math.max(0, (L - B.pos) / B.tempo)); B.pos -= L; }
 }
 function tonSchritt(echt, tempo) {
-  const T = TON, c = T.c; if (!c || c.state !== 'running') return; const s = c.currentTime, L = FILM.art === 'ende' ? RUHIG : LIED[(S.nr >> 1) % LIED.length]; jimmyMisch(); T.wind.gain.setTargetAtTime(S.an ? Math.min(.22, Math.max(0, tempo - 9) * .013) : 0, s, .1); T.echo.delayTime.setTargetAtTime(45 / L.bpm, s, .3);
-  // in der Zeitkammer wird auch die Musik langsam, wenn du stehst
-  T.f.frequency.setTargetAtTime(!S.an && !FILM.art ? 700 : S.kammer ? 500 + 9000 * S.zl : S.zl < .7 ? 480 : 9500, s, .07); if (T.lied !== S.nr) { T.lied = S.nr; T.n = 0; } if (T.naechste < s - .1) T.naechste = s + .04; while (T.naechste < s + .13) { takt(T.naechste, T.n++, tempo > 13 || BOSS.wach); T.naechste += 15 / L.bpm / (S.kammer ? Math.max(.3, S.zl) : 1); }
+  const T = TON, c = T.c; if (!c || c.state !== 'running') return; const s = c.currentTime; jimmyMisch(); T.wind.gain.setTargetAtTime(S.an ? Math.min(.22, Math.max(0, tempo - 9) * .013) : 0, s, .1);
+  T.f.frequency.setTargetAtTime(!S.an && !FILM.art ? imMenue() ? 5000 : 700 : S.kammer ? 900 + 14000 * S.zl : S.zl < .7 ? 650 : 18000, s, .07); bandSchritt(echt);
 }
