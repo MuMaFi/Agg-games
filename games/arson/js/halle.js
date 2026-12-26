@@ -11,7 +11,7 @@ function plattenBild(grund, fuge, zahl, breit = 2) {
   for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(20,30,50,${z() * .035})`; g.fillRect(z() * n, z() * n, 1 + z() * 9, 1 + z() * 2); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-const STOFF = { hell: ['#eef0f1', '#8f989f', 1], dunkel: ['#7a818b', '#343a42', 2], lauf: ['#e8eef3', '#7d95a8', 3], holz: ['#3a3f45', '#181b1f', 4] };
+const STOFF = { hell: ['#eef0f1', '#59636c', 1], dunkel: ['#7a818b', '#343a42', 2], lauf: ['#e8eef3', '#5b6c7a', 3], holz: ['#3a3f45', '#181b1f', 4] };
 for (const k in STOFF) STOFF[k] = new THREE.MeshLambertMaterial({ map: plattenBild(...STOFF[k]) });
 Object.assign(STOFF, { licht: new THREE.MeshBasicMaterial({ color: '#ffffff' }), glas: new THREE.MeshLambertMaterial({ color: '#cfe8ff', emissive: '#1b3a55', transparent: true, opacity: .17, depthWrite: false }), feder: new THREE.MeshLambertMaterial({ color: '#ff8a2a', emissive: '#ff5a10', emissiveIntensity: .9 }), saft: new THREE.MeshLambertMaterial({ color: '#ff9a1f', emissive: '#a84a00', transparent: true, opacity: .88 }), loch: new THREE.MeshBasicMaterial({ color: '#2d3230' }), fenster: new THREE.MeshBasicMaterial({ color: '#f7faf9' }) });
 function kasten(x0, y0, z0, x1, y1, z1, stoff = 'hell', fest = true) {
@@ -34,6 +34,6 @@ function zerbrich(k, d) {
 }
 function splitterSchritt(dt) { for (let i = SPLITTER.length; i--;) { const s = SPLITTER[i]; s.t -= dt; if (s.t <= 0) { szene.remove(s.o); SPLITTER.splice(i, 1); continue; } s.v[1] -= 16 * dt; s.o.position.x += s.v[0] * dt; s.o.position.y += s.v[1] * dt; s.o.position.z += s.v[2] * dt; s.o.rotation.x += 6 * dt; s.o.rotation.y += 4 * dt; } }
 function leere() { // altes Level restlos wegräumen
-  WELT.length = GLAS.length = 0; for (const s of SPLITTER) szene.remove(s.o); SPLITTER.length = 0; const fest = new Set([...Object.values(STOFF), NETZSTOFF]);
+  WELT.length = GLAS.length = RAMPEN.length = RAEUME.length = 0; for (const s of SPLITTER) szene.remove(s.o); SPLITTER.length = 0; const fest = new Set([...Object.values(STOFF), NETZSTOFF]);
   LEVELG.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== SAFT.tropfen) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (!fest.has(m)) m.dispose(); }); LEVELG.clear();
 }

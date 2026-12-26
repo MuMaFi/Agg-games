@@ -85,5 +85,20 @@ const STIMMTEXT = {
   "Die Presse hat hier Vorfahrt. Immer.": ['81', 2.9],
   "Erst gucken, dann laufen. Nicht andersrum.": ['82', 3.8],
   "Das ist dein letzter Karton. Danach fangen wir unten wieder an.": ['83', 4.8],
-  "Drei Kartons leer. Wir machen das Stockwerk noch mal von vorn.": ['84', 4.7]
+  "Drei Kartons leer. Wir machen das Stockwerk noch mal von vorn.": ['84', 4.7],
+  "Da vorne fehlt der Boden. Das Orange da unten ist heiß. Spring drüber.": ['85', 5.9],
+  "Die Leiter ist orange, aber nicht heiß. Lauf einfach dagegen.": ['86', 5.0],
+  "Hier geht es nach oben. Spring von einer Wand zur anderen.": ['87', 4.2],
+  "Haken gedrückt halten, dann ziehst du dich an den Ring. Dahinter kommt eine Scheibe. Die ist versichert.": ['88', 7.5],
+  "Rechte Maustaste halten, dann ziehst du dich an den Ring. Dahinter kommt eine Scheibe. Die ist versichert.": ['89', 7.8],
+  "Bergab rutschen macht am meisten Spaß.": ['90', 2.7],
+  "Dein Orangensaft steht ganz oben. Ohne den fährt der Fahrstuhl nicht.": ['91', 5.0],
+  "Einfach runterspringen. Die Knie halten das aus.": ['92', 3.9],
+  "Die blaue Platte schleudert dich hoch. Halt dich einfach fest. Woran auch immer.": ['93', 6.1],
+  "Haken einfach gedrückt halten. Er greift den nächsten Ring von selbst.": ['94', 4.9],
+  "Rechte Maustaste einfach halten. Er greift den nächsten Ring von selbst.": ['95', 5.3],
+  "Das ist eine Hebebühne. Drauf, warten, fertig. Genau wie Arbeit.": ['96', 6.3],
+  "Der orange Boden ist heiß. Deshalb ist er orange.": ['97', 4.4],
+  "Das war der Ofen. Ich hätte ein Schild aufhängen sollen.": ['98', 4.0],
+  "Immer oben bleiben. Unten wird gegrillt.": ['99', 3.1]
 };

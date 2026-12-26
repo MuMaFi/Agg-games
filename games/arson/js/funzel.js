@@ -16,5 +16,5 @@ function stimmeHolen(n) { const F = FUNZEL; return F.puffer[n[0]] || (F.puffer[n
 function funzelSchritt(dt, p) {
   const F = FUNZEL; if (F.ruhe > 0 && (F.ruhe -= dt) <= 0) document.getElementById('funk').style.opacity = 0;
   if (F.level !== LV && TON.c) { F.level = LV; F.puffer = {}; for (const [, t] of LV.hinweise) if (STIMMTEXT[t]) stimmeHolen(STIMMTEXT[t]).catch(() => {}); } // Sätze dieses Levels schon einmal holen
-  LV.hinweise.forEach(([wann, text], i) => { if (p.z < wann) funk(text, LV.name + i); });
+  LV.hinweise.forEach(([wann, text], i) => { if (!F.gesagt[LV.name + i] && wann(p)) funk(text, LV.name + i); });
 }

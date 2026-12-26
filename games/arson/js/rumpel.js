@@ -40,7 +40,7 @@ function rumpelSchritt(dt, p) {
     if (R.art === 'folgt') {
       const a = p.x + Math.cos(S.yaw) * 1.6 + Math.sin(S.yaw) - k.x, c = p.z - Math.sin(S.yaw) * 1.6 + Math.cos(S.yaw) - k.z, l = Math.hypot(a, c), ziel = l > .8 ? Math.min(15, l * 2.6) : 0, w = Math.min(1, (k.boden ? 9 : 3) * dt); k.vx += (a / (l || 1) * ziel - k.vx) * w; k.vz += (c / (l || 1) * ziel - k.vz) * w;
       if (k.boden && l > 1.4) { const n = Math.hypot(k.vx, k.vz) || 1, x = k.x + k.vx / n * .9, z = k.z + k.vz / n * .9; if (!stoesst(WELT, x, k.y - .6, z, .5, .2) || stoesst(WELT, x, k.y + .1, z, .6, .2)) { k.vy = 10.5; meckern('hopp'); } }
-      if (p.boden && (k.y < p.y - 6 || Math.hypot(k.x - p.x, k.y - p.y, k.z - p.z) > 20)) { Object.assign(k, { x: p.x, y: p.y + .05, z: p.z, vx: 0, vy: 7, vz: 0 }); meckern('heim'); }
+      R.fern = l > 3 || Math.abs(k.y - p.y) > 2.2 ? (R.fern || 0) + dt : 0; if (p.boden && (aufGlut(k) || R.fern > 2.2 || k.y < p.y - 6 || Math.hypot(k.x - p.x, k.y - p.y, k.z - p.z) > 20)) { Object.assign(k, { x: p.x, y: p.y + .05, z: p.z, vx: 0, vy: 7, vz: 0 }); R.fern = 0; meckern('heim'); }
       // von oben draufspringen: Sprungfeder
       if (p.vy < -2 && Math.hypot(k.x - p.x, k.z - p.z) < .85 && p.y > k.y + .25 && p.y < k.y + 1.5) { p.vy = 14; p.boden = false; p.seit = 9; R.platt = .6; meckern('feder'); }
     } else {

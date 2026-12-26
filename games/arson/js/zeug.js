@@ -16,7 +16,7 @@ function zeug(art, x, y, z, dreh = 0) { ZEUG.L.push({ art, x, y, z, dreh, r: ZEU
 // alles Hingestellte je Sorte und 70-m-Stück in einem Rutsch zeichnen
 function zeugFertig() {
   const T = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), auf = new THREE.Vector3(0, 1, 0), eins = new THREE.Vector3(1, 1, 1);
-  for (const k of ZEUG.L) { const n = k.art + '/' + Math.floor(k.z / 70); if (!T.has(n)) T.set(n, []); T.get(n).push(k); }
+  for (const k of ZEUG.L) { const n = k.art + '/' + Math.floor(k.x / 50) + '/' + Math.floor(k.z / 50); if (!T.has(n)) T.set(n, []); T.get(n).push(k); }
   for (const A of T.values()) { const o = new THREE.InstancedMesh(zeugForm(A[0].art), NETZSTOFF, A.length); o.castShadow = true; A.forEach((k, i) => { k.netz = o; k.i = i; o.setMatrixAt(i, m.compose(new THREE.Vector3(k.x, k.y, k.z), q.setFromAxisAngle(auf, k.dreh), eins)); }); o.computeBoundingSphere(); LEVELG.add(o); }
 }
 const NULLM = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -30,7 +30,7 @@ function umwerfen(k, vx, vy, vz) {
   S.wackel = Math.max(S.wackel, .08);
 }
 // räumt alles im Umkreis ab, Richtung weg von der Mitte
-function abraeumen(x, y, z, r, kraft) { for (const k of ZEUG.L) if (k.da && Math.abs(k.z - z) < r + 2) { const a = k.x - x, b = k.y + k.h / 2 - y, c = k.z - z, l = Math.hypot(a, b, c); if (l < r + k.r * .6) umwerfen(k, a / (l || 1) * kraft, kraft * .6, c / (l || 1) * kraft); } }
+function abraeumen(x, y, z, r, kraft) { for (const k of ZEUG.L) if (k.da && Math.abs(k.z - z) < r + 2 && Math.abs(k.y - y) < r + 3) { const a = k.x - x, b = k.y + k.h / 2 - y, c = k.z - z, l = Math.hypot(a, b, c); if (l < r + k.r * .6) umwerfen(k, a / (l || 1) * kraft, kraft * .6, c / (l || 1) * kraft); } }
 function zeugHieb(o, d) { for (const k of ZEUG.L) { if (!k.da || Math.abs(k.z - o[2]) > 4.5) continue; const a = k.x - o[0], b = Math.max(k.y, Math.min(k.y + k.h, o[1])) - o[1], c = k.z - o[2], l = Math.hypot(a, b, c); if (l < 2.9 + k.r * .5 && (a * d[0] + b * d[1] + c * d[2]) / (l || 1) > .45) umwerfen(k, d[0] * 9, 4, d[2] * 9); } }
 function zeugSchuss(o, d, weit) { let best = null, t0 = weit; for (const k of ZEUG.L) { if (!k.da) continue; const a = k.x - o[0], c = k.z - o[2], t = (a * d[0] + c * d[2]) / (d[0] * d[0] + d[2] * d[2] || 1); if (t <= 0 || t > t0) continue; const y = o[1] + d[1] * t; if (Math.hypot(a - d[0] * t, c - d[2] * t) < k.r * .8 && y > k.y - .05 && y < k.y + k.h + .1) { best = k; t0 = t; } } if (best) umwerfen(best, d[0] * 7, 3, d[2] * 7); }
 function zeugSchritt(dt, p) {

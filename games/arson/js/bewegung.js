@@ -9,6 +9,10 @@ function stoesst(W, x, y, z, h, r = BEW.breit) {
   for (const k of W) if (x + r > k.a[0] && x - r < k.b[0] && y + h > k.a[1] && y < k.b[1] && z + r > k.a[2] && z - r < k.b[2]) return k;
   return null;
 }
+/* Rampen: schräge Flächen als Höhenformel. q = Richtung (0 = x, 2 = z), h0 und h1 = Höhe am kleinen und am großen Ende */
+const RAMPEN = [];
+const rampeHoehe = (r, x, z) => r.h0 + (r.h1 - r.h0) * Math.max(0, Math.min(1, r.q ? (z - r.z0) / (r.z1 - r.z0) : (x - r.x0) / (r.x1 - r.x0)));
+function rampeUnter(p) { p.rampe = null; for (const r of RAMPEN) { if (p.x < r.x0 || p.x > r.x1 || p.z < r.z0 || p.z > r.z1) continue; const h = rampeHoehe(r, p.x, p.z); if (p.y > h - 1.3 && (p.y < h || (p.boden && p.vy <= 0 && p.y < h + .45))) { if (p.vy <= 0) { p.aufprall = Math.max(p.aufprall, p.boden ? 0 : -p.vy); p.vy = 0; p.rampe = r; } p.y = h; return p.vy <= 0; } } return false; }
 function schiebe(p, W, dx, dy, dz) {
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) / .2)), e = 1e-4, r = BEW.breit;
   let unten = false;
@@ -18,7 +22,7 @@ function schiebe(p, W, dx, dy, dz) {
     p.z += dz / n; if ((k = stoesst(W, p.x, p.y, p.z, p.h))) { if (!stufe(p, W, k) && !ecke(p, W, k, 0, dz)) { p.z = dz > 0 ? k.a[2] - r - e : k.b[2] + r + e; p.vz = 0; dz = 0; } }
     p.y += dy / n; if ((k = stoesst(W, p.x, p.y, p.z, p.h))) { if (dy <= 0) { p.y = k.b[1] + e; unten = true; p.aufprall = Math.max(p.aufprall, -p.vy); } else p.y = k.a[1] - p.h - e; p.vy = 0; dy = 0; }
   }
-  return unten;
+  return rampeUnter(p) || unten;
 }
 // Laufwand genau von vorn getroffen: an der näheren Seite vorbeischieben statt hängen bleiben
 function ecke(p, W, k, q, d) {
@@ -82,6 +86,7 @@ function schritt(p, ein, dt, W) {
     p.seil.l = Math.max(2, Math.min(p.seil.l, d) - BEW.seilKurz * dt); p.vx += ux * BEW.seilZug * dt; p.vy += uy * BEW.seilZug * dt; p.vz += uz * BEW.seilZug * dt;
     if (d > p.seil.l) { const v = p.vx * ux + p.vy * uy + p.vz * uz; if (v < 0) { p.vx -= ux * v; p.vy -= uy * v; p.vz -= uz * v; } }
   }
+  if (p.rampe && p.boden) { const r = p.rampe, g = (r.h1 - r.h0) / (r.q ? r.z1 - r.z0 : r.x1 - r.x0), a = -g * (p.rutscht ? 20 : 5) * dt; if (p.rutscht || tempo > 2) { if (r.q) p.vz += a; else p.vx += a; } } // bergab gibt es Schwung, im Rutschen richtig viel
   const ges = Math.hypot(p.vx, p.vy, p.vz); if (ges > BEW.max) { const f = BEW.max / ges; p.vx *= f; p.vy *= f; p.vz *= f; }
   const vorher = p.boden, hoch = p.vy > 0; p.boden = schiebe(p, W, p.vx * dt, p.vy * dt, p.vz * dt) && !hoch;
   if (p.boden && !vorher) ereignis.push('landung');
