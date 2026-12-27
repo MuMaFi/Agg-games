@@ -124,11 +124,11 @@ const STIMMTEXT = {
   "Drei Glasböden, ein Weg. Nicht bremsen.": ['120', 3.8],
   "Der Boden ist aus Glas und hält nicht lange. Nicht stehen bleiben.": ['121', 4.7],
   "Oben liegt eine Druckplatte. Stell dich drauf, dann geht das Tor auf.": ['122', 5.3],
-  "Das Saftbecken. Es kocht. Die Kartons schwimmen, du nicht.": ['123', 5.3],
   "Der Lüftungsschacht. Hier wohnen die Kleinen. Sie sind viele.": ['124', 4.9],
   "Die Kolben gehen rauf und runter. Spring, wenn der nächste unten ist.": ['125', 5.1],
   "Frühere Versuche. Der letzte wurde etwas zu groß. Den triffst du noch.": ['126', 5.8],
   "Rot heißt Laser. Laser heißt nein.": ['127', 3.1],
   "Über den unteren springst du drüber, unter dem oberen rutschst du durch.": ['128', 4.7],
-  "Die Laser gehen auch mal aus. Man müsste nur warten können.": ['129', 4.4]
+  "Die Laser gehen auch mal aus. Man müsste nur warten können.": ['129', 4.4],
+  "Zwischen dir und der Tür ist Lava. Die Container schwimmen, du nicht.": ['123', 4.9]
 };
