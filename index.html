@@ -139,6 +139,7 @@ body.app-tab.zeige-rendernail #tab-rendernail, body.app-tab.zeige-schematics #ta
 }
 .card:hover .cover{filter:grayscale(.82) contrast(.96) brightness(1.02)}
 .cover svg{display:block; width:100%; height:100%}
+.cover img{display:block; width:100%; height:100%; object-fit:cover}
 .card-body{display:flex; flex-direction:column; gap:9px; padding:16px 18px 18px; flex:1}
 .genre{
   margin:0; font-size:11.5px; font-weight:700; letter-spacing:.14em;
@@ -221,6 +222,23 @@ footer a:hover{color:var(--gruen-dunkel); border-bottom-color:var(--gruen-dunkel
     </div>
 
     <div class="grid" id="spiele">
+
+      <!-- ── Inkcore Demo ─────────────────────────────────────────── -->
+      <a class="card" href="games/inkcore.html" data-cat="arcade">
+        <div class="cover">
+          <img src="bilder/inkcore.webp" width="960" height="540" alt="Handgezeichneter Schriftzug Inkcore auf Orange, daneben winkt eine weiße Figur">
+        </div>
+        <div class="card-body">
+          <p class="genre">Plattformer · 2D · Handgezeichnet</p>
+          <h2>Inkcore Demo</h2>
+          <p class="desc">Das erste von einem Menschen erstellte Videospiel auf der Website. Ein süßer 2D-Plattformer, in dem du mit einer kleinen gezeichneten Figur über Stacheln und Lava springst, bis du den Stern erreichst.</p>
+          <div class="meta">
+            <span class="tag">Touch + Tastatur</span><span class="tag">Offline</span>
+            <span class="tag">4 Level</span><span class="tag">lädt ~8 MB</span>
+          </div>
+          <span class="play">Losspringen <span class="arrow">▶</span></span>
+        </div>
+      </a>
 
       <a class="card" href="games/pocketcraft/" data-cat="3d">
         <div class="cover">

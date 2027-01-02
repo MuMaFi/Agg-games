@@ -8,6 +8,7 @@ gleich mit. Kein Server, kein Build, keine Installation: `index.html` im Browser
 
 | Spiel | Art | Datei |
 |---|---|---|
+| **Inkcore Demo** | Süßer 2D-Plattformer, von einem Menschen gemacht | `games/inkcore.html` |
 | **Illegal Autostehlen VI** | Open World, Küstenstadt, 3D | `games/autostehlen/` |
 | **Pino Galaxy** | Weltraum-Abenteuer mit Bowling, 3D | `games/pino/` |
 | **Karlson 2** (Fan-Spiel) | Ego-Parkour, 3D | `games/arson/` |
